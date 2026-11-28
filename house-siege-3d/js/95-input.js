@@ -31,8 +31,13 @@ function initInput() {
 
     if (k === 'r') startReload(G.player);
     if (k === 'e') { VM.adsOn = !VM.adsOn; Snd.tone(VM.adsOn ? 520 : 380, VM.adsOn ? 520 : 380, 0.04, 0.05, 'square'); }
-    /* hold your breath behind the scope — costs stamina, steadies the reticle */
-    if (k === 'q') VM.holdBreath = true;
+    /* Q toggles the breath hold: one press steadies the lens, the next lets go.
+       Ignore auto-repeat, otherwise holding the key down would flip it every
+       frame. Leaving the scope, pausing, death and window blur still clear it. */
+    if (k === 'q' && !e.repeat) {
+      VM.holdBreath = !VM.holdBreath;
+      Snd.tone(VM.holdBreath ? 660 : 440, VM.holdBreath ? 660 : 440, 0.04, 0.05, 'square');
+    }
     /* step the AWP through 2x / 4x / 8x (no-op for every other weapon) */
     if (k === 'z') cycleZoom(1);
     if (k === '1' || k === '2' || k === '3' || k === '4' || k === '5') selectSlot(parseInt(k, 10) - 1);
@@ -44,7 +49,6 @@ function initInput() {
     const k = e.key.toLowerCase();
     keys[k] = false;
     if (k === 'tab') showScoreboard(false);
-    if (k === 'q') VM.holdBreath = false;
   });
 
   renderer.domElement.addEventListener('mousedown', e => {
