@@ -149,9 +149,6 @@
 </style>
 </head>
 <body>
-<a id="arcadeBack" href="../" title="Back to Arcade" aria-label="Back to Arcade" style="position:fixed;top:14px;left:14px;z-index:999999;padding:11px 20px;border:1px solid #3d4c74;border-radius:999px;background:rgba(10,13,20,.9);color:#eef2fb;font:700 17px/1.2 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-decoration:none;box-shadow:0 3px 12px rgba(0,0,0,.5);transition:opacity .25s">&#8592; Arcade</a>
-<div id="arcadeHot" aria-hidden="true" style="position:fixed;top:0;left:0;width:140px;height:64px;z-index:999998"></div>
-<script>(function(){var a=document.getElementById('arcadeBack'),h=document.getElementById('arcadeHot');if(!a||!h)return;var t;function show(){clearTimeout(t);a.style.opacity='1';a.style.pointerEvents='auto';}function hide(){a.style.opacity='0';a.style.pointerEvents='none';}function later(){clearTimeout(t);t=setTimeout(hide,1500);}a.addEventListener('mouseenter',show);a.addEventListener('mouseleave',later);h.addEventListener('mouseenter',show);h.addEventListener('mouseleave',later);show();t=setTimeout(hide,4000);})();</script>
 <style>
   #dialog {
     position: fixed; left: 50%; bottom: 8%; transform: translateX(-50%);
@@ -3845,6 +3842,141 @@ function buildLisbon(group, island, pointAt) {
           roughness: 1, side: THREE.DoubleSide }));
       add(sheet, -5.4 + i * 1.8, Y + 3.35, z);
       streetLife.push({ kind: 'cloth', obj: sheet, phase: i * 0.7 });
+    }
+  }
+
+  // ---------------------------------------------------------
+  //  A TOWN THAT KEEPS MOVING
+  //  Rossio gets a piper with an audience and a flock of pigeons;
+  //  the market gets buyers who stop and browse; the lighter's cargo
+  //  gets men humping it to the landing; pennants cross the Rua
+  //  Augusta. Like the rest of streetLife, none of it is solid,
+  //  talkable or saved -- it only makes the town feel inhabited.
+  // ---------------------------------------------------------
+  const birdMat = new THREE.MeshStandardMaterial({ color: 0x8b93a0, roughness: 1 });
+  const beakMat = new THREE.MeshStandardMaterial({ color: 0xd8a44a, roughness: 0.9 });
+  const legMat = new THREE.MeshStandardMaterial({ color: 0xc07a4a, roughness: 1 });
+  function makePigeon() {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), birdMat);
+    body.scale.set(1, 0.75, 1.3); body.position.y = 0.19; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), birdMat);
+    head.position.set(0, 0.32, 0.16); g.add(head);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.13, 5), beakMat);
+    beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.31, 0.28); g.add(beak);
+    for (const sx of [-0.07, 0.07]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.13, 0.025), legMat);
+      leg.position.set(sx, 0.07, 0); g.add(leg);
+    }
+    g.userData.head = head;
+    return g;
+  }
+  // Golden-angle scatter keeps the birds off one another but inside the
+  // square; the basin itself is six metres across, so start outside it.
+  for (let i = 0; i < 14; i++) {
+    const a = i * 2.399, r = 6.5 + (i % 4) * 1.5;
+    const px = Math.cos(a) * r, pz = -182 + Math.sin(a) * r * 0.7;
+    const bird = makePigeon();
+    add(bird, px, Y + 0.02, pz);
+    streetLife.push({ kind: 'peck', obj: bird, phase: i * 1.3,
+      base: Y + 0.02, hop: i % 3 === 0 });
+  }
+
+  // The piper's lute is a child of his body, so it sways when he does.
+  const piper = makePerson(0x5a3a52, 0x2a2a1a);
+  const lute = new THREE.Group();
+  const luteBody = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0x9a6a38, roughness: 0.8 }));
+  luteBody.scale.set(1, 1.15, 0.5); lute.add(luteBody);
+  const luteNeck = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.5, 0.07),
+    new THREE.MeshStandardMaterial({ color: 0x6a4424, roughness: 0.85 }));
+  luteNeck.position.y = 0.32; luteNeck.rotation.z = -0.35; lute.add(luteNeck);
+  lute.position.set(0.22, 1.2, 0.28); piper.add(lute);
+  piper.userData.instrument = lute;
+  add(piper, -15, Y, -179, Math.PI / 2);
+  streetLife.push({ kind: 'pipes', obj: piper, baseY: Y, phase: 0 });
+  const coinHat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.12, 10),
+    new THREE.MeshStandardMaterial({ color: 0x3a3030, roughness: 0.95 }));
+  add(coinHat, -13.4, Y + 0.08, -179.6);
+  for (let i = 0; i < 5; i++) {
+    const a = -0.9 + i * 0.45;
+    const lx = -15 + Math.cos(a) * 3.6, lz = -179 + Math.sin(a) * 3.6;
+    const yaw = Math.atan2(-15 - lx, -179 - lz);
+    const listener = makePerson(ROBES[(i + 2) % ROBES.length], i % 2 ? 0x2a2a1a : null);
+    add(listener, lx, Y, lz, yaw);
+    streetLife.push({ kind: 'clap', obj: listener, baseY: Y, yaw, phase: i * 1.1 });
+  }
+
+  // Two fruit stalls at the far edge of Rossio, with a vendor behind each.
+  const FRUIT_COLS = [0xd8792e, 0xc23b32, 0xe0b73c, 0x6d9a3f];
+  for (let i = 0; i < 2; i++) {
+    const sx = i ? 26 : -28, sz = -188;
+    const table = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.16, 1.8), CITY_MAT.timber);
+    top.position.y = 1.0; table.add(top);
+    for (const lx of [-2.2, 2.2]) for (const lz of [-0.6, 0.6]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 0.12), CITY_MAT.timber);
+      leg.position.set(lx, 0.5, lz); table.add(leg);
+    }
+    for (let f = 0; f < 12; f++) {
+      const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6),
+        new THREE.MeshStandardMaterial({ color: FRUIT_COLS[f % FRUIT_COLS.length], roughness: 0.85 }));
+      fruit.scale.y = 0.8;
+      fruit.position.set(-1.9 + (f % 6) * 0.72, 1.24 + Math.floor(f / 6) * 0.12,
+                         -0.4 + Math.floor(f / 6) * 0.7);
+      table.add(fruit);
+    }
+    add(table, sx, Y, sz);
+    const vendor = makePerson(ROBES[(i + 6) % ROBES.length], 0x2a2a1a);
+    add(vendor, sx, Y, sz + 1.7, Math.PI);
+    streetLife.push({ kind: 'market', obj: vendor, baseY: Y, phase: i * 2.2 });
+  }
+
+  // Buyers pace the front of the fish stalls, stop, lean in, then move on.
+  const BUY_PATHS = [
+    [{ x: -72, z: 12.5 }, { x: -52, z: 12.5 }],
+    [{ x: -50, z: 12.5 }, { x: -70, z: 12.5 }],
+    [{ x: -78, z: 13.4 }, { x: -56, z: 13.4 }],
+    [{ x: -56, z: 13.4 }, { x: -76, z: 13.4 }],
+  ];
+  for (let i = 0; i < BUY_PATHS.length; i++) {
+    const p = makePerson(ROBES[(i + 3) % ROBES.length], i % 2 ? 0x2a2a1a : null);
+    if (i % 2 === 0) p.scale.setScalar(0.78);
+    const st = BUY_PATHS[i][0];
+    add(p, st.x, Y, st.z);
+    streetLife.push({ kind: 'browse', obj: p, path: BUY_PATHS[i], seg: 0,
+      speed: 0.85 + i * 0.12, phase: i * 1.4, baseY: Y, dwell: 0 });
+  }
+
+  // Three dock hands shuttle crates from the lighter to the pier landing.
+  // The route stays on the quay until x ~ 4, where it crosses onto the pier.
+  const CARRY_PATH = [
+    { x: 26, z: 20 }, { x: 12, z: 20 }, { x: 4.2, z: 20 },
+    { x: 3.6, z: 27 }, { x: 4.2, z: 20 }, { x: 12, z: 20 },
+  ];
+  for (let i = 0; i < 3; i++) {
+    const p = makePerson(0x6a5a42, 0x2a2a1a);
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 0.55), CITY_MAT.timber);
+    crate.position.set(0, 1.3, -0.3); p.add(crate);
+    const seg = i % 2 ? 3 : 0, st = CARRY_PATH[seg];
+    add(p, st.x + i * 0.8, Y, st.z);
+    streetLife.push({ kind: 'carry', obj: p, path: CARRY_PATH, seg,
+      speed: 1.3 + i * 0.15, phase: i * 1.9, baseY: Y, dwell: 0 });
+  }
+
+  // Pennants strung above the Rua Augusta; the rope is well overhead, so
+  // this adds colour to the street without getting in the player's way.
+  const BANNER_COLS = [0xb4262a, 0x2b5b8c, 0xd0a83c, 0x3b7a55];
+  for (const bz of [-68, -100, -132, -158]) {
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 17, 5), CITY_MAT.dark);
+    rope.rotation.z = Math.PI / 2;
+    add(rope, 0, Y + 6.4, bz);
+    for (let i = 0; i < 5; i++) {
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.05),
+        new THREE.MeshStandardMaterial({ color: BANNER_COLS[i % BANNER_COLS.length],
+          roughness: 0.95, side: THREE.DoubleSide }));
+      add(flag, -6.4 + i * 3.2, Y + 5.85, bz);
+      streetLife.push({ kind: 'banner', obj: flag, phase: i * 0.8 + bz * 0.01 });
     }
   }
 }
@@ -7687,6 +7819,53 @@ function updateStreetLife(dt, t) {
     } else if (s.kind === 'cloth') {
       s.obj.rotation.y = Math.sin(t * 1.6 + s.phase) * 0.28;
       s.obj.rotation.z = Math.sin(t * 1.1 + s.phase) * 0.08;
+    } else if (s.kind === 'peck') {
+      // The head dips to the cobbles, then lifts; every third bird hops.
+      const dip = Math.min(0, Math.sin(t * 4.3 + s.phase));
+      if (s.obj.userData.head) {
+        s.obj.userData.head.position.y = 0.32 + dip * 0.13;
+        s.obj.userData.head.position.z = 0.16 + dip * 0.1;
+      }
+      s.obj.rotation.x = Math.max(0, Math.sin(t * 4.3 + s.phase)) * 0.1;
+      s.obj.position.y = s.base + (s.hop ? Math.abs(Math.sin(t * 2.5 + s.phase)) * 0.09 : 0);
+    } else if (s.kind === 'pipes') {
+      s.obj.rotation.y = Math.PI / 2 + Math.sin(t * 1.1) * 0.2;
+      s.obj.rotation.z = Math.sin(t * 2.2) * 0.07;
+      s.obj.position.y = s.baseY + Math.abs(Math.sin(t * 2.2)) * 0.04;
+      if (s.obj.userData.instrument)
+        s.obj.userData.instrument.rotation.z = -0.25 + Math.sin(t * 3.4) * 0.16;
+    } else if (s.kind === 'clap') {
+      s.obj.position.y = s.baseY + Math.abs(Math.sin(t * 3.2 + s.phase)) * 0.07;
+      s.obj.rotation.y = s.yaw + Math.sin(t * 0.8 + s.phase) * 0.12;
+      s.obj.rotation.z = Math.sin(t * 3.2 + s.phase) * 0.06;
+    } else if (s.kind === 'market') {
+      s.obj.rotation.y = Math.PI + Math.sin(t * 1.4 + s.phase) * 0.4;
+      s.obj.position.y = s.baseY + Math.abs(Math.sin(t * 1.9 + s.phase)) * 0.03;
+    } else if (s.kind === 'banner') {
+      s.obj.rotation.y = Math.sin(t * 2.3 + s.phase) * 0.35;
+      s.obj.rotation.z = Math.sin(t * 1.7 + s.phase) * 0.13;
+    } else if (s.kind === 'browse' || s.kind === 'carry') {
+      if (s.dwell > 0) {
+        s.dwell -= dt;
+        s.obj.position.y = s.baseY + Math.abs(Math.sin(t * 3.4 + s.phase)) * 0.035;
+        s.obj.rotation.z = Math.sin(t * 2.1 + s.phase) * 0.09;
+        if (s.kind === 'browse') s.obj.rotation.y = Math.PI + Math.sin(t * 1.4 + s.phase) * 0.25;
+      } else {
+        const tgt = s.path[(s.seg + 1) % s.path.length];
+        const dx = tgt.x - s.obj.position.x, dz = tgt.z - s.obj.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.7) {
+          s.seg = (s.seg + 1) % s.path.length;
+          s.dwell = s.kind === 'browse' ? 1.1 + (s.phase % 1) * 1.6 : 0.4;
+          continue;
+        }
+        const step = Math.min(s.speed * dt, d);
+        s.obj.position.x += dx / d * step;
+        s.obj.position.z += dz / d * step;
+        s.obj.rotation.y = Math.atan2(dx, dz);
+        s.obj.rotation.z = 0;
+        s.obj.position.y = s.baseY + Math.abs(Math.sin(t * (s.kind === 'carry' ? 6.5 : 7) + s.phase)) * 0.06;
+      }
     }
   }
 }
