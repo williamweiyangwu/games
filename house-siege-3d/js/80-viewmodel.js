@@ -457,7 +457,7 @@ function updateViewModel(dt, speed) {
     scopeEl.classList.toggle('show', scoped);
     /* scope breathing: the reticle drifts a couple of pixels while the lens is
        on a target. Cosmetic only — the shots still leave dead centre.
-       Holding Q clamps down on the wobble (a held breath), and a tank that is
+       Q toggles the held breath that clamps down on the wobble; a tank that is
        nearly empty makes the aim visibly shakier. */
     const breathOk = VM.holdBreath && p.stamina > 0;
     VM.breathK = lerp(VM.breathK, scoped && breathOk ? 1 : 0, Math.min(1, dt * 9));
@@ -475,7 +475,7 @@ function updateViewModel(dt, speed) {
         const dry = p.stamina < STAM.breathMin;
         br.classList.toggle('on', VM.breathK > 0.35);
         br.classList.toggle('dry', dry);
-        const label = VM.breathK > 0.35 ? 'BREATH HELD' : dry ? 'OUT OF BREATH' : 'HOLD BREATH';
+        const label = VM.breathK > 0.35 ? 'BREATH HELD' : dry ? 'OUT OF BREATH' : 'BREATH HOLD';
         const txt = $('scbTxt');
         if (txt && txt.textContent !== label) txt.textContent = label;
         const fill = $('scbFill');
