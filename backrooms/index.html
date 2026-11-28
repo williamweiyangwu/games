@@ -5315,6 +5315,9 @@ let useAnim=null;
    a pointer-lock transition). The supply animation must still play at real
    speed, so it owns a small wall-clock timer of its own. */
 let useAnimTimer=0;
+/* Online gestures carry a counter: a peer can tell a fresh swing or pick-up
+   from the previous packet without another message type. */
+let netSwing=0,netPick=0,netPickAt=0,netPickKind='';
 /* A tap fires pointerdown at once but its compatibility click can arrive
    several hundred ms later, by which time the panel has appeared under the
    finger. Chromium stamps that click with the original touch time, so a
@@ -5530,6 +5533,7 @@ function beginUseAnim(kind){
     anims:collectUseAnims(root),frames:0};
   clearInterval(useAnimTimer);
   useAnimTimer=setInterval(()=>updateUseAnim(performance.now()),40);
+  NET.action();
 }
 function cueUse(name,at,fn){
   if(!useAnim||useAnim.p<at||useAnim.cues[name])return;
@@ -5578,6 +5582,7 @@ function endUseAnim(silent){
   if(root){root.classList.remove('on');root.style.opacity='';}
   useAnim.anims.length=0;
   useAnim=null;
+  NET.action();
   if(!silent&&state==='playing'&&!invOpen&&!opsOpen&&!pwOpen&&!noteOpen&&!touchMode)requestLock();
 }
 
@@ -6504,6 +6509,7 @@ function toggleTorch(){
   tutTorchFlips++;
   AU.click();
   flash.intensity=torchOn?22:0;
+  NET.action();
 }
 let torchOn=true;
 
@@ -6515,6 +6521,7 @@ function selectWeapon(w){
   AU.click();
   updateWeaponVis();
   updateHUD();
+  NET.action();
 }
 
 /* ---- magazines: fire until dry, then work the action ---- */
@@ -6537,6 +6544,7 @@ function startReload(){
   player.reloadT=w.reload;
   AU.reload();
   updateHUD();
+  NET.action();
 }
 function finishReload(){
   const w=WEAPONS[player.weapon];
@@ -6547,6 +6555,7 @@ function finishReload(){
   player.ammo[w.ammoKey]=res-take;
   AU.click();
   updateHUD();
+  NET.action();
 }
 
 function attack(){
@@ -6558,6 +6567,7 @@ function attack(){
   player.lastWeapon=player.weapon;
   player.nextAttack=now+w.rate;
   swingT=0;
+  netSwing++;NET.action();
 
   if(w.melee){
     AU.swing();
@@ -6646,6 +6656,7 @@ function damagePlayer(amount,src){
 
 function pickup(it){
   it.taken=true;
+  netPick++;netPickAt=Date.now();netPickKind=it.type;NET.action();
   scene.remove(it.mesh);
   const i=items.indexOf(it);if(i>=0)items.splice(i,1);
   switch(it.type){
@@ -7767,6 +7778,28 @@ const NET=(()=>{
     t.anisotropy=4;
     return t;
   }
+  /* A compact label that rides above a remote player's head. The canvas is
+     256 px wide on purpose: the 320 px name plates are counted by the co-op
+     suite, and an action badge must not look like a second player. */
+  const badgeCache=new Map();
+  function actionTex(label){
+    let t=badgeCache.get(label);
+    if(t)return t;
+    const W=256,H=64,[c,g]=cnv(W,H),r=12;
+    g.clearRect(0,0,W,H);
+    g.beginPath();g.moveTo(r,6);g.lineTo(W-r,6);g.quadraticCurveTo(W-6,6,W-6,6+r);
+    g.lineTo(W-6,H-6-r);g.quadraticCurveTo(W-6,H-6,W-r,H-6);
+    g.lineTo(r,H-6);g.quadraticCurveTo(6,H-6,6,H-6-r);
+    g.lineTo(6,6+r);g.quadraticCurveTo(6,6,r,6);g.closePath();
+    g.fillStyle='rgba(9,12,10,.88)';g.fill();
+    g.lineWidth=3;g.strokeStyle='#e8c47f';g.stroke();
+    g.fillStyle='#f5edd8';g.font='700 23px ui-monospace,Menlo,Consolas,monospace';
+    g.textAlign='center';g.textBaseline='middle';
+    g.fillText(String(label||'').toUpperCase().slice(0,17),W/2,H/2+1);
+    t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+    t.userData.shared=true;            // shared by every avatar, never disposed per body
+    badgeCache.set(label,t);return t;
+  }
   function makeAvatar(name,id){
     const accent=accentFor(id);
     const g=new THREE.Group();
@@ -7777,10 +7810,15 @@ const NET=(()=>{
     body.position.y=.92;g.add(body);
     const head=new THREE.Mesh(new THREE.SphereGeometry(.2,12,9),skin);
     head.position.y=1.62;g.add(head);
+    const arms=[];
     for(const s of[-1,1]){
       const arm=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.82,6),coat);
-      arm.position.set(s*.32,1.05,0);arm.rotation.z=s*.12;g.add(arm);
+      arm.position.set(s*.32,1.05,0);arm.rotation.z=s*.12;g.add(arm);arms.push(arm);
     }
+    // two empty hand pivots: the right holds the weapon / supplied item,
+    // the left holds the torch so a lit teammate is obvious across a corridor
+    const handR=new THREE.Group();handR.position.set(.36,1.05,-.05);g.add(handR);
+    const handL=new THREE.Group();handL.position.set(-.36,1.05,-.05);g.add(handL);
     // a chest badge in the accent colour: the plate's colour, on the body,
     // so you can tell who is who even when the head is behind a door frame
     const badge=new THREE.Mesh(new THREE.BoxGeometry(.17,.09,.03),
@@ -7792,7 +7830,20 @@ const NET=(()=>{
     tag.scale.set(1.6,.4,1);tag.position.y=2.08;tag.renderOrder=3;
     tag.userData.name=(name||'PLAYER').toUpperCase().slice(0,12);
     g.add(tag);
-    g.userData.tag=tag;g.userData.accent=accent;
+    const actBadge=new THREE.Sprite(new THREE.SpriteMaterial({
+      map:actionTex('READY'),transparent:true,depthTest:false,depthWrite:false}));
+    actBadge.scale.set(1.42,.36,1);actBadge.position.y=2.44;actBadge.renderOrder=5;
+    actBadge.visible=false;g.add(actBadge);
+    const barBg=new THREE.Sprite(new THREE.SpriteMaterial({
+      color:0x0c100e,depthTest:false,depthWrite:false}));
+    barBg.scale.set(1.14,.085,1);barBg.position.set(0,2.24,0);barBg.visible=false;g.add(barBg);
+    const barFill=new THREE.Sprite(new THREE.SpriteMaterial({
+      color:accent,depthTest:false,depthWrite:false}));
+    barFill.center.set(0,.5);barFill.scale.set(.02,.06,1);
+    barFill.position.set(-.55,2.24,.01);barFill.visible=false;g.add(barFill);
+    g.userData.tag=tag;g.userData.accent=accent;g.userData.peer=id;
+    g.userData.arms=arms;g.userData.handR=handR;g.userData.handL=handL;
+    g.userData.badge=actBadge;g.userData.barBg=barBg;g.userData.barFill=barFill;
     scene.add(g);
     return g;
   }
@@ -7801,7 +7852,8 @@ const NET=(()=>{
     if(a){
       scene.remove(a);
       a.traverse(o=>{if(o.geometry)o.geometry.dispose();
-        if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});
+        if(o.material){if(o.material.map&&!o.material.map.userData.shared)
+          o.material.map.dispose();o.material.dispose();}});
       st.avatars.delete(id);
     }
   }
@@ -7816,6 +7868,149 @@ const NET=(()=>{
     a.position.set(p.x,0,p.z);
     a.rotation.y=p.a||0;
     return a;
+  }
+
+  /* Small, cheap 3D stand-ins for the things a player can hold. They are not
+     the first-person SVGs — a teammate sees the shape and the action label,
+     which is all you need to read what somebody is doing in a dark corridor. */
+  const PROP_LABELS={water:'WATER',food:'CANNED FOOD',battery:'BATTERY',fuse:'FUSE',
+    keycard:'KEYCARD',note:'NOTE',ammo:'AMMO',pistol:'M1911',shotgun:'SAWN-OFF',
+    pipe:'RUSTED PIPE',torch:'TORCH'};
+  function propMat(color,emissive){
+    return new THREE.MeshStandardMaterial({color,roughness:.55,metalness:.18,
+      emissive:emissive||0x000000,emissiveIntensity:emissive ? .55 : 0});
+  }
+  function makeProp(key){
+    const g=new THREE.Group();
+    const put=(geo,mat,x,y,z,rx,ry,rz)=>{
+      const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);
+      if(rx||ry||rz)m.rotation.set(rx||0,ry||0,rz||0);
+      g.add(m);return m;
+    };
+    const C=(rt,rb,h)=>new THREE.CylinderGeometry(rt,rb,h,10);
+    const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+    if(key==='water'){
+      put(C(.06,.07,.28),propMat(0x5fa8c8,0x123e52),0,0,0);
+      put(C(.04,.04,.035),propMat(0xd8e8e8),0,.16,0);
+      put(B(.125,.075,.012),propMat(0xe8efe2),0,-.02,-.062);
+    }else if(key==='food'){
+      put(C(.085,.085,.16),propMat(0xb9c0bd),0,0,0);
+      put(C(.086,.086,.015),propMat(0xdde2da),0,.085,0);
+      put(B(.14,.05,.01),propMat(0xc87034),0,0,-.082);
+    }else if(key==='battery'){
+      put(C(.055,.055,.22),propMat(0x3d6b48),0,0,0);
+      put(C(.03,.03,.03),propMat(0xc99a4a),0,.125,0);
+      put(B(.115,.055,.01),propMat(0xd4dcc7),0,-.01,-.05);
+    }else if(key==='fuse'){
+      put(C(.045,.045,.25),propMat(0xd06024,0x662008),0,0,0);
+      put(C(.03,.03,.035),propMat(0xe8c47f),0,.14,0);
+    }else if(key==='keycard'){
+      put(B(.12,.17,.012),propMat(0x87b9d0,0x24485a),0,0,0);
+      put(B(.075,.018,.014),propMat(0xe8e8d8),0,.04,-.008);
+    }else if(key==='note'){
+      put(B(.13,.17,.012),propMat(0xe4dfc8),0,0,0);
+      put(B(.09,.007,.014),propMat(0x6a6a5e),0,.045,-.008);
+    }else if(key==='ammo'){
+      put(B(.085,.11,.07),propMat(0xb59a4e),0,0,0);
+    }else if(key==='pipe'){
+      put(C(.028,.028,.62),propMat(0x858d8a),0,0,0,0,0,1.46);
+    }else if(key==='pistol'){
+      put(B(.09,.11,.21),propMat(0x424a4c),0,0,0);
+      put(C(.026,.026,.16),propMat(0x2c3234),0,.03,-.17,Math.PI/2);
+    }else if(key==='shotgun'){
+      put(B(.085,.09,.31),propMat(0x5a4736),0,-.02,.04);
+      put(C(.026,.026,.44),propMat(0x2e3436),0,.02,-.19,Math.PI/2);
+    }else if(key==='torch'){
+      put(C(.052,.052,.23),propMat(0x3b474a),0,0,0);
+      put(C(.062,.062,.035),propMat(0xe9dfb4,0xe9d98a),0,.13,0);
+      // a hint of a beam; no extra PointLight, so a full room stays cheap
+      const beam=new THREE.Mesh(new THREE.ConeGeometry(.32,1.9,12,1,true),
+        new THREE.MeshBasicMaterial({color:0xffe7b4,transparent:true,opacity:.065,
+          depthWrite:false,side:THREE.DoubleSide}));
+      beam.rotation.x=-Math.PI/2;beam.position.set(0,0,-1.05);g.add(beam);
+    }else if(key){
+      put(B(.1,.11,.1),propMat(0xb9b9a9),0,0,0);
+    }
+    return g;
+  }
+  function setAvatarProp(av,slot,key){
+    const h=av.userData[slot];
+    if(!h||h.userData.key===key)return;
+    while(h.children.length){
+      const o=h.children[0];h.remove(o);
+      o.traverse(x=>{if(x.geometry)x.geometry.dispose();
+        if(x.material)x.material.dispose();});
+    }
+    if(key)h.add(makeProp(key));
+    h.userData.key=key||'';
+  }
+  /* One place turns the wire fields into body pose, prop and label. Called
+     from the render tick for every visible teammate. */
+  function applyAvatarAction(av,p,now){
+    const u=String(p.au||'').split(':');
+    const kind=USE_META[u[0]]?u[0]:'';
+    const prog=kind?clamp(Number(u[1])/100||0,0,1):0;
+    const k=String(p.k||'');
+    const sw=/^sw:(\d+)/.exec(k);
+    if(sw){
+      // the first packet we ever see only establishes the baseline counter
+      if(av.userData.swN!=null&&sw[1]!==String(av.userData.swN)){
+        av.userData.swingT=now;
+      }
+      av.userData.swN=sw[1];
+    }
+    const pk=/^pk:(\d+):([a-z]+)/.exec(k);
+    if(pk){
+      if(av.userData.pickN!=null&&pk[1]!==String(av.userData.pickN)){
+        av.userData.pickT=now;av.userData.pickKind=pk[2];
+      }
+      av.userData.pickN=pk[1];
+      if(!av.userData.pickKind)av.userData.pickKind=pk[2];
+    }
+    const pickAge=pk?now-av.userData.pickT:1e9;
+    const picking=pickAge>=0&&pickAge<1700;
+    const reloading=/^rl:/.test(k);
+    if(reloading&&!av.userData.rl)av.userData.rlT=now;
+    av.userData.rl=reloading;
+    const swingAge=now-(av.userData.swingT||-1e9);
+    const swinging=swingAge>=0&&swingAge<700;
+    let label='',bar=0,key=p.w||'pipe',hy=1.05,hz=-.05,hx=0;
+
+    if(kind){
+      const rise=prog<.25?prog/.25:(prog>.86?Math.max(0,(1-prog)/.14):1);
+      label=USE_META[kind].title;bar=prog;key=kind;
+      if(kind==='battery'){hy=1.05+.13*rise;hx=-.38*rise;}
+      else{hy=1.05+.31*rise;hx=-1.05*rise;}
+    }else if(picking){
+      const f=Math.sin(Math.PI*clamp(pickAge/1700,0,1));
+      label='TOOK '+(PROP_LABELS[av.userData.pickKind]||'ITEM');
+      bar=1-pickAge/1700;key=av.userData.pickKind||key;
+      hy=1.05+.16*f;hx=-.6*f;
+    }else if(reloading){
+      label='RELOADING';bar=clamp((now-av.userData.rlT)/1300,0,1);
+      hy=1.05-.1*Math.sin(Math.PI*bar);hx=.32*bar;
+    }else if(swinging){
+      const f=1-swingAge/700;
+      label=/^(pistol|shotgun)$/.test(p.w||'')?'FIRING':'SWINGING';
+      bar=f;hz=-.05-.42*Math.sin(Math.PI*f);hx=-.3*f;
+    }
+
+    const hr=av.userData.handR;
+    hr.position.set(.36,hy,hz);hr.rotation.x=hx;
+    if(av.userData.arms[1])av.userData.arms[1].rotation.x=hx*.45;
+    setAvatarProp(av,'handR',key);
+    setAvatarProp(av,'handL',p.l?'torch':'');
+
+    const badge=av.userData.badge,fill=av.userData.barFill,bg=av.userData.barBg;
+    badge.visible=bg.visible=fill.visible=!!label;
+    if(!label){fill.scale.x=.02;av.userData.badgeText='';}
+    if(label){
+      if(av.userData.badgeText!==label){
+        badge.material.map=actionTex(label);badge.material.needsUpdate=true;
+        av.userData.badgeText=label;
+      }
+      fill.scale.x=Math.max(.02,1.14*bar);
+    }
   }
 
   /* ---------- monsters as ghosts (client side) ----------
@@ -8059,21 +8254,37 @@ const NET=(()=>{
     }
     st.stateIv=setInterval(()=>{
       if(st.role==='host')publishState();
-      else if(st.role==='client'&&anyLive())
-        send(topic('in'),{t:'p',i:st.id,n:st.name,
-          x:r1(player.pos.x),z:r1(player.pos.z),a:r2(player.yaw),h:Math.round(player.hp)});
+      else sendPos();
     },TICK_MS);
   }
   function publishBeat(){
     send(P+'rooms/'+st.code,{t:'r',n:st.name,lv:st.level,
       p:Math.min(MAXP,1+st.peers.size),cap:MAXP,go:st.started?1:0,ts:Date.now()},true);
   }
+  /* What the local player is holding and doing, in four small wire fields.
+     `au` carries the consume progress so a drinking teammate is animated in
+     step with the real thing; `k` carries transient one-shot gestures. */
+  function actionState(){
+    const au=useAnim?useAnim.kind+':'+Math.round(useAnim.p*100):'';
+    const k=Date.now()-netPickAt<1700?'pk:'+netPick+':'+netPickKind
+      :(player.reloadT>0?'rl:'+netSwing:'sw:'+netSwing);
+    return {au,w:player.weapon,l:torchOn?1:0,k};
+  }
+  function sendPos(){
+    if(st.role!=='client'||!anyLive())return;
+    const a=actionState();
+    send(topic('in'),{t:'p',i:st.id,n:st.name,x:r1(player.pos.x),z:r1(player.pos.z),
+      a:r2(player.yaw),h:Math.round(player.hp),au:a.au,w:a.w,l:a.l,k:a.k});
+  }
   function publishState(){
     if(!anyLive())return;
+    const a=actionState();
     const pl=[{i:st.id,n:st.name,x:r1(player.pos.x),z:r1(player.pos.z),
-      a:r2(player.yaw),h:Math.round(player.hp),r:st.ready?1:0}];
+      a:r2(player.yaw),h:Math.round(player.hp),r:st.ready?1:0,
+      au:a.au,w:a.w,l:a.l,k:a.k}];
     for(const p of st.peers.values())
-      pl.push({i:p.id,n:p.name,x:p.x,z:p.z,a:p.a,h:p.h,r:p.ready?1:0});
+      pl.push({i:p.id,n:p.name,x:p.x,z:p.z,a:p.a,h:p.h,r:p.ready?1:0,
+        au:p.au||'',w:p.w||'',l:p.l||0,k:p.k||''});
     const mo=monsters.map(m=>[m.kind,r1(m.pos.x),r1(m.pos.z),m.dead?1:0]);
     const it=items.map(x=>x.id);
     st.pub=(st.pub||0)+1;
@@ -8140,6 +8351,12 @@ const NET=(()=>{
     /* The host's spawn cell travels with the map, so building it already put
        every client on the same spot; formUp() spreads them at game start. */
   }
+  /* host state is authoritative for names, order and now also what each
+     body is holding / doing. One helper keeps the two receive paths identical. */
+  function recordPeer(p){
+    st.peers.set(p.i,{id:p.i,name:p.n||'PLAYER',x:p.x,z:p.z,a:p.a,h:p.h,
+      ready:!!p.r,au:p.au||'',w:p.w||'',l:p.l||0,k:p.k||'',ts:Date.now()});
+  }
   function onState(m){
     // the host telling us the room is over, while it can still be heard
     if(m.t==='end'){
@@ -8171,16 +8388,10 @@ const NET=(()=>{
       send(topic('in'),{t:'hello',i:st.id,n:st.name});
     }
     if(st.role!=='host'&&m.pl){
-      for(const p of m.pl){
-        if(p.i===st.id)continue;
-        st.peers.set(p.i,{id:p.i,name:p.n||'PLAYER',x:p.x,z:p.z,a:p.a,h:p.h,ready:!!p.r,ts:Date.now()});
-      }
+      for(const p of m.pl){if(p.i!==st.id)recordPeer(p);}
     }
     if(st.role!=='client')return;
-    if(m.pl)for(const p of m.pl){
-      if(p.i===st.id)continue;
-      st.peers.set(p.i,{id:p.i,name:p.n||'PLAYER',x:p.x,z:p.z,a:p.a,h:p.h,ready:!!p.r,ts:Date.now()});
-    }
+    if(m.pl)for(const p of m.pl){if(p.i!==st.id)recordPeer(p);}
     if(m.mo)syncGhosts(m.mo);
     if(m.it){
       const keep=new Set(m.it);
@@ -8237,6 +8448,7 @@ const NET=(()=>{
       if(!admit(m.i,m.n))return;
       const p=st.peers.get(m.i);
       p.x=m.x;p.z=m.z;p.a=m.a;p.h=m.h;p.ts=Date.now();
+      p.au=m.au||'';p.w=m.w||'';p.l=m.l||0;p.k=m.k||'';
     }else if(m.t==='ev'){
       if(m.e==='take'){
         const i=items.findIndex(x=>x.id===m.id);
@@ -8266,6 +8478,20 @@ const NET=(()=>{
     setState('lobby');
   }
 
+  function avatarActions(){
+    const out=[];
+    for(const a of st.avatars.values()){
+      out.push({
+        name:((st.peers.get(a.userData.peer)||{}).name)||'PLAYER',
+        badge:a.userData.badgeText||'',
+        prop:a.userData.handR.userData.key||'',
+        torch:!!a.userData.handL.userData.key,
+        bar:+a.userData.barFill.scale.x.toFixed(2)
+      });
+    }
+    return out;
+  }
+
   /* ---------- public ---------- */
   const api={
     get status(){return st.status;},
@@ -8285,11 +8511,19 @@ const NET=(()=>{
       return [me,...others];
     },
     active(){return !!st.role;},
+    /* call immediately after a local action so peers do not wait for the
+       next 120 ms position packet to see what just changed */
+    action(){sendPos();},
+    get avatarActions(){return avatarActions();},
     get dbg(){return{hlo:st.hlo||0,pp:st.pp||0,ids:[...st.peers.keys()],seq:st.seq||0,pub:st.pub||0,
       subs:[...st.subs],rx:st.rx||0,rxIn:st.rxIn||0,rxState:st.rxState||0,
       rxOther:st.rxOther||0,code:st.code,role:st.role,peers:st.peers.size,maxp:MAXP,
       peerNames:[...st.peers.values()].map(p=>p.name||'PLAYER'),
       avatars:st.avatars.size,refused:st.refused||0,
+      acts:avatarActions(),
+      peerActs:[...st.peers.values()].map(p=>({name:p.name||'PLAYER',
+        au:p.au||'',w:p.w||'',l:p.l||0,k:p.k||''})),
+      myAct:actionState(),
       ready:!!st.ready,inRoom:!!st.inRoom,allReady:!!st.allReady,
       readyFlags:[...st.peers.values()].map(p=>p.ready?1:0),
       spawnAt:st.spawnAt||null,slot:st.slot==null?null:st.slot,
@@ -8485,6 +8719,7 @@ const NET=(()=>{
           av.position.z+=(p.z-av.position.z)*Math.min(1,dt*9);
           av.rotation.y=p.a;
         }
+        applyAvatarAction(av,p,Date.now());
         /* A world-sized plate shrinks to nothing at the end of a corridor.
            Push its scale with distance so the name stays legible out to about
            25 m, then let perspective take over again. */
