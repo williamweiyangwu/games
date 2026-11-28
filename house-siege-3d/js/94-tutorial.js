@@ -20,7 +20,7 @@ const TUT_TASKS = [
   { id: 'chest',  text: 'Walk to a crate and <b>RIGHT-CLICK</b> to take what is inside' },
   { id: 'cycle',  text: 'Scroll the <b>MOUSE WHEEL</b> to switch weapons' },
   { id: 'scope',  text: 'Hold the <b>AWP</b> and press <b>E</b> to look through the scope' },
-  { id: 'breath', text: 'While scoped, <b>HOLD Q</b> to steady the lens — it costs stamina' },
+  { id: 'breath', text: 'While scoped, <b>PRESS Q</b> to steady the lens — press again to let go; it costs stamina' },
   { id: 'more',   text: 'Eliminate 2 more dummies with your new gun' }
 ];
 
