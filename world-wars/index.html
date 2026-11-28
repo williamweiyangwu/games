@@ -204,6 +204,11 @@
   .modal-role { color: var(--gold); }
   .modal-life { color: var(--muted); font-size: 0.85rem; }
   .modal-detail { color: var(--text); line-height: 1.7; margin-bottom: 16px; }
+  .context-block { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+  .context-block h4 { color: var(--gold); font-size: 0.82rem; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 10px; }
+  .context-note { color: var(--muted); font-size: 0.9rem; line-height: 1.65; padding: 9px 0; border-bottom: 1px solid rgba(148,163,184,0.16); }
+  .context-note:last-child { border-bottom: none; padding-bottom: 0; }
+  .context-note b { display: block; color: #e9eef5; font-size: 0.82rem; letter-spacing: 0.04em; margin-bottom: 3px; }
   .modal-events h4 { color: var(--text); margin-bottom: 8px; font-size: 0.95rem; }
   .modal-events ul { list-style: none; }
   .modal-events li { padding: 8px 0; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 0.92rem; display: flex; gap: 12px; align-items: baseline; }
@@ -732,6 +737,7 @@
       </div>
     </div>
     <div class="modal-detail" id="modalDetail"></div>
+    <div class="context-block" id="modalContext"></div>
     <div class="modal-events" id="modalEvents"></div>
   </div>
 </div>
@@ -743,6 +749,7 @@
     <div class="modal-name" id="weaponModalName"></div>
     <div class="modal-role" id="weaponModalMeta"></div>
     <div class="modal-detail" id="weaponModalDetail"></div>
+    <div class="context-block" id="weaponModalContext"></div>
     <div class="wspec" id="weaponModalSpec"></div>
   </div>
 </div>
@@ -754,6 +761,7 @@
     <div class="modal-name" id="battleModalName"></div>
     <div class="modal-role" id="battleModalMeta"></div>
     <div class="modal-detail" id="battleModalDetail"></div>
+    <div class="context-block" id="battleModalContext"></div>
     <div class="wspec" id="battleModalSpec"></div>
   </div>
 </div>
@@ -814,7 +822,7 @@ const WARS = {
     axisCount: "Axis-controlled nations: {n}", stage: "Stage {i} / {n}",
     deepDiveTitle: "Deeper context",
     deepDiveSub: "Longer notes on causes, machinery, battlefields and consequences, written to sit alongside the cards above.",
-    deepWhy: "Why it matters",
+    deepWhy: "Why it matters", cardContext: "Historical context", cardContextHint: "Context & legacy",
     all: "All", pause: "Pause", resume: "Resume",
     keyEvents: "Key events", life: "Life", viewDetail: "Click for details"
   }
@@ -1422,7 +1430,7 @@ const WARS = {
     axisCount: "Central Powers–controlled nations: {n}", stage: "Stage {i} / {n}",
     deepDiveTitle: "Deeper context",
     deepDiveSub: "Longer notes on causes, machinery, battlefields and consequences, written to sit alongside the cards above.",
-    deepWhy: "Why it matters",
+    deepWhy: "Why it matters", cardContext: "Historical context", cardContextHint: "Context & legacy",
     all: "All", pause: "Pause", resume: "Resume",
     keyEvents: "Key events", life: "Life", viewDetail: "Click for details"
   }
@@ -1986,6 +1994,631 @@ const WARS = {
   },
 }
 };
+const CARD_CONTEXT = {
+  ww1: {
+    figures: {
+      "Wilhelm II": [
+        { label: "The last Kaiser", text: "Wilhelm II combined the titles of German emperor and King of Prussia. His volatile personality and belief in Germany's right to a 'place in the sun' made him a prominent symbol of pre-war militarism." }
+,
+        { label: "War and revolution", text: "He supported Austria-Hungary during the July Crisis and the invasion of Belgium, but as the war dragged on he became increasingly isolated from real military decision-making. He abdicated in November 1918 as Germany's armies and home front collapsed." }
+,
+        { label: "Historical meaning", text: "His reign ended the Hohenzollern monarchy. The Kaiser became the face of the old imperial order that the war destroyed, even though generals and politicians held much of the actual power." }
+      ]
+,
+      "Franz Joseph I": [
+        { label: "An ageing emperor", text: "Franz Joseph had ruled Austria-Hungary since 1848 and was 84 when the war began. His long reign had held a multi-national empire together through repeated crises, but his authority masked deep national tensions." }
+,
+        { label: "The July Crisis", text: "After the assassination of Archduke Franz Ferdinand, the emperor backed a firm response to Serbia under pressure from his foreign minister and military leaders. That decision helped turn a regional crisis into a European war." }
+,
+        { label: "End of an empire", text: "He died in November 1916, before the empire's final collapse. The dual monarchy he had personified for nearly seventy years did not survive the war and the national revolutions that followed." }
+      ]
+,
+      "Paul von Hindenburg": [
+        { label: "Military symbol", text: "Hindenburg became a national hero after the German victory at Tannenberg in 1914. His imposing surname and reputation for solidity made him a powerful figure in German propaganda." }
+,
+        { label: "Command and stalemate", text: "With Erich Ludendorff he led the German army from 1916, presiding over Verdun, the Somme and the 1918 Spring Offensive. The strategy aimed to break the Allied line before American power could arrive, but it failed at enormous cost." }
+,
+        { label: "Later life", text: "After the war he became president of the Weimar Republic, a role in which he helped undermine the democracy he formally represented. His death in 1934 removed the last major obstacle to Hitler's absolute control." }
+      ]
+,
+      "Nicholas II": [
+        { label: "Autocratic ruler", text: "Nicholas II believed in imperial autocracy and personally commanded the Russian army at the start of the war. His decisions during the July Crisis helped escalate the conflict, while mobilisation pushed Europe toward general war." }
+,
+        { label: "War and collapse", text: "Military defeats, supply failures and the burden on soldiers and civilians destroyed the tsar's legitimacy. The February Revolution of 1917 forced him to abdicate, and he and his family were executed by the Bolsheviks in 1918." }
+,
+        { label: "Historical scale", text: "His reign ended the Romanov dynasty and opened the way to revolution. The First World War did not merely defeat Russia; it broke the state that had ruled it for centuries." }
+      ]
+,
+      "Georges Clemenceau": [
+        { label: "The war leader", text: "Clemenceau became French prime minister in November 1917 at a moment of mutinies, exhaustion and doubt. His blunt determination to win earned him the nickname 'the Tiger'." }
+,
+        { label: "Domestic resolve", text: "He rallied the country, suppressed defeatism and backed the military plan that led to the 1918 advances. His political strength came from a long career in republican politics and a reputation for facing crises directly." }
+,
+        { label: "Peace and memory", text: "At Versailles he pressed for a settlement that would weaken Germany and protect France, including reparations and the return of Alsace-Lorraine. He remains one of the central architects of the postwar order." }
+      ]
+,
+      "Ferdinand Foch": [
+        { label: "Coalition commander", text: "Foch rose to command the French army and in March 1918 became Generalissimo of the Allied armies on the Western Front. His role was to coordinate British, French, Belgian and American forces under a common strategic purpose." }
+,
+        { label: "The hundred days", text: "He supported attacks that exploited German weakness after the failed Spring Offensive. The sequence of victories from Amiens onward, later called the Hundred Days Offensive, broke the German army and forced the armistice." }
+,
+        { label: "Doctrine and legacy", text: "Foch had long argued for offensive spirit and decisive battle, ideas that shaped French military thinking before 1914. His reputation rests on the final campaign that ended the war rather than on the earlier costly offensives." }
+      ]
+,
+      "Douglas Haig": [
+        { label: "Command of the BEF", text: "Haig led the British Expeditionary Force from 1915 to 1918. He believed that a sustained offensive could break the German army, a conviction that helped produce the huge casualties of the Somme and Passchendaele." }
+,
+        { label: "Defence and recovery", text: "In 1917–18 his armies also handled major defensive crises and helped stop the German Spring Offensive. The BEF grew into a mass conscript army, and by 1918 it was better equipped and more experienced than in 1916." }
+,
+        { label: "Contested reputation", text: "Haig remains one of the most debated commanders of the war. Supporters point to the final victory and the quality of the BEF in 1918; critics point to the human cost of his earlier offensives." }
+      ]
+,
+      "Woodrow Wilson": [
+        { label: "From neutrality to intervention", text: "Wilson won re-election in 1916 on a platform of neutrality, but unrestricted German submarine warfare and the Zimmermann Telegram pushed the United States into the war in April 1917." }
+,
+        { label: "Wartime aims", text: "He framed American participation as a struggle for democracy and a just peace rather than territorial gain. The United States supplied money, food, ships and eventually a large army, although its full military weight arrived only in 1918." }
+,
+        { label: "The failed settlement", text: "His Fourteen Points and the League of Nations shaped the Versailles negotiations, but the treaty satisfied neither Germany nor all of the Allies. The United States Senate refused to join the League, weakening the postwar system he had championed." }
+      ]
+    }
+,
+    weapons: {
+      "Mark I tank": [
+        { label: "New machine", text: "The Mark I was the first tank to enter combat, designed specifically to cross trenches, crush wire and support infantry on the Western Front. Its rhomboid shape gave it a long climbing profile." }
+,
+        { label: "First use", text: "Tanks appeared at Flers–Courcelette on the Somme in September 1916. Mechanical breakdowns and limited numbers reduced the immediate effect, but soldiers saw that barbed wire and trenches could be physically overcome." }
+,
+        { label: "Legacy", text: "Early tanks were slow, hot and unreliable. Their real importance was to prove that the deadlock of trench warfare might be broken by machines, leading to faster and more reliable designs by 1918." }
+      ]
+,
+      "Canon de 75": [
+        { label: "A revolutionary gun", text: "The French 75 introduced a hydro-pneumatic recoil system that allowed the gun to stay in position while the barrel recoiled internally. Crews could fire quickly without re-laying after every shot." }
+,
+        { label: "Artillery culture", text: "French doctrine placed enormous faith in rapid, accurate field artillery. The gun's performance before 1914 encouraged the belief that offensive fire could open the way for infantry attacks." }
+,
+        { label: "Wartime limits", text: "The 75 remained widely used, but trench warfare demanded high-angle fire and heavy shells that it was not ideally suited to deliver. It was a excellent weapon for open warfare and a less decisive one against deep entrenchments." }
+      ]
+,
+      "Paris Gun": [
+        { label: "Long-range bombardment", text: "The Paris Gun was a German railway-mounted gun that fired shells into Paris from more than 100 km away. Its immense barrel and powder charge were engineering experiments on an enormous scale." }
+,
+        { label: "Technical challenges", text: "Each shot had to account for the Earth's rotation, air resistance and extreme barrel wear. The gun could fire only a limited number of rounds before the barrel had to be replaced or re-lined." }
+,
+        { label: "Military value", text: "It caused anxiety and curiosity among civilians but little strategic damage. The Paris Gun is best understood as a weapon of terror and technical prestige, not as a weapon that could alter the front line." }
+      ]
+,
+      "MG 08": [
+        { label: "Defensive power", text: "The MG 08 was the German army's standard heavy machine gun. Water cooling allowed long bursts, while a stable sled mount helped crews fire accurately from prepared positions." }
+,
+        { label: "Trench system", text: "Machine-gun nests were part of a wider defensive network of wire, trenches and artillery observation. A well-sited gun could stop an infantry attack before it reached the German front line." }
+,
+        { label: "Crew dependence", text: "The weapon was heavy and needed several men to move, feed and cool it. That made it formidable in defence but difficult to carry forward during an advance over broken ground." }
+      ]
+,
+      "Vickers machine gun": [
+        { label: "A durable design", text: "The Vickers was a refined descendant of the Maxim gun and became the British Army's standard heavy machine gun. Its mechanism was famous for surviving long periods of sustained fire." }
+,
+        { label: "Indirect fire", text: "Crews could fire at unseen targets using maps and forward observers, arcing bullets over friendly troops. This made the gun useful not only for defence but also for harassing roads, trenches and assembly areas." }
+,
+        { label: "Long service", text: "The Vickers remained in British service long after 1918. Its longevity is a measure of how sound the basic design was, even though the tactics around it changed dramatically." }
+      ]
+,
+      "Lee-Enfield SMLE": [
+        { label: "Infantry rifle", text: "The Short Magazine Lee-Enfield was the standard British rifle. It combined a ten-round magazine, smooth bolt action and good accuracy in a package short enough for trench use." }
+,
+        { label: "Rate of fire", text: "A trained soldier could deliver fifteen aimed shots a minute, an advantage that British training emphasised. At Mons and in other early battles, rapid rifle fire helped British infantry hold positions against larger German forces." }
+,
+        { label: "Continuity", text: "The SMLE's ruggedness and handling made it popular with soldiers. Modified versions remained in service through the Second World War, linking two global conflicts through one infantry weapon." }
+      ]
+,
+      "Gewehr 98": [
+        { label: "Mauser design", text: "The Gewehr 98 was the German army's standard bolt-action rifle. Its controlled-round-feed action and strong receiver became a model for military rifles around the world." }
+,
+        { label: "Infantry use", text: "German soldiers reloaded with stripper clips and used the rifle's long barrel for accurate fire at range. It was well suited to open warfare but awkward inside narrow trenches, encouraging the use of shorter carbines." }
+,
+        { label: "Influence", text: "The rifle's design influenced later Mauser rifles and many military bolt actions. Its combination of strength, accuracy and reliable feeding set a durable standard." }
+      ]
+,
+      "Fokker Dr.I": [
+        { label: "A distinctive triplane", text: "The Fokker Dr.I's three wings gave it an excellent climbing rate and an extremely tight turning circle. It was built for the close, slow-speed dogfights that characterised air combat on the Western Front." }
+,
+        { label: "Ace aircraft", text: "Manfred von Richthofen, the Red Baron, flew a red Dr.I and scored many of his final victories in it. The aircraft's visual identity made it a powerful propaganda image for Germany." }
+,
+        { label: "Limitations", text: "The Dr.I was not fast and suffered structural problems early in service. Its fame exceeded its numbers, but for a brief period it was one of the most nimble fighters in the sky." }
+      ]
+,
+      "Sopwith Camel": [
+        { label: "Agile fighter", text: "The Sopwith Camel was one of the most successful Allied fighters of the war. Its rotary engine produced strong torque, making it turn sharply left but demanding constant pilot attention." }
+,
+        { label: "Combat record", text: "Armed with two synchronized machine guns, the Camel shot down more enemy aircraft than any other Allied fighter. Experienced pilots could turn inside many opponents and dominate a dogfight." }
+,
+        { label: "Demanding aircraft", text: "It was tiring to fly and unforgiving of mistakes, especially in a stall or spin. Its success depended on training, and it became a symbol of the dangerous skill of early aerial combat." }
+      ]
+,
+      "SM U-35": [
+        { label: "Submarine warfare", text: "SM U-35 was a German U-boat that patrolled the Mediterranean and Atlantic. It used torpedoes against warships and deck guns against merchant ships, conserving expensive torpedoes for military targets." }
+,
+        { label: "A record breaker", text: "U-35 sank more than 200 ships, making it the most successful submarine of the war. Its career showed how a small number of submarines could threaten trade routes that Britain depended on." }
+,
+        { label: "Strategic consequence", text: "The broader U-boat campaign contributed to the United States entering the war in 1917. Convoys, escorts and air patrols eventually reduced the submarine threat, but the blockade had already shaped the conflict." }
+      ]
+    }
+,
+    battles: {
+      "Sarajevo": [
+        { label: "The immediate trigger", text: "Archduke Franz Ferdinand, heir to the Austro-Hungarian throne, was assassinated in Sarajevo on 28 June 1914 by Gavrilo Princip, a Bosnian Serb nationalist linked to a conspiratorial network." }
+,
+        { label: "Escalation", text: "Austria-Hungary issued an ultimatum to Serbia and, after an unsatisfactory reply, declared war. Russia mobilised to support Serbia, Germany declared war on Russia and France, and the wider European alliance system activated." }
+,
+        { label: "Why it mattered", text: "The assassination was the spark, not the underlying cause. Without the tensions of militarism, imperial rivalry, nationalism and the alliance system, one killing in a provincial capital would not have brought Europe into general war." }
+      ]
+,
+      "First Marne": [
+        { label: "The opening crisis", text: "After Germany invaded Belgium and Luxembourg in August 1914, its armies advanced into France and threatened Paris. The German plan depended on a rapid victory in the west before Russia could fully mobilise." }
+,
+        { label: "The battle", text: "From 5 to 12 September, French and British forces counterattacked along the Marne. Gaps opened between German armies, and the advance stopped. Both sides then tried to outflank the other, extending the line to the sea." }
+,
+        { label: "Why it mattered", text: "The German bid for a quick decision failed. The Western Front settled into trench warfare that would last for most of the war, turning a moving campaign into a prolonged contest of attrition." }
+      ]
+,
+      "Gallipoli": [
+        { label: "The flank attack", text: "Allied leaders hoped to open a new front by landing on the Gallipoli peninsula, knocking Ottoman Turkey out of the war and securing a route to Constantinople. Australian, New Zealand, British and French troops took part." }
+,
+        { label: "The landings", text: "Forces landed in April 1915 at Cape Helles and Anzac Cove, meeting stronger Ottoman defences than expected. Difficult terrain, disease, supply problems and counterattacks produced a stalemate around the beaches." }
+,
+        { label: "Why it mattered", text: "The Allies evacuated in December 1915 after failing to break through. Gallipoli became a defining national story for Australia and New Zealand, while demonstrating the dangers of amphibious operations without air and naval dominance." }
+      ]
+,
+      "Gorlice–Tarnów": [
+        { label: "The eastern breakthrough", text: "In May 1915 Germany and Austria-Hungary concentrated troops and artillery in Galicia and attacked the Russian line near Gorlice. The Russian army was short of shells and supplies and could not hold." }
+,
+        { label: "The advance", text: "The Central Powers broke through and advanced hundreds of kilometres during the summer, taking much of Poland and forcing Russia back behind its earlier borders." }
+,
+        { label: "Why it mattered", text: "The offensive transformed the Eastern Front. Russia survived but lost territory and confidence, while Germany gained room to manoeuvre and shifted its strategic attention between east and west." }
+      ]
+,
+      "Verdun": [
+        { label: "A symbolic fortress", text: "Verdun was a heavily fortified French city near the German border. Germany attacked in February 1916 hoping to bleed the French army white and break its will, rather than simply capture ground." }
+,
+        { label: "Ten months of attrition", text: "Battlefield fortresses such as Douaumont changed hands repeatedly. Heavy artillery, gas and infantry assaults produced enormous casualties on both sides in a confined area." }
+,
+        { label: "Why it mattered", text: "Verdun became the clearest example of attritional warfare. The French army held, but at a terrible cost, and the battle shaped theMutinies and exhaustion that appeared later in 1917." }
+      ]
+,
+      "Jutland": [
+        { label: "The great naval clash", text: "In May 1916 the British Grand Fleet and the German High Seas Fleet met off Jutland in the North Sea. Both sides hoped to weaken the other's battle fleet while protecting trade routes." }
+,
+        { label: "The battle", text: "The fleets exchanged heavy-gun fire in poor visibility. Germany inflicted more visible damage but withdrew; Britain kept control of the sea but lost more ships and men in the short term." }
+,
+        { label: "Why it mattered", text: "Jutland did not decide the naval war. Britain's greater fleet and economic resources maintained the blockade of Germany, while Germany's surface fleet remained largely confined to port for the rest of the conflict." }
+      ]
+,
+      "Somme": [
+        { label: "The Allied offensive", text: "The Somme offensive began in July 1916, partly to relieve pressure on Verdun. British and French forces attacked along a broad front after a long artillery bombardment intended to cut the German wire." }
+,
+        { label: "The first day", text: "German defences were deeper than expected, and the barrage failed to destroy many machine-gun positions. British forces suffered around 57,000 casualties on 1 July, one of the worst days in the army's history." }
+,
+        { label: "Why it mattered", text: "The offensive continued until November and gained limited ground at huge cost. It also saw the first use of tanks and hardened the lessons about artillery preparation, infantry tactics and the limits of mass attacks." }
+      ]
+,
+      "Brusilov Offensive": [
+        { label: "A Russian success", text: "In June 1916 General Alexei Brusilov launched a carefully prepared attack on the Austrian front in Galicia. He used surprise, deep preparation and attacks across a wide front rather than a single narrow point." }
+,
+        { label: "The breakthrough", text: "Austrian lines collapsed in places and Russian forces advanced far into Galicia. Germany was forced to transfer troops from France to stabilise the Eastern Front, reducing pressure at Verdun." }
+,
+        { label: "Why it mattered", text: "It was one of the most successful Allied offensives of the war, but Russia's reserves and command system could not sustain the advance. The gains showed that trench stalemate could be broken with better planning, even if the advantage could not be held." }
+      ]
+,
+      "Passchendaele": [
+        { label: "The Third Ypres campaign", text: "Field Marshal Haig attacked around Ypres in July 1917 with the aim of breaking through the German line and threatening Belgian ports. Heavy rain and shell fire destroyed the drainage system and turned much of the battlefield into mud." }
+,
+        { label: "The fighting", text: "Canadian, British, Australian and other troops fought through waterlogged ground and strong German defences. Passchendaele village was captured in November after months of attrition and severe casualties." }
+,
+        { label: "Why it mattered", text: "The campaign remains controversial because its strategic gains were small compared with its cost. It demonstrates how weather, terrain and inadequate exploitation can turn an offensive into a destructive stalemate." }
+      ]
+,
+      "Caporetto": [
+        { label: "The Italian front", text: "In October 1917 Germany and Austria-Hungary attacked the Italian Second Army near Caporetto in the Julian Alps. They used infiltration tactics, gas and rapid advances through difficult mountain terrain." }
+,
+        { label: "The collapse", text: "Italian command had underestimated the threat, and parts of the army retreated in disorder. Italy lost significant territory and morale, but the front stabilised on the Piave River." }
+,
+        { label: "Why it mattered", text: "Caporetto was one of the worst Allied defeats of the war. Italy reorganised under General Diaz, and the recovery before the 1918 offensives became a central part of the national memory of the conflict." }
+      ]
+,
+      "Spring Offensive": [
+        { label: "Germany's last chance", text: "The German Spring Offensive began in March 1918, after Russia's exit from the war gave Germany a temporary numerical advantage in the west. The aim was to split the Allied armies and win before American troops arrived in force." }
+,
+        { label: "The advances", text: "Stormtroopers infiltrated weak points and advanced rapidly, taking ground near Amiens and pushing toward Paris. But the offensives outran supplies, and the German army suffered heavy losses that could not be replaced." }
+,
+        { label: "Why it mattered", text: "The campaign failed to deliver a decisive breakthrough. It exhausted Germany's best formations and gave the Allies a chance to counterattack, turning the strategic initiative permanently against the Central Powers." }
+      ]
+,
+      "Amiens": [
+        { label: "The black day", text: "On 8 August 1918 British, French and Canadian forces attacked near Amiens with hundreds of tanks, aircraft and carefully coordinated artillery. The German line collapsed in several sectors." }
+,
+        { label: "The method", text: "The attack used surprise, massed armour, close air support and infantry trained to bypass strongpoints rather than attack them frontally. It showed that combined arms could restore movement to the battlefield." }
+,
+        { label: "Why it mattered", text: "German commanders called 8 August a 'black day' because the scale of the defeat destroyed any remaining hope of winning the war. Amiens began the series of advances known as the Hundred Days Offensive." }
+      ]
+,
+      "Meuse–Argonne": [
+        { label: "The American offensive", text: "In September 1918 the US First Army attacked the Meuse–Argonne region, the largest American operation of the war. Its goal was to cut a key German railway and break the Hindenburg Line." }
+,
+        { label: "The battle", text: "American troops attacked through difficult forest and fortified ground, supported by French artillery, tanks and air units. The offensive lasted until November and involved more than a million American soldiers." }
+,
+        { label: "Why it mattered", text: "The Meuse–Argonne gave the United States a major role in the final Allied victory and demonstrated both the potential and the inexperience of the American army. Casualties were very high by the time the armistice came." }
+      ]
+,
+      "Vittorio Veneto": [
+        { label: "The Italian recovery", text: "In October 1918 Italy attacked the weakened Austrian army near Vittorio Veneto. The Italian army had rebuilt its morale and logistics after Caporetto and now attacked with better artillery and infantry coordination." }
+,
+        { label: "The collapse", text: "Austria-Hungary's army, short of food, supplies and political confidence, began to disintegrate. Italian forces advanced through the Veneto, and the Austro-Hungarian command sought an armistice." }
+,
+        { label: "Why it mattered", text: "The battle helped bring Austria-Hungary out of the war and weakened Germany's southern ally. It closed the Italian front and formed part of the cascade of Allied victories in the final weeks." }
+      ]
+,
+      "Armistice": [
+        { label: "The ending", text: "An armistice took effect on 11 November 1918, ending the fighting on the Western Front after four years of war. Germany's armies were retreating, its allies had collapsed and its government faced revolution at home." }
+,
+        { label: "The terms", text: "The agreement required Germany to give up occupied territory, surrender weapons and Fleet units, and accept Allied occupation of the Rhineland. It was a ceasefire, not a final peace treaty." }
+,
+        { label: "Why it mattered", text: "The armistice ended the immediate bloodshed but left the political settlement to the Paris Peace Conference. The Treaty of Versailles that followed created grievances and instability that shaped the next generation." }
+      ]
+    }
+  }
+,
+  ww2: {
+    figures: {
+      "Adolf Hitler": [
+        { label: "Rise and ideology", text: "Hitler turned economic depression, resentment at the Treaty of Versailles and fear of communism into mass political support. As chancellor from 1933 he dismantled parliamentary government, rebuilt the armed forces and pursued expansionist goals that he believed Germany needed for 'living space'." }
+,
+        { label: "Wartime decisions", text: "He concentrated strategic authority in his own hands, intervening in military planning while rarely delegating operational control. His refusal to permit retreats, belief in willpower over logistics and escalating racial persecution shaped both battlefield outcomes and the Holocaust." }
+,
+        { label: "Collapse and legacy", text: "After Germany's defeat in 1945 he died by suicide in a Berlin bunker. His rule caused the deaths of millions of soldiers and civilians and left Europe divided, making his name inseparable from aggression, dictatorship and genocide." }
+      ]
+,
+      "Joseph Stalin": [
+        { label: "Pre-war transformation", text: "Stalin forced through rapid industrialisation and collective agriculture in the 1930s, creating the factories that could build tanks and aircraft while causing famine and immense human suffering. The purges also weakened the officer corps just before war." }
+,
+        { label: "Wartime leadership", text: "After the German invasion of 1941 he mobilised the Soviet state, moved industry east of the Urals and eventually trusted commanders such as Zhukov with large operations. The Red Army absorbed enormous losses while wearing down the German army." }
+,
+        { label: "Postwar position", text: "Stalin emerged as one of the war's principal victors and a leader of the new Soviet bloc. The conquest of Berlin and Soviet control of Eastern Europe shaped the Cold War order as sharply as the wartime alliance had shaped the defeat of Germany." }
+      ]
+,
+      "Winston Churchill": [
+        { label: "Political resolve", text: "Churchill became prime minister in May 1940 after the Norwegian campaign discredited the earlier government. His speeches and refusal to negotiate with Hitler gave Britain a clear political purpose during the darkest months of the war." }
+,
+        { label: "Strategy and coalition", text: "He backed air defence, naval blockade and later combined operations, while working with the United States and Soviet Union despite deep ideological differences. He was not always right about peripheral campaigns, but he kept the coalition focused on Germany first." }
+,
+        { label: "Wartime voice", text: "His rhetoric made strategy legible to the public and to allies, turning phrases such as 'their finest hour' into shorthand for national endurance. His reputation rests as much on political communication as on formal decisions." }
+      ]
+,
+      "Franklin D. Roosevelt": [
+        { label: "From neutrality to alliance", text: "Roosevelt moved the United States from neutrality to active support for Britain and the Soviet Union through Lend-Lease, before Pearl Harbor brought America into the war in December 1941. He treated the survival of Britain as essential to American security." }
+,
+        { label: "Grand strategy", text: "At conferences with Churchill and Stalin he pressed for a cross-Channel invasion while accommodating Soviet demands for aid and a second front. His administration balanced a two-ocean war, domestic mobilisation and the enormous logistics of shipping men and materiel overseas." }
+,
+        { label: "Postwar settlement", text: "Roosevelt helped design the United Nations and the wartime coalition that defeated Germany and Japan. His death in April 1945, just before victory in Europe, left Vice President Truman to manage the opening stage of the Cold War." }
+      ]
+,
+      "Benito Mussolini": [
+        { label: "Fascist rule", text: "Mussolini built a one-party fascist state in Italy after 1922, promising order, empire and national renewal. His invasion of Ethiopia and intervention in Spain exposed both his ambitions and the limits of Italian military capacity." }
+,
+        { label: "A fragile ally", text: "Italy entered the war in 1940, hoping for a quick share of the spoils. Defeats in North Africa, the failure to invade Greece and dependence on German rescue made Mussolini increasingly a junior partner rather than an equal Axis leader." }
+,
+        { label: "Fall and aftermath", text: "The Allied invasion of Sicily in 1943 led the King to dismiss him. He was briefly installed as head of a German-backed republic in northern Italy before being captured and killed by partisans in 1945. His body's public display symbolised the collapse of fascism." }
+      ]
+,
+      "Charles de Gaulle": [
+        { label: "Exile and legitimacy", text: "De Gaulle escaped France in 1940 and rejected the armistice, arguing through the BBC that France was not defeated, only temporarily occupied. His Free French movement slowly gained British and later American recognition." }
+,
+        { label: "Building an army", text: "He created a fighting force from French units, colonial troops and resistance networks. It participated in North Africa, Italy and the liberation of Paris, giving France a place among the victors despite the early collapse of 1940." }
+,
+        { label: "Political return", text: "De Gaulle's authority came from his claim to represent national continuity rather than from wartime electoral politics. He returned to power in 1958 and reshaped the French state, carrying the wartime legend of resistance into the Cold War." }
+      ]
+,
+      "Erwin Rommel": [
+        { label: "Desert commander", text: "Rommel's aggressive handling of armoured units in North Africa earned the nickname 'Desert Fox'. He repeatedly outmanoeuvred British formations in 1941–42, though his advances outran supply lines and British air superiority eventually told." }
+,
+        { label: "Tactical style", text: "He favoured fast, flexible attacks, forward command and rapid exploitation rather than rigid set-piece battles. His reputation was amplified by both Axis propaganda and British respect for a capable opponent." }
+,
+        { label: "Normandy and downfall", text: "He inspected the Atlantic defences and argued that the armoured reserve had to be positioned near the coast to meet an invasion. After the Normandy landings and the July 1944 plot against Hitler, he was forced to take poison; his death was publicly presented as a heart attack." }
+      ]
+,
+      "Georgy Zhukov": [
+        { label: "Operational command", text: "Zhukov became the Soviet Union's most prominent wartime commander, coordinating the defence of Moscow, the encirclement at Stalingrad and the massive Kursk defensive operation. He planned offensives on a scale unmatched by other armies." }
+,
+        { label: "Methods and cost", text: "His operations used artillery preparation, massed armour and deep exploitation, but often at very high casualty cost. He was a ruthless enforcer of Stalin's objectives and could be dismissed as quickly as he was promoted." }
+,
+        { label: "After the war", text: "Zhukov's prestige peaked in 1945 when he represented the Soviet Union at Germany's surrender. His popularity worried Stalin, who sidelined him after the war; he later returned to favour and became a symbol of Soviet military victory." }
+      ]
+,
+      "Dwight D. Eisenhower": [
+        { label: "Coalition builder", text: "As Supreme Allied Commander in Europe, Eisenhower's greatest achievement was holding together American, British, Canadian and other forces with different national interests and military traditions. His tact and organisational skill mattered as much as battlefield tactics." }
+,
+        { label: "D-Day and the campaign", text: "He chose the Normandy landing date and weather window, then directed the build-up after the beaches were secured. He accepted a broad-front advance into Germany rather than a single dramatic thrust, a decision that kept Allied armies connected." }
+,
+        { label: "Postwar leader", text: "His reputation as a nonpartisan military winner carried him to the presidency in 1952. As president he managed the Cold War, the Korean War armistice and the early civil rights crisis, drawing authority from his wartime image." }
+      ]
+,
+      "Hirohito": [
+        { label: "Symbol of the state", text: "As Showa emperor, Hirohito was the formal head of the Japanese state and the highest authority in the Meiji constitutional system. His reign gave the government's decisions, including war, an official imperial legitimacy." }
+,
+        { label: "War and surrender", text: "Imperial conferences approved the attack on Pearl Harbor and the wider expansion while he was on the throne. In August 1945 he broadcast the surrender rescript, the first time most Japanese subjects heard their emperor's voice." }
+,
+        { label: "Postwar monarchy", text: "He was not tried as a war criminal and remained emperor after the occupation rewrite of the constitution removed his political powers. His long reign bridged militarism, defeat and Japan's postwar reconstruction." }
+      ]
+,
+      "Isoroku Yamamoto": [
+        { label: "Strategic insight", text: "Yamamoto understood that Japan could not match American industrial output in a long war. Even so, he planned the Pearl Harbor strike as a bold attempt to disable the US Pacific Fleet and buy time for Japan's southern advance." }
+,
+        { label: "Command and loss", text: "He commanded the Combined Fleet through the early carrier battles and the defeat at Midway in June 1942. In April 1943 American codebreakers learned his travel schedule, and fighters shot down his transport aircraft over Bougainville." }
+,
+        { label: "Historical meaning", text: "His death deprived Japan of its most capable naval strategist. His career also illustrates the central Japanese dilemma of the war: tactical brilliance could not solve the balance of industrial power." }
+      ]
+,
+      "Bernard Montgomery": [
+        { label: "Eighth Army", text: "Montgomery rebuilt British morale in North Africa and defeated Rommel at El Alamein in October 1942. His careful, methodical style contrasted with the faster and more speculative methods of some other commanders." }
+,
+        { label: "Normandy command", text: "He commanded the Allied ground forces after D-Day. His plan used the British and Canadian sectors to absorb German armour while American forces broke out, though disagreements over the pace of the campaign were frequent." }
+,
+        { label: "Market Garden and after", text: "The failure at Arnhem in 1944 damaged his reputation, but he remained a central coalition commander and accepted the German surrender in northern Europe in May 1945." }
+      ]
+,
+      "George S. Patton": [
+        { label: "Armoured leadership", text: "Patton was among the most aggressive Allied commanders, famous for rapid armoured exploitation and for demanding relentless movement from his troops. He commanded in North Africa and Sicily before taking the Third Army in 1944." }
+,
+        { label: "Breakout and Bulge", text: "After Normandy his armoured columns drove across France and liberated large areas quickly. During the Battle of the Bulge he turned the Third Army north to relieve Bastogne, one of the best-known operations of the western campaign." }
+,
+        { label: "Controversy and end", text: "His blunt personality and the 1943 slapping incident repeatedly put him at odds with superiors. He died in December 1945 after a road accident, leaving a reputation built on both operational brilliance and controversy." }
+      ]
+,
+      "Harry S. Truman": [
+        { label: "Sudden responsibility", text: "Truman became president in April 1945 after Roosevelt's death, with limited briefing on the war's largest decisions. He had to manage Germany's surrender, the Potsdam Conference and the final campaign against Japan within months." }
+,
+        { label: "The atomic decision", text: "He approved the use of atomic bombs against Hiroshima and Nagasaki in August 1945, believing an invasion of Japan would cost enormous casualties. The decision remains one of the most argued-over acts of the war." }
+,
+        { label: "Cold War architect", text: "After victory he backed the Marshall Plan, the Truman Doctrine and NATO. His presidency turned the wartime coalition into the Western bloc that faced the Soviet Union in the Cold War." }
+      ]
+,
+      "Douglas MacArthur": [
+        { label: "Pacific command", text: "MacArthur commanded American and Filipino forces when Japan attacked in December 1941. After leaving the Philippines he led the Allied advance through New Guinea and returned to Leyte in 1944, fulfilling his promise to return." }
+,
+        { label: "Occupation of Japan", text: "He accepted Japan's formal surrender aboard USS Missouri and then governed occupied Japan. His reforms reshaped Japanese politics and society, though his authority later clashed with civilian leaders." }
+,
+        { label: "Later career", text: "He commanded UN forces during the early Korean War and was dismissed by Truman in 1951 after publicly challenging the president's strategy. His career spanned the Pacific war, occupation and the first major conflict of the Cold War." }
+      ]
+    }
+,
+    weapons: {
+      "Tiger I": [
+        { label: "Design intent", text: "The Tiger I was conceived as a heavy breakthrough tank with thick armour and an 88 mm gun able to destroy Allied tanks at long range. It was technically impressive but expensive, fuel-hungry and slow to produce." }
+,
+        { label: "Battlefield effect", text: "A single Tiger could dominate a stretch of front, and Allied crews developed tactics to flank it, call anti-tank guns or attack from the air. Its psychological impact often exceeded its numbers." }
+,
+        { label: "Limitations", text: "Only about 1,300 were built. Heavy weight strained bridges and transmissions, and by 1944 newer Soviet and Allied tanks could defeat it in favourable conditions." }
+      ]
+,
+      "T-34": [
+        { label: "Design breakthrough", text: "The T-34 combined a sloped armour hull, a powerful 76 mm gun, diesel engine and broad tracks at a price that allowed mass production. Its design was more influential than any single spectacular weapon of the war." }
+,
+        { label: "Operational role", text: "Soviet tank armies used T-34s in deep operations and massive counterattacks, especially at Stalingrad, Kursk and during the advance to Berlin. Crews often had limited training, so numbers compensated for uneven quality." }
+,
+        { label: "Legacy", text: "The T-34 forced German designers to create heavier tanks and anti-tank guns. It became a lasting symbol of Soviet industrial mobilisation and influenced postwar tank design." }
+      ]
+,
+      "M4 Sherman": [
+        { label: "Mass production", text: "The Sherman was reliable, easy to maintain and built in very large numbers by American industry. Standardised parts meant damaged tanks could return to action quickly, an advantage that mattered more than armour thickness alone." }
+,
+        { label: "Combat record", text: "Its 75 mm gun was adequate against most German tanks at typical ranges, while later versions carried a powerful 76 mm gun. Shermans supported infantry, exploited breakthroughs and formed the backbone of Allied armoured divisions." }
+,
+        { label: "Trade-offs", text: "It was vulnerable to well-handled German anti-tank guns and heavy tanks, particularly at long range. American doctrine accepted those losses because production and logistics could replace them faster than Germany could replace its tanks." }
+      ]
+,
+      "Supermarine Spitfire": [
+        { label: "Air defence", text: "The Spitfire's speed, climb rate and elliptical wings made it the iconic British fighter of the Battle of Britain. Together with the Hurricane, it allowed the RAF to challenge the Luftwaffe over southern England." }
+,
+        { label: "Continuous development", text: "The airframe was repeatedly re-engined and rearmed, serving as a front-line fighter throughout the war and in many roles after it. That adaptability kept a 1930s design relevant into the jet age's opening years." }
+,
+        { label: "Human scale", text: "Its fame came from the combination of advanced engineering and the pilots who flew it in 1940. More than a machine, it became a national symbol of survival during Britain's lone defensive campaign." }
+      ]
+,
+      "Messerschmitt Bf 109": [
+        { label: "Luftwaffe standard", text: "The Bf 109 was Germany's principal fighter from the Spanish Civil War through 1945. Its light airframe, powerful engine and efficient climb made it a formidable opponent in the early war years." }
+,
+        { label: "Tactical strengths", text: "Pilots used boom-and-zoom attacks, high-speed passes and disciplined formation flying. The Bf 109 was at its best when it could dictate the terms of engagement rather than turn with more agile opponents." }
+,
+        { label: "Late-war strain", text: "As Allied fighters improved and Germany ran short of fuel and experienced pilots, the Bf 109's narrow landing gear and limited range became more serious liabilities. Production continued to the end because no adequate replacement arrived in time." }
+      ]
+,
+      "P-51 Mustang": [
+        { label: "Long-range escort", text: "With a British Merlin engine and increased fuel capacity, the P-51 could escort American bombers all the way to Germany. That changed the air war by allowing fighters to destroy the Luftwaffe in the sky and on the ground." }
+,
+        { label: "Strategic effect", text: "Mustang escorts helped make the daylight bombing campaign sustainable and drained German fighter strength before D-Day. Air superiority then gave Allied ground forces a decisive advantage in Normandy and beyond." }
+,
+        { label: "Pilot's aircraft", text: "It combined speed, range and good handling with six machine guns. Its success shows how a weapons system can transform a campaign when technology, training and strategy arrive together." }
+      ]
+,
+      "MG 42": [
+        { label: "Firepower", text: "The MG 42 was a general-purpose machine gun with an exceptionally high rate of fire. Its quick-change barrel allowed a crew to maintain sustained fire, while the same weapon could serve on a tripod or with a infantry squad." }
+,
+        { label: "Sound and fear", text: "Its rapid firing sound, sometimes called 'Hitler's buzzsaw', made it memorable to soldiers on both sides. German infantry squads were built around the gun, with other men carrying ammunition and protecting the crew." }
+,
+        { label: "Influence", text: "Its stamped-metal construction was cheap to produce and its design influenced postwar machine guns, including the Bundeswehr's MG 3. It was a weapon whose manufacturing logic outlived the regime that ordered it." }
+      ]
+,
+      "88 mm Flak 36": [
+        { label: "Dual purpose", text: "The 88 mm gun was designed as heavy anti-aircraft artillery but proved devastating against tanks because of its high muzzle velocity. German crews quickly learned to use it in direct fire on open battlefields." }
+,
+        { label: "North Africa and the Eastern Front", text: "In the desert, massed 88 mm guns could stop British armoured attacks at ranges where return fire was ineffective. On the Eastern Front they were deployed in tight anti-tank screens during major offensives such as Kursk." }
+,
+        { label: "System of systems", text: "Its effectiveness depended on trained crews, optical sights, transport and ammunition supply. The 88 was not a magic weapon, but in the right defensive system it could impose enormous losses on attacking armour." }
+      ]
+,
+      "Katyusha BM-13": [
+        { label: "Rocket artillery", text: "The BM-13 mounted multiple launch rails on a truck, allowing a battery to deliver a sudden saturation of rockets over a wide area. It was simple, mobile and cheap enough to produce in large numbers." }
+,
+        { label: "Psychological effect", text: "The distinctive howling sound and sudden curtain of explosions disrupted German formations and morale. Rockets were imprecise, so the weapon worked best against area targets such as troop concentrations and supply columns." }
+,
+        { label: "Industrial meaning", text: "Katyusha launchers suited Soviet mass production and the need to replace losses quickly. They demonstrated how quantity, mobility and surprise can matter as much as precision." }
+      ]
+,
+      "V-2": [
+        { label: "Technological leap", text: "The V-2 was the first large ballistic missile used in war. Its rocket engine and guidance system were a major technical achievement, reaching targets far beyond conventional artillery range." }
+,
+        { label: "Strategic failure", text: "Launched against London, Antwerp and other cities, it caused casualties and fear but did not change the war's outcome. Each missile consumed scarce resources and its launch sites were eventually overrun." }
+,
+        { label: "Cold War shadow", text: "The V-2's greatest legacy was postwar. Germany's rocket programme was divided between the United States and Soviet Union, feeding the ballistic missile and space programmes of the Cold War." }
+      ]
+,
+      "Panzer V Panther": [
+        { label: "Design response", text: "The Panther was Germany's answer to the T-34: sloped armour, wide tracks and a long 75 mm gun in a medium tank. Its frontal protection and optics made it a dangerous opponent in open terrain." }
+,
+        { label: "Operational record", text: "It was rushed into service at Kursk in 1943 with serious mechanical teething problems. Later versions were more reliable and could defeat Allied armour at long range, but fuel shortages and production limits restricted how often it could be committed." }
+,
+        { label: "Assessment", text: "The Panther combined some of the best features of German tank design with the characteristic weaknesses of late-war Germany: sophisticated, hard to produce and difficult to keep running." }
+      ]
+,
+      "T-34/85": [
+        { label: "Why it appeared", text: "The original T-34's 76 mm gun struggled against the thicker armour of late German tanks. Soviet designers fitted a larger three-man turret and an 85 mm gun, giving the commander a proper role and the tank more anti-armour power." }
+,
+        { label: "Production scale", text: "The T-34/85 entered mass production in 1944 and became the standard Soviet medium tank for the final offensives. Its simplicity allowed factories to turn out large numbers despite wartime disruption." }
+,
+        { label: "Long legacy", text: "It served widely after 1945 and in several Cold War conflicts. The T-34/85 shows how a good basic design can be extended by up-gunning rather than replaced outright." }
+      ]
+,
+      "Churchill tank": [
+        { label: "Infantry tank role", text: "The Churchill was designed to move at infantry speed, cross broken ground and absorb punishment. Its long chassis and many small road wheels gave it excellent climbing ability, while thick armour protected troops advancing beside it." }
+,
+        { label: "Specialised variants", text: "The chassis carried flamethrowers, bridgelayers, mine-clearing gear and recovery equipment. Those versions often mattered more than the standard gun tank, especially during the Normandy campaign and the advance through Europe." }
+,
+        { label: "Strengths and limits", text: "It was slow and its original gun was weak against heavy armour, but its armour and cross-country performance made it one of the most useful British tanks of the war." }
+      ]
+,
+      "StG 44": [
+        { label: "New cartridge", text: "The StG 44 used an intermediate cartridge, shorter and less powerful than a full rifle round but more capable than a pistol round. That allowed controllable automatic fire at useful ranges." }
+,
+        { label: "Influence", text: "The weapon was the first mass-produced assault rifle and became the model for postwar designs, including the Soviet AK-47. Its basic concept reshaped infantry firepower." }
+,
+        { label: "Wartime impact", text: "Hitler initially opposed the programme, but the rifle reached the front in 1944. It arrived too late to change the war's outcome, yet it changed how armies thought about the infantry weapon." }
+      ]
+,
+      "M1 Garand": [
+        { label: "Semi-automatic advantage", text: "The M1 Garand gave American infantry semi-automatic fire at a time when most armies relied on bolt-action rifles. A trained soldier could maintain a much faster rate of aimed fire." }
+,
+        { label: "Design details", text: "Its eight-round en-bloc clip was loaded as a unit and ejected with a distinctive ping when empty. The rifle was rugged, accurate and well suited to the wide-ranging campaigns the US Army fought." }
+,
+        { label: "Historical place", text: "General Patton called it the greatest battle implement ever devised. It served from North Africa to the Pacific and remained in US service into the Korean War." }
+      ]
+,
+      "B-17 Flying Fortress": [
+        { label: "Daylight bombing", text: "The B-17 was built around high-altitude daylight precision bombing. Heavy defensive armament and a tough airframe reflected the belief that bomber formations could protect themselves." }
+,
+        { label: "The air campaign", text: "From 1943 the B-17 carried the US strategic bombing offensive into Germany, targeting factories, oil plants and rail networks. Losses were severe until long-range P-51 escorts could accompany the bombers all the way." }
+,
+        { label: "Industrial symbol", text: "Thousands were built, and the aircraft became an emblem of American air power. Its record includes both the limits of unescorted bombing and the effect of sustained pressure on German industry." }
+      ]
+,
+      "Mitsubishi A6M Zero": [
+        { label: "Lightweight design", text: "The Zero was built for extreme range and manoeuvrability. By minimising weight, Japanese engineers produced a carrier fighter that could out-turn most opponents and reach distant targets." }
+,
+        { label: "Early dominance", text: "It helped make the Pearl Harbor strike possible and dominated early Pacific dogfights. Allied pilots learned to avoid turning contests and use speed, diving attacks and tighter formation discipline." }
+,
+        { label: "Weaknesses", text: "Limited armour and a lack of self-sealing fuel tanks made the Zero vulnerable once opponents found ways to hit it hard. Japan struggled to replace it with an equally capable but better-protected fighter." }
+      ]
+,
+      "Bismarck": [
+        { label: "Surface raider", text: "The Bismarck was one of Germany's most powerful capital ships, designed to break out into the Atlantic and attack British convoys. Her 380 mm guns made her a serious threat to any single escort." }
+,
+        { label: "The hunt", text: "In May 1941 she sank HMS Hood, then a torpedo from a Swordfish aircraft jammed her rudder. British battleships and cruisers closed in and sank her on 27 May after a dramatic pursuit." }
+,
+        { label: "Strategic effect", text: "The operation tied up large British naval forces and became a propaganda symbol in both countries. It also demonstrated how carrier aircraft and radar could neutralise even a powerful surface fleet." }
+      ]
+    }
+,
+    battles: {
+      "Invasion of Poland": [
+        { label: "Background", text: "Germany exploited the appeasement of the 1930s and a secret agreement with the Soviet Union to attack Poland on 1 September 1939. The German army had a decisive advantage in armour, aircraft and preparation." }
+,
+        { label: "How it unfolded", text: "Panzer and motorised forces broke through border defences, encircled Polish armies and raced toward Warsaw. The Polish army fought hard but lacked enough modern equipment, and a Soviet invasion from the east on 17 September made the position hopeless." }
+,
+        { label: "Why it mattered", text: "Poland was the first country to experience Blitzkrieg in practice. Britain and France declared war, beginning WWII in Europe, while the German-Soviet partition revealed the brutal logic of the 1939 pact." }
+      ]
+,
+      "Norwegian Campaign": [
+        { label: "Strategic stakes", text: "Germany wanted Norway's iron ore route and naval bases; Britain and France wanted to block them and hoped to shift the war away from the Western Front. The winter terrain and Arctic sea made the campaign unusually difficult." }
+,
+        { label: "How it unfolded", text: "Germany seized key ports and airfields in April 1940 while Allied forces landed at several points. Conflicting command, inadequate air cover and German control of the skies forced a Allied withdrawal despite local naval successes." }
+,
+        { label: "Why it mattered", text: "The campaign discredited Britain's government and brought Churchill to power. Norway remained occupied for the rest of the war, and the experience shaped later Allied thinking about amphibious operations and air superiority." }
+      ]
+,
+      "Dunkirk": [
+        { label: "The trapped army", text: "The German breakthrough through the Ardennes in May 1940 cut off British and French forces in Belgium and northern France. The BEF and many French troops were compressed into a small coastal pocket around Dunkirk." }
+,
+        { label: "The evacuation", text: "Operation Dynamo used naval ships, fishing boats and other small vessels to lift more than 330,000 troops to Britain between 26 May and 4 June. Heavy equipment was abandoned, but the bulk of Britain's army survived." }
+,
+        { label: "Why it mattered", text: "Dunkirk was a military defeat but a strategic rescue. It preserved the experienced core of the British Army, gave Britain a powerful national story of endurance and made Germany's victory in France less complete." }
+      ]
+,
+      "Battle of Britain": [
+        { label: "The air battle", text: "From July to October 1940 the RAF defended British airspace against the Luftwaffe. Radar, the Dowding system, fighter squadrons and repair capacity let Britain use its limited resources efficiently." }
+,
+        { label: "Turning point", text: "German attacks shifted from airfields to cities, giving Fighter Command time to recover. British pilots refused to surrender air superiority, and Germany lacked the bomber force and fighter range to win decisively." }
+,
+        { label: "Why it mattered", text: "Britain survived the only campaign in which it could have been forced out of the war. The victory ended the immediate threat of invasion, kept a Western base for the allied coalition and became the first major check on German expansion." }
+      ]
+,
+      "Siege of Leningrad": [
+        { label: "A city under blockade", text: "German and Finnish forces cut Leningrad off in September 1941, aiming to starve or capture the city. Bombardment, cold and shortages turned daily life into a struggle for survival." }
+,
+        { label: "The road of life", text: "Supplies reached the city across Lake Ladoga in summer and over an ice road in winter. The route was vulnerable and inadequate, but it kept the population and garrison from collapse." }
+,
+        { label: "Why it mattered", text: "The siege lasted about 900 days and caused enormous civilian suffering. Leningrad's survival tied down German forces and became a central Soviet story of endurance during the Great Patriotic War." }
+      ]
+,
+      "Battle of Moscow": [
+        { label: "The final German thrust", text: "Operation Barbarossa had taken vast territory but failed to destroy the Soviet army. In November 1941 German armoured groups pushed toward Moscow, believing the Soviet capital could still be taken before winter." }
+,
+        { label: "Soviet counterattack", text: "The German advance stalled in mud, cold and stiff resistance. On 5 December the Red Army launched a counteroffensive that pushed the German army back from the capital, the first major strategic reversal of the German war." }
+,
+        { label: "Why it mattered", text: "Moscow showed that Germany could not win a quick victory in the east. It boosted Soviet morale, exposed the limits of German logistics and lengthened the war in a way that favoured the industrial powers arrayed against the Axis." }
+      ]
+,
+      "Stalingrad": [
+        { label: "A battle of attrition", text: "In August 1942 German forces reached the Volga and fought for Stalingrad street by street. The Soviet 62nd Army held a narrow strip of the city while German troops paid a high price for each district." }
+,
+        { label: "Operation Uranus", text: "On 19 November Soviet forces struck the weaker Romanian armies on the German flanks and encircled the Sixth Army. Hitler forbade a breakout, and air supply proved far too small to sustain the trapped army." }
+,
+        { label: "Why it mattered", text: "The surrender of the German Sixth Army in February 1943 destroyed an entire field army and shifted the strategic initiative on the Eastern Front. Stalingrad became the war's best-known symbol of German defeat and Soviet endurance." }
+      ]
+,
+      "Kursk": [
+        { label: "The German last offensive", text: "After Stalingrad, Germany needed to regain the initiative on the Eastern Front. Operation Citadel aimed to cut off the Kursk salient, but the Soviets had months to build deep defensive belts and mass reserves." }
+,
+        { label: "The armoured clash", text: "German attacks at Prokhorovka and elsewhere met layered anti-tank defences, mines and artillery. The Soviets then launched counteroffensives at Orel and Kharkov, exploiting the losses inflicted on German armour." }
+,
+        { label: "Why it mattered", text: "Kursk was among the largest tank battles in history and ended Germany's ability to mount a major strategic offensive in the east. From this point the Red Army generally held the initiative until Berlin." }
+      ]
+,
+      "D-Day Normandy": [
+        { label: "The cross-Channel invasion", text: "On 6 June 1944 Allied forces landed on five Normandy beaches after years of planning, deception and build-up in Britain. Air and naval superiority made the landings possible, but the beaches remained dangerous and costly." }
+,
+        { label: "Securing the lodgement", text: "Paratroopers seized key routes and bridges, while beach and airborne forces linked up despite strong German defences. Follow-up reinforcements and supplies allowed the Allies to withstand German counterattacks and expand the bridgehead." }
+,
+        { label: "Why it mattered", text: "Normandy opened the long-awaited Western Front. Within weeks Allied forces liberated much of France, forcing Germany to fight a two-front war against the Soviet Union in the east and the Western Allies in the west." }
+      ]
+,
+      "Battle of Berlin": [
+        { label: "The final assault", text: "In April 1945 the Red Army crossed the Oder and encircled Berlin while Western Allied forces halted near the Elbe. Soviet commanders wanted to take the German capital before the war ended." }
+,
+        { label: "Street fighting", text: "The battle involved artillery, tank support and brutal close-quarters fighting through city districts. Hitler died by suicide on 30 April, and the city's garrison surrendered on 2 May." }
+,
+        { label: "Why it mattered", text: "Berlin's fall ended the European war and placed the German capital inside the Soviet zone of occupation. The division of Germany that followed became one of the defining facts of the Cold War." }
+      ]
+    }
+  }
+};
 let WAR_ID = "ww2";
 let war = WARS.ww2;
 
@@ -2470,6 +3103,31 @@ function setChapter(id) {
   });
 }
 
+function contextKey(value) {
+  return String(value || "")
+    .replace(/[\u2013\u2014\u2212]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+function getCardContext(kind, item) {
+  const store = (CARD_CONTEXT[WAR_ID] || {})[kind] || {};
+  const rawName = item && item.name;
+  const name = typeof item === "string" ? item
+    : (typeof rawName === "string" ? rawName : (tt(rawName) || ""));
+  if (store[name]) return store[name];
+  const key = contextKey(name);
+  const hit = Object.keys(store).find(k => contextKey(k) === key);
+  return hit ? store[hit] : [];
+}
+function renderCardContext(id, kind, item) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const notes = getCardContext(kind, item);
+  if (!notes.length) { el.innerHTML = ""; return; }
+  el.innerHTML = "<h4>" + battleEsc(t("cardContextHint")) + "</h4>" +
+    notes.map(n => `<div class="context-note"><b>${battleEsc(n.label)}</b>${battleEsc(n.text)}</div>`).join("");
+}
 function renderFigures() {
   document.getElementById("figuresList").innerHTML = figures.map((f, i) => `
     <div class="figure" data-idx="${i}" style="cursor:pointer;">
@@ -2493,6 +3151,7 @@ function openFigure(i) {
   document.getElementById("modalRole").textContent = tt(f.role);
   document.getElementById("modalLife").textContent = t("life") + (": ") + tt(f.born) + " – " + tt(f.died);
   document.getElementById("modalDetail").textContent = tt(f.detail);
+  renderCardContext("modalContext", "figures", f);
   document.getElementById("modalEvents").innerHTML =
     "<h4>" + t("keyEvents") + "</h4><ul>" +
     f.events.map(ev => `<li><span class="yr">${tt(ev.y)}</span><span>${tt(ev.t)}</span></li>`).join("") +
@@ -2530,6 +3189,7 @@ function openWeapon(index) {
   document.getElementById("weaponModalName").textContent = w.name;
   document.getElementById("weaponModalMeta").textContent = w.meta;
   document.getElementById("weaponModalDetail").textContent = w.detail;
+  renderCardContext("weaponModalContext", "weapons", w);
   document.getElementById("weaponModalSpec").textContent = w.spec;
   weaponModal.classList.add("open");
   document.body.style.overflow = "hidden";
@@ -2656,6 +3316,7 @@ function openBattle(index) {
   document.getElementById("battleModalName").textContent = tt(b.name);
   document.getElementById("battleModalMeta").textContent = tt(b.date) + " · " + (b.meta || "");
   document.getElementById("battleModalDetail").textContent = b.detail || b.desc || "";
+  renderCardContext("battleModalContext", "battles", b);
   document.getElementById("battleModalSpec").textContent = b.result || "";
   battleModal.classList.add("open");
   document.body.style.overflow = "hidden";
@@ -2806,19 +3467,127 @@ battleModal.addEventListener("click", ev => { if (ev.target === battleModal) clo
   scene.add(new THREE.AmbientLight(0xffffff, 0.18));
 
   // ---- Ground: the same real WWII Europe map used by the history section ----
+  let groundBumpTex = null;
+  // Map ornaments are kept separate from the historical WARS data so the
+  // game can add cartographic detail without changing the shared galleries.
+  const FLIGHT_MAP = {
+    rivers: [
+      { pts:[[302,424],[296,462],[287,503],[280,544],[273,585],[268,624],[261,663]], w:2.3 },
+      { pts:[[268,612],[312,621],[350,634],[388,645],[427,654],[466,668],[505,681]], w:2.4 },
+      { pts:[[356,508],[386,526],[414,546],[440,558],[469,564],[496,558]], w:1.8 },
+      { pts:[[430,396],[445,428],[459,461],[474,489],[482,516],[502,534]], w:2.0 },
+      { pts:[[196,564],[210,584],[225,606],[242,632]], w:1.6 },
+      { pts:[[238,595],[266,614],[291,638],[314,662]], w:1.5 },
+      { pts:[[324,568],[342,590],[360,614],[381,637]], w:1.4 },
+      { pts:[[470,452],[492,478],[516,498],[540,514]], w:1.6 }
+    ],
+    rails: [
+      [[195,545],[224,555],[252,552],[295,540],[355,540],[410,520],[475,448]],
+      [[222,588],[258,598],[295,540],[308,590],[355,610],[420,660]],
+      [[295,540],[312,578],[355,610],[420,660],[475,640],[505,505]],
+      [[195,545],[180,590],[180,650],[230,690],[300,662]],
+      [[355,540],[388,435],[425,470],[475,448]]
+    ],
+    mountains: [
+      { x:286, y:616, rx:70, ry:21, a:-0.14 },
+      { x:206, y:620, rx:34, ry:17, a:-0.42 },
+      { x:365, y:586, rx:61, ry:22, a:0.12 },
+      { x:412, y:666, rx:58, ry:20, a:0.46 },
+      { x:526, y:430, rx:28, ry:78, a:0.16 },
+      { x:300, y:438, rx:26, ry:44, a:-0.10 },
+      { x:458, y:666, rx:38, ry:17, a:0.30 }
+    ],
+    forests: [
+      { x:248, y:560, rx:28, ry:18 },
+      { x:318, y:582, rx:31, ry:20 },
+      { x:392, y:528, rx:52, ry:34 },
+      { x:474, y:470, rx:84, ry:56 },
+      { x:178, y:636, rx:25, ry:20 },
+      { x:414, y:600, rx:36, ry:24 }
+    ],
+    cities: [
+      { name:"London", x:195, y:545, major:true },
+      { name:"Paris", x:222, y:588, major:true },
+      { name:"Berlin", x:295, y:540, major:true },
+      { name:"Warsaw", x:355, y:540, major:true },
+      { name:"Moscow", x:475, y:448, major:true },
+      { name:"Leningrad", x:388, y:435, major:true },
+      { name:"Stalingrad", x:505, y:505, major:true },
+      { name:"Rome", x:300, y:662, major:true },
+      { name:"Vienna", x:308, y:590, major:true },
+      { name:"Madrid", x:180, y:650, major:true },
+      { name:"Athens", x:422, y:716, major:false },
+      { name:"Istanbul", x:452, y:700, major:true },
+      { name:"Kiev", x:455, y:560, major:true },
+      { name:"Budapest", x:356, y:610, major:false },
+      { name:"Prague", x:298, y:576, major:false },
+      { name:"Amsterdam", x:224, y:524, major:false },
+      { name:"Brussels", x:238, y:552, major:false },
+      { name:"Copenhagen", x:292, y:470, major:false },
+      { name:"Oslo", x:282, y:408, major:false },
+      { name:"Stockholm", x:354, y:390, major:false },
+      { name:"Helsinki", x:424, y:396, major:false },
+      { name:"Bucharest", x:420, y:660, major:false },
+      { name:"Belgrade", x:386, y:672, major:false },
+      { name:"Narvik", x:268, y:372, major:false }
+    ]
+  };
   function makeGroundTexture() {
     const c = document.createElement("canvas");
     c.width = c.height = 1024;
     const g = c.getContext("2d");
-    // Ocean + a faint navigation grid.
-    g.fillStyle = "#17354d";
+    const bump = document.createElement("canvas");
+    bump.width = bump.height = c.width;
+    const bg = bump.getContext("2d");
+
+    // Ocean: layered depth colour, swell lines and a faint navigation grid.
+    const ocean = g.createLinearGradient(0, 0, c.width, c.height);
+    ocean.addColorStop(0, "#0d2a48");
+    ocean.addColorStop(0.48, "#153852");
+    ocean.addColorStop(1, "#0f2947");
+    g.fillStyle = ocean;
     g.fillRect(0, 0, c.width, c.height);
-    g.strokeStyle = "rgba(150,195,220,0.09)";
+    for (let y = 8; y < c.height; y += 24) {
+      g.beginPath();
+      for (let x = 0; x <= c.width; x += 12) {
+        const yy = y + Math.sin(x * 0.018 + y * 0.03) * 2.4 + Math.sin(x * 0.006 - y * 0.02) * 3.2;
+        if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+      }
+      g.strokeStyle = "rgba(170,210,230,0.055)";
+      g.lineWidth = 1;
+      g.stroke();
+    }
+    g.strokeStyle = "rgba(155,195,220,0.05)";
     g.lineWidth = 1;
     for (let i = 0; i <= c.width; i += 64) {
       g.beginPath(); g.moveTo(i, 0); g.lineTo(i, c.height); g.stroke();
       g.beginPath(); g.moveTo(0, i); g.lineTo(c.width, i); g.stroke();
     }
+    bg.fillStyle = "#7f7f7f";
+    bg.fillRect(0, 0, bump.width, bump.height);
+    for (let y = 8; y < bump.height; y += 24) {
+      bg.beginPath();
+      for (let x = 0; x <= bump.width; x += 12) {
+        const yy = y + Math.sin(x * 0.018 + y * 0.03) * 2.4 + Math.sin(x * 0.006 - y * 0.02) * 3.2;
+        if (x === 0) bg.moveTo(x, yy); else bg.lineTo(x, yy);
+      }
+      bg.strokeStyle = "rgba(255,255,255,0.055)";
+      bg.lineWidth = 1;
+      bg.stroke();
+    }
+
+    function drawSmooth(ctx, pts) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const mx = (pts[i][0] + pts[i + 1][0]) / 2;
+        const my = (pts[i][1] + pts[i + 1][1]) / 2;
+        ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+      }
+      const last = pts[pts.length - 1];
+      ctx.lineTo(last[0], last[1]);
+    }
+
     const geo = window.EUROPE_GEO;
     const ww2 = WARS.ww2;
     if (geo && window.Path2D) {
@@ -2827,25 +3596,186 @@ battleModal.addEventListener("click", ev => { if (ev.target === battleModal) clo
       const codeGroup = {};
       ww2.groups.forEach(gr => gr.codes.forEach(code => { codeGroup[code] = gr; }));
       const scale = c.width / 800; // the SVG map uses viewBox 0 0 800 766
-      g.save();
-      g.translate(0, (c.height - 766 * scale) / 2);
-      g.scale(scale, scale);
-      Object.keys(geo).forEach(code => {
+      const offsetY = (c.height - 766 * scale) / 2;
+      const entries = Object.keys(geo).map(code => {
         const gr = codeGroup[code];
-        const state = gr ? (snap[gr.id] || "neutral") : "neutral";
-        const path = new Path2D(geo[code]);
-        g.fillStyle = ww2.STATE_COLORS[state] || ww2.STATE_COLORS.neutral;
-        g.fill(path);
-        g.strokeStyle = "rgba(235,244,252,0.42)";
-        g.lineWidth = 0.75;
-        g.stroke(path);
+        return {
+          code, source: geo[code], path: new Path2D(geo[code]),
+          state: gr ? (snap[gr.id] || "neutral") : "neutral"
+        };
       });
-      // Sea names and country abbreviations make the territory readable.
+      const landPath = new Path2D(entries.map(e => e.source).join(" "));
+
+      g.save();
+      g.translate(0, offsetY);
+      g.scale(scale, scale);
+      bg.save();
+      bg.translate(0, offsetY);
+      bg.scale(scale, scale);
+
+      // A soft drop shadow separates the continent from the sea.
+      g.save();
+      g.translate(1.6, 2.4);
+      g.fillStyle = "rgba(2,9,16,0.42)";
+      g.fill(landPath);
+      g.restore();
+
+      bg.fillStyle = "#a9a9a9";
+      bg.fill(landPath);
+
+      entries.forEach(e => {
+        g.fillStyle = ww2.STATE_COLORS[e.state] || ww2.STATE_COLORS.neutral;
+        g.fill(e.path);
+      });
+
+      // Terrain detail is clipped to land so political colours stay readable.
+      g.save();
+      g.clip(landPath);
+      const landTone = g.createLinearGradient(0, 120, 800, 700);
+      landTone.addColorStop(0, "rgba(255,255,255,0.055)");
+      landTone.addColorStop(1, "rgba(60,44,22,0.075)");
+      g.fillStyle = landTone;
+      g.fillRect(0, 0, 800, 766);
+
+      for (let y = 18; y < 766; y += 14) {
+        g.beginPath();
+        for (let x = 0; x <= 800; x += 10) {
+          const yy = y + Math.sin(x * 0.034 + y * 0.021) * 3 + Math.sin(x * 0.011 + y * 0.05) * 3.5;
+          if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+        }
+        g.strokeStyle = "rgba(255,255,255,0.035)";
+        g.lineWidth = 0.7;
+        g.stroke();
+      }
+      for (let x = 16; x < 800; x += 19) {
+        g.beginPath();
+        for (let y = 0; y <= 766; y += 12) {
+          const xx = x + Math.sin(y * 0.03 + x * 0.018) * 3;
+          if (y === 0) g.moveTo(xx, y); else g.lineTo(xx, y);
+        }
+        g.strokeStyle = "rgba(18,28,20,0.035)";
+        g.lineWidth = 0.7;
+        g.stroke();
+      }
+
+      FLIGHT_MAP.mountains.forEach(m => {
+        g.save();
+        g.translate(m.x, m.y);
+        g.rotate(m.a);
+        g.scale(1, m.ry / m.rx);
+        const shade = g.createRadialGradient(0, 0, 0, 0, 0, m.rx);
+        shade.addColorStop(0, "rgba(92,70,48,0.34)");
+        shade.addColorStop(0.7, "rgba(72,58,42,0.18)");
+        shade.addColorStop(1, "rgba(72,58,42,0)");
+        g.fillStyle = shade;
+        g.beginPath(); g.arc(0, 0, m.rx, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = "rgba(255,238,205,0.13)";
+        g.lineWidth = 0.55;
+        for (let yy = -m.rx; yy <= m.rx; yy += 6) {
+          for (let xx = -m.rx; xx <= m.rx; xx += 8) {
+            if ((xx * xx + yy * yy) / (m.rx * m.rx) > 1) continue;
+            g.beginPath();
+            g.moveTo(xx - 3, yy + 2);
+            g.lineTo(xx + 3, yy - 2);
+            g.stroke();
+          }
+        }
+        g.restore();
+      });
+
+      FLIGHT_MAP.forests.forEach(f => {
+        g.save();
+        g.translate(f.x, f.y);
+        g.scale(1, f.ry / f.rx);
+        g.fillStyle = "rgba(24,64,38,0.20)";
+        for (let yy = -f.rx; yy <= f.rx; yy += 7) {
+          for (let xx = -f.rx; xx <= f.rx; xx += 9) {
+            if ((xx * xx + yy * yy) / (f.rx * f.rx) > 1) continue;
+            g.beginPath();
+            g.moveTo(xx, yy - 2.3);
+            g.lineTo(xx + 2, yy + 2);
+            g.lineTo(xx - 2, yy + 2);
+            g.closePath();
+            g.fill();
+          }
+        }
+        g.restore();
+      });
+
+      FLIGHT_MAP.rivers.forEach(r => {
+        drawSmooth(g, r.pts);
+        g.strokeStyle = "rgba(6,27,42,0.55)";
+        g.lineWidth = r.w + 1.5;
+        g.stroke();
+        drawSmooth(g, r.pts);
+        g.strokeStyle = "rgba(105,169,199,0.78)";
+        g.lineWidth = r.w;
+        g.stroke();
+        drawSmooth(g, r.pts);
+        g.strokeStyle = "rgba(226,245,252,0.38)";
+        g.lineWidth = Math.max(0.6, r.w * 0.34);
+        g.stroke();
+      });
+
+      g.setLineDash([8, 6]);
+      FLIGHT_MAP.rails.forEach(rail => {
+        drawSmooth(g, rail);
+        g.strokeStyle = "rgba(12,18,24,0.42)";
+        g.lineWidth = 2.4;
+        g.stroke();
+        drawSmooth(g, rail);
+        g.strokeStyle = "rgba(238,222,180,0.52)";
+        g.lineWidth = 1;
+        g.stroke();
+      });
+      g.setLineDash([]);
+      g.restore();
+
+      bg.save();
+      bg.clip(landPath);
+      FLIGHT_MAP.mountains.forEach(m => {
+        bg.save();
+        bg.translate(m.x, m.y);
+        bg.rotate(m.a);
+        bg.scale(1, m.ry / m.rx);
+        const shade = bg.createRadialGradient(0, 0, 0, 0, 0, m.rx);
+        shade.addColorStop(0, "rgba(255,255,255,0.55)");
+        shade.addColorStop(1, "rgba(255,255,255,0)");
+        bg.fillStyle = shade;
+        bg.beginPath(); bg.arc(0, 0, m.rx, 0, Math.PI * 2); bg.fill();
+        bg.restore();
+      });
+      FLIGHT_MAP.rivers.forEach(r => {
+        drawSmooth(bg, r.pts);
+        bg.strokeStyle = "rgba(60,60,60,0.8)";
+        bg.lineWidth = r.w + 1;
+        bg.stroke();
+      });
+      bg.restore();
+
+      // Strong coastlines with a lighter inner edge make the continent pop.
+      entries.forEach(e => {
+        g.strokeStyle = "rgba(3,13,22,0.72)";
+        g.lineWidth = 2.8;
+        g.stroke(e.path);
+        g.strokeStyle = "rgba(220,240,250,0.48)";
+        g.lineWidth = 0.85;
+        g.stroke(e.path);
+        bg.strokeStyle = "#676767";
+        bg.lineWidth = 2.2;
+        bg.stroke(e.path);
+      });
+      entries.forEach(e => {
+        g.strokeStyle = "rgba(238,245,250,0.30)";
+        g.lineWidth = 0.55;
+        g.stroke(e.path);
+      });
+
       g.textAlign = "center";
       g.textBaseline = "middle";
       ww2.seaLabels.forEach(s => {
-        g.fillStyle = "rgba(150,190,215,0.55)";
-        g.font = "italic 12px Arial";
+        g.fillStyle = "rgba(158,198,222,0.58)";
+        g.font = "italic 12px Georgia, serif";
         g.fillText(s.en, s.x, s.y);
       });
       ww2.groups.forEach(gr => {
@@ -2854,10 +3784,28 @@ battleModal.addEventListener("click", ev => { if (ev.target === battleModal) clo
         g.font = "bold 11px Arial";
         g.fillText(gr.abbr, gr.label[0], gr.label[1]);
       });
+
+      FLIGHT_MAP.cities.forEach(city => {
+        g.beginPath();
+        g.arc(city.x, city.y, city.major ? 2.7 : 1.8, 0, Math.PI * 2);
+        g.fillStyle = city.major ? "rgba(255,246,214,0.98)" : "rgba(232,238,242,0.82)";
+        g.fill();
+        g.strokeStyle = "rgba(8,16,24,0.78)";
+        g.lineWidth = 0.7;
+        g.stroke();
+        if (city.major) {
+          g.font = "bold 9px Arial";
+          g.fillStyle = "rgba(255,255,255,0.78)";
+          g.fillText(city.name, city.x, city.y - 8);
+        }
+      });
+
       // Famous battle sites are painted onto the same map you fly over.
       ww2.battles.forEach((b, i) => {
         const x = b.x, y = b.y;
         g.save();
+        g.shadowColor = "rgba(0,0,0,0.75)";
+        g.shadowBlur = 5;
         g.lineWidth = 1.7;
         g.strokeStyle = "rgba(255,225,140,0.95)";
         g.fillStyle = "rgba(126,20,16,0.82)";
@@ -2872,6 +3820,7 @@ battleModal.addEventListener("click", ev => { if (ev.target === battleModal) clo
         g.closePath();
         g.fillStyle = "#ffe9a8";
         g.fill();
+        g.shadowBlur = 0;
         const short = b.name.en
           .replace(/^Battle of /, "")
           .replace(/^Siege of /, "")
@@ -2889,7 +3838,6 @@ battleModal.addEventListener("click", ev => { if (ev.target === battleModal) clo
         g.lineWidth = 0.7;
         g.strokeRect(boxX, boxY - 9, boxW, boxH);
         g.textAlign = "left";
-        g.textBaseline = "middle";
         g.fillStyle = "#fff3ca";
         g.fillText(short, boxX + 5, boxY - (date ? 3 : 0));
         if (date) {
@@ -2900,12 +3848,27 @@ battleModal.addEventListener("click", ev => { if (ev.target === battleModal) clo
         g.restore();
       });
       g.restore();
+      bg.restore();
     }
+
+    // A gentle edge darkening keeps attention on the map centre at altitude.
+    const vignette = g.createRadialGradient(c.width / 2, c.height / 2, c.width * 0.34, c.width / 2, c.height / 2, c.width * 0.78);
+    vignette.addColorStop(0, "rgba(0,0,0,0)");
+    vignette.addColorStop(1, "rgba(2,8,14,0.26)");
+    g.fillStyle = vignette;
+    g.fillRect(0, 0, c.width, c.height);
+
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(2, 2);
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     if ("colorSpace" in t) t.colorSpace = THREE.SRGBColorSpace;
+
+    const bt = new THREE.CanvasTexture(bump);
+    bt.wrapS = bt.wrapT = THREE.RepeatWrapping;
+    bt.repeat.set(2, 2);
+    bt.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    groundBumpTex = bt;
     return t;
   }
   const groundTex = makeGroundTexture();
@@ -2913,7 +3876,7 @@ battleModal.addEventListener("click", ev => { if (ev.target === battleModal) clo
   const groundScroll = 0.0025 * (groundTex.repeat.y / 16);
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(3600, 3600),
-    new THREE.MeshStandardMaterial({ map: groundTex, color: 0xffffff, roughness: 1, metalness: 0 })
+    new THREE.MeshStandardMaterial({ map: groundTex, bumpMap: groundBumpTex, bumpScale: 0.28, color: 0xffffff, roughness: 1, metalness: 0 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.3;
@@ -4735,7 +5698,8 @@ battleModal.addEventListener("click", ev => { if (ev.target === battleModal) clo
       countries: window.EUROPE_GEO ? Object.keys(window.EUROPE_GEO).length : 0,
       repeatX: groundTex.repeat.x, repeatY: groundTex.repeat.y,
       mapColors: Object.keys((WARS.ww2 && WARS.ww2.STATE_COLORS) || {}).length,
-      battleSites: WARS.ww2.battles.length
+      battleSites: WARS.ww2.battles.length,
+      bumpMap: !!groundBumpTex
     }),
     tick: (dt = 1 / 60, n = 1) => {
       for (let i = 0; i < n; i++) {
