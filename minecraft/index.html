@@ -298,6 +298,14 @@
   .wl-row .wl-play:hover{filter:brightness(1.08)}
   .wl-row .wl-del{grid-column:3;grid-row:1/3;width:auto;flex:none;margin:0;padding:4px;background:none;border:0;color:#ddd;font-size:12px;cursor:pointer;box-shadow:none}
   .wl-row .wl-del:hover{color:#ff9a9a}
+  .skin-preview{display:flex;justify-content:center;margin:6px 0 10px}
+  #skinPreview{width:96px;height:112px;image-rendering:pixelated;background:rgba(8,10,14,.7);border:2px solid #2b2b2b;border-radius:4px;box-shadow:0 3px 0 #262626}
+  .mc-skins{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:7px;margin:0 0 12px;max-height:218px;overflow:auto}
+  .mc-skin{padding:6px 4px;border:2px solid #2b2b2b;border-radius:4px;background:rgba(10,12,16,.66);color:#f2f2f2;box-shadow:inset 0 1px rgba(255,255,255,.12);cursor:pointer;text-align:center}
+  .mc-skin:hover{background:rgba(34,38,46,.82)}
+  .mc-skin.sel{outline:2px solid #ffe08a;border-color:#7fc06d}
+  .mc-skin .mc-swatch{display:block;width:100%;height:34px;margin-bottom:5px;border:1px solid rgba(0,0,0,.5);border-radius:2px}
+  .mc-skin b{font-size:9px;letter-spacing:.4px;line-height:1.1;text-shadow:1px 1px 2px #000}
   #load{position:fixed;inset:0;display:grid;place-items:center;background:#0a0e16;z-index:5}
   #load .bar{width:220px;height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:12px}
   #load .bar i{display:block;height:100%;width:0;background:#57c46c;transition:width .1s}
@@ -325,7 +333,7 @@
   <div id="bar"></div>
   <div id="dbg"></div>
   <div id="toast"></div>
-  <div id="ver">v2.7 build 4</div>
+  <div id="ver">v2.7 build 5</div>
 </div>
 
 <div id="inv" class="hide">
@@ -435,10 +443,11 @@
 
     <div id="lobbyMain" class="lobbypage">
       <div class="mc-logo">BLOCKCRAFT</div>
-      <div class="mc-tag">v2.7 build 4 &middot; survival + creative &middot; offline voxel sandbox</div>
+      <div class="mc-tag">v2.7 build 5 &middot; survival + creative &middot; offline voxel sandbox</div>
       <div class="mc-menu">
         <button id="mcSingle" class="mcbtn primary" type="button">Singleplayer</button>
         <button class="mcbtn" type="button" disabled title="This build is offline only">Multiplayer</button>
+        <button id="mcSkinsBtn" class="mcbtn" type="button">Skins</button>
         <button id="mcOptions" class="mcbtn" type="button">Options</button>
         <button id="mcControlsBtn" class="mcbtn" type="button">Controls</button>
         <button id="mcCreditsBtn" class="mcbtn" type="button">Credits</button>
@@ -475,6 +484,7 @@
       <div class="mcrow"><b>Auto-Step</b><button id="optStep" type="button">On</button></div>
       <div class="mcrow"><b>Steady Camera</b><button id="optSteady" type="button">Off</button></div>
       <div class="mcrow"><b>Day Cycle</b><button id="optDay" type="button">Flowing</button></div>
+      <div class="mcrow"><b>Player Skin</b><span><button id="optSkin" type="button">Change</button> <span id="optSkinVal">Classic Steve</span></span></div>
       <div class="mc-menu"><button id="mcOptionsBack" class="mcbtn" type="button">Back</button></div>
     </div>
 
@@ -490,6 +500,7 @@
         <div><b>R</b> new world</div><div><b>F5</b> save now</div>
         <div><b>J</b> auto-step</div><div><b>B</b> steady camera</div>
         <div><b>F3</b> stats &middot; <b>F2</b> scale</div><div><b>M</b> mute &middot; <b>Esc</b> pause</div>
+        <div><b>K</b> cycle skin</div><div><b>Skins</b> title menu</div>
       </div>
       <div class="mc-menu"><button id="mcControlsBack" class="mcbtn" type="button">Back</button></div>
     </div>
@@ -499,6 +510,14 @@
       <p class="mc-subtitle">BLOCKCRAFT is a tiny offline voxel sandbox built in one HTML file.</p>
       <div class="mc-foot">No libraries, no downloads, no image or audio assets. Every texture is painted at runtime and every sound is synthesized. Worlds are stored in your browser.</div>
       <div class="mc-menu"><button id="mcCreditsBack" class="mcbtn" type="button">Back</button></div>
+    </div>
+
+    <div id="lobbySkins" class="lobbypage hide">
+      <h2 class="mc-title">Player Skins</h2>
+      <p class="mc-subtitle">Pick a look for your third-person character.</p>
+      <div class="skin-preview"><canvas id="skinPreview" width="96" height="112"></canvas></div>
+      <div id="skinList" class="mc-skins"></div>
+      <div class="mc-menu"><button id="mcSkinsBack" class="mcbtn" type="button">Back</button></div>
     </div>
 
     <div id="lobbyPause" class="lobbypage hide">
@@ -2970,28 +2989,61 @@ function texBox(cx, cy, cz, s, tiles) {
   }
 }
 
-/* -------------------------------------------- third-person red person */
+/* -------------------------------------------- third-person player skins */
+const SKINS = [
+  { id: 'steve',    n: 'Classic Steve', head: [214,170,132], body: [32,148,140],  arms: [214,170,132], legs: [88,104,150],  hair: [76,52,34],   trim: [236,236,230], eye: [64,116,180],  cape: null },
+  { id: 'alex',     n: 'Alex',          head: [230,178,138], body: [66,164,112],  arms: [230,178,138], legs: [78,86,108],   hair: [206,104,48], trim: [242,226,206], eye: [70,132,90],   cape: null },
+  { id: 'red',      n: 'Red Person',    head: [220,50,46],   body: [194,44,40],   arms: [194,44,40],   legs: [136,31,28],   hair: [220,50,46],  trim: null,          eye: [60,24,22],   cape: null },
+  { id: 'zombie',   n: 'Zombie',        head: [104,138,90],  body: [64,96,150],   arms: [104,138,90],  legs: [94,70,120],   hair: [44,60,38],   trim: [82,118,174],  eye: [150,220,120], cape: null },
+  { id: 'skeleton', n: 'Skeleton',      head: [220,216,196], body: [206,202,182], arms: [220,216,196], legs: [196,192,172], hair: [220,216,196], trim: null,          eye: [36,36,36],   cape: null },
+  { id: 'creeper',  n: 'Creeper',       head: [92,170,72],   body: [82,158,64],   arms: [92,170,72],   legs: [78,150,62],   hair: [72,140,56],  trim: null,          eye: [22,22,22],   cape: null },
+  { id: 'enderman', n: 'Enderman',      head: [26,24,32],    body: [22,20,28],    arms: [26,24,32],    legs: [20,18,26],    hair: [18,16,24],   trim: null,          eye: [176,92,240], cape: null },
+  { id: 'herobrine',n: 'Herobrine',     head: [216,176,142], body: [62,66,74],    arms: [216,176,142], legs: [52,56,64],    hair: [70,52,36],   trim: null,          eye: [244,250,255],cape: null },
+  { id: 'knight',   n: 'Knight',        head: [198,156,120], body: [112,126,144], arms: [112,126,144], legs: [78,88,104],   hair: [58,46,36],   trim: [206,210,218], eye: [42,38,34],   cape: [150,40,46] },
+  { id: 'neon',     n: 'Neon',          head: [210,178,150], body: [236,86,178],  arms: [210,178,150], legs: [58,70,158],   hair: [78,232,214], trim: [120,244,228], eye: [40,30,60],   cape: [56,212,196] },
+  { id: 'royal',    n: 'Royal',         head: [220,180,130], body: [228,186,62],  arms: [220,180,130], legs: [108,82,40],   hair: [120,80,30],  trim: [248,224,120], eye: [70,50,30],   cape: [196,148,42] },
+  { id: 'ghost',    n: 'Ghost',         head: [230,236,244], body: [224,232,242], arms: [230,236,244], legs: [210,218,232], hair: [242,246,252], trim: [244,248,252], eye: [92,112,144], cape: [214,226,242] }
+];
+let skinIndex = 0;
+try {
+  const savedSkin = localStorage.getItem('blockcraft.skin');
+  const savedIndex = SKINS.findIndex(s => s.id === savedSkin);
+  if (savedIndex >= 0) skinIndex = savedIndex;
+} catch (e) {}
+function currentSkin() { return SKINS[skinIndex] || SKINS[0]; }
+
 function drawPlayer() {
-  const r = 220, g = 50, b = 46, skin = 0.88, dark = 0.62;
+  const S = currentSkin();
   const yaw = cam.yaw, ca = Math.cos(yaw), sa = Math.sin(yaw);
   const sw = Math.sin(pl.bob) * 0.6;
   const sway = Math.abs(Math.sin(pl.bob)) * 0.025;
-  const sR = r * skin | 0, sG = g * skin | 0, sB = b * skin | 0;
-  const dR = r * dark | 0, dG = g * dark | 0, dB = b * dark | 0;
   const HC = armorColor(0), CC = armorColor(1), LC = armorColor(2), BC = armorColor(3);
-  const headC = HC || [r, g, b], bodyC = CC || [sR, sG, sB], legC = LC || [dR, dG, dB];
+  const headC = HC || S.head, bodyC = CC || S.body;
+  const armC = CC || S.arms || S.body, legC = LC || S.legs;
+  const hairC = S.hair || S.head, eyeC = S.eye || [36, 36, 36];
   /* Every part uses the same yaw and local offsets, so limbs stay attached
      to the torso even while the camera turns. Sizes overlap instead of merely touching. */
   const part = (side, up, fwd, w, h, d, c) =>
     boxFacesRot(pl.x + side * ca + fwd * sa, pl.y + up + sway, pl.z - side * sa + fwd * ca,
                 w, h, d, yaw, c[0], c[1], c[2]);
+  if (S.cape && !BC) part(0, 0.94, -0.24, 0.64, 0.78, 0.05, S.cape);
   part(0, 1.06, 0, 0.70, 0.78, 0.38, bodyC);                    /* torso */
   part(0, 1.56, 0.02, 0.54, 0.54, 0.54, headC);                 /* head */
   for (const sx of [-1, 1]) {
-    part(sx * 0.42, 1.04, sx * sw * 0.05, 0.22, 0.70, 0.22, bodyC); /* arms overlap torso sides */
+    part(sx * 0.42, 1.04, sx * sw * 0.05, 0.22, 0.70, 0.22, armC); /* arms overlap torso sides */
     part(sx * 0.17, 0.38, -sx * sw * 0.08, 0.26, 0.76, 0.26, legC); /* legs overlap torso bottom */
     if (BC) part(sx * 0.17, 0.12, -sx * sw * 0.08, 0.28, 0.24, 0.28, BC);
   }
+  if (!HC) {                                                    /* hair sits on top/back of head */
+    part(0, 1.80, -0.01, 0.58, 0.10, 0.58, hairC);
+    part(0, 1.62, -0.29, 0.54, 0.32, 0.03, hairC);
+    part(-0.27, 1.62, -0.01, 0.05, 0.34, 0.54, hairC);
+    part(0.27, 1.62, -0.01, 0.05, 0.34, 0.54, hairC);
+    part(-0.13, 1.60, 0.30, 0.08, 0.08, 0.03, eyeC);
+    part(0.13, 1.60, 0.30, 0.08, 0.08, 0.03, eyeC);
+    part(0, 1.44, 0.30, 0.16, 0.03, 0.03, eyeC);
+  }
+  if (!CC && S.trim) part(0, 0.98, -0.20, 0.50, 0.08, 0.03, S.trim);
 }
 
 /* --------------------------------------------------------- animals */
@@ -4520,6 +4572,8 @@ const xpLevelEl = document.getElementById('xplevel'), xpBarEl = document.querySe
 const compassEl = document.getElementById('compass');
 const compassNeedleEl = document.getElementById('compassNeedle');
 const compassLabelEl = document.getElementById('compassLabel');
+const skinListEl = document.getElementById('skinList');
+const skinPreviewEl = document.getElementById('skinPreview');
 let toastT = 0, nameFade = 0;
 
 /* ------------------------------------------------------ Minecraft-style lobby */
@@ -4528,8 +4582,9 @@ const lobbyCtx = lobbyBgEl.getContext('2d');
 const LBW = 320, LBH = 180;
 lobbyBgEl.width = LBW; lobbyBgEl.height = LBH;
 const lobbyPageIds = ['lobbyMain', 'lobbyWorlds', 'lobbyCreate', 'lobbyOptions',
-                      'lobbyControls', 'lobbyCredits', 'lobbyPause'];
-let lobbyPage = 'lobbyMain', lobbyBackPage = 'lobbyMain', selectedWorld = null, lobbyPanT = 0, lobbyLastPanDraw = -1;
+                      'lobbyControls', 'lobbyCredits', 'lobbySkins', 'lobbyPause'];
+let lobbyPage = 'lobbyMain', lobbyBackPage = 'lobbyMain', skinBackPage = 'lobbyMain';
+let selectedWorld = null, lobbyPanT = 0, lobbyLastPanDraw = -1;
 
 function showLobbyPage(page) {
   if (!page || !document.getElementById(page)) page = 'lobbyMain';
@@ -4555,6 +4610,47 @@ function refreshLobbyOptions() {
   if (el('optStep')) el('optStep').textContent = autoStep ? 'On' : 'Off';
   if (el('optSteady')) el('optSteady').textContent = steadyCam ? 'On' : 'Off';
   if (el('optDay')) el('optDay').textContent = dayFrozen ? 'Frozen' : 'Flowing';
+  refreshSkinUI();
+}
+function setSkin(i) {
+  skinIndex = (i + SKINS.length) % SKINS.length;
+  try { localStorage.setItem('blockcraft.skin', currentSkin().id); } catch (e) {}
+  refreshSkinUI();
+  toast('skin: ' + currentSkin().n);
+}
+function refreshSkinUI() {
+  const el = id => document.getElementById(id);
+  if (skinListEl && !skinListEl.children.length) {
+    const rgb = c => 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+    let h = '';
+    for (let i = 0; i < SKINS.length; i++) {
+      const s = SKINS[i];
+      h += '<button class="mc-skin" type="button" data-skin="' + i + '">' +
+           '<span class="mc-swatch" style="background:linear-gradient(180deg,' +
+           rgb(s.hair) + ' 0 28%,' + rgb(s.body) + ' 28% 66%,' + rgb(s.legs) +
+           ' 66% 100%)"></span><b>' + s.n + '</b></button>';
+    }
+    skinListEl.innerHTML = h;
+  }
+  if (skinListEl) for (let i = 0; i < skinListEl.children.length; i++)
+    skinListEl.children[i].classList.toggle('sel', i === skinIndex);
+  if (el('optSkinVal')) el('optSkinVal').textContent = currentSkin().n;
+  drawSkinPreview();
+}
+function drawSkinPreview() {
+  if (!skinPreviewEl) return;
+  const x = skinPreviewEl.getContext('2d'), S = currentSkin();
+  const rgb = c => c ? 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')' : 'rgba(0,0,0,0)';
+  x.clearRect(0, 0, 96, 112);
+  x.fillStyle = 'rgba(8,10,14,.7)'; x.fillRect(0, 0, 96, 112);
+  function px(xx, yy, w, h, c) { x.fillStyle = rgb(c); x.fillRect(xx, yy, w, h); }
+  if (S.cape) px(16, 42, 64, 54, S.cape);
+  px(26, 70, 18, 34, S.legs); px(52, 70, 18, 34, S.legs);
+  px(20, 40, 56, 34, S.body); px(8, 42, 14, 32, S.arms); px(74, 42, 14, 32, S.arms);
+  if (S.trim) px(20, 66, 56, 6, S.trim);
+  px(28, 8, 40, 38, S.head);
+  px(28, 8, 40, 9, S.hair); px(28, 8, 6, 26, S.hair); px(62, 8, 6, 26, S.hair);
+  px(37, 25, 6, 6, S.eye); px(54, 25, 6, 6, S.eye); px(45, 37, 8, 2, S.eye);
 }
 function drawLobbyBg(dt) {
   if (!isFinite(dt) || dt < 0) dt = 0;
@@ -5601,6 +5697,7 @@ addEventListener('keydown', e => {
     else if (!running && !menu.classList.contains('hide')) {
       if (lobbyPage === 'lobbyPause') document.getElementById('mcResume').click();
       else if (lobbyPage === 'lobbyCreate') showLobbyPage('lobbyWorlds');
+      else if (lobbyPage === 'lobbySkins') showLobbyPage(skinBackPage || 'lobbyMain');
       else if (lobbyPage === 'lobbyOptions') showLobbyPage(lobbyBackPage);
       else if (lobbyPage !== 'lobbyMain') showLobbyPage('lobbyMain');
       else if (started) showLobbyPage('lobbyPause');
@@ -5630,6 +5727,7 @@ if (!running) {
   else if (k === 'F2') toggleScale();
   else if (k === 'KeyT') { dayFrozen = !dayFrozen; toast(dayFrozen ? 'time frozen' : 'time running'); }
   else if (k === 'KeyM') { muted = !muted; toast(muted ? 'sound muted' : 'sound on'); }
+  else if (k === 'KeyK') setSkin(skinIndex + 1);
   else if (k === 'KeyR') { newWorld((Math.random() * 1e6) | 0, mode); if (savingEnabled) { saveDirty = 1; saveTimer = 0; } }
   else if (k === 'F5') { const r = saveWorld(); toast(r.ok ? ('world saved · ' + worldSeed + ' @ ' + new Date().toLocaleTimeString()) : ('world NOT saved — ' + r.reason)); }
 });
@@ -5706,6 +5804,13 @@ document.getElementById('mcControlsBtn').addEventListener('click', () => showLob
 document.getElementById('mcControlsBack').addEventListener('click', () => showLobbyPage('lobbyMain'));
 document.getElementById('mcCreditsBtn').addEventListener('click', () => showLobbyPage('lobbyCredits'));
 document.getElementById('mcCreditsBack').addEventListener('click', () => showLobbyPage('lobbyMain'));
+document.getElementById('mcSkinsBtn').addEventListener('click', () => { skinBackPage = lobbyPage; showLobbyPage('lobbySkins'); });
+document.getElementById('optSkin').addEventListener('click', () => { skinBackPage = lobbyPage; showLobbyPage('lobbySkins'); });
+document.getElementById('mcSkinsBack').addEventListener('click', () => showLobbyPage(skinBackPage || 'lobbyMain'));
+skinListEl.addEventListener('click', e => {
+  const b = e.target.closest('.mc-skin');
+  if (b) setSkin(parseInt(b.getAttribute('data-skin'), 10));
+});
 document.getElementById('mcResume').addEventListener('click', () => {
   menu.classList.add('hide');
   try { view.requestPointerLock(); } catch (e) {}
@@ -6264,6 +6369,7 @@ select(0);
 resize(rscale);
 if (currentId && loadWorldById(currentId)) { /* resume current world; menu shows after gen */ }
 else newWorld(worldSeed, 'survival');
+refreshSkinUI();
 requestAnimationFrame(frame);
 </script>
 </body>
