@@ -35,6 +35,14 @@ function startGame(mode, mapId) {
   G.killer = null; G.killerWeapon = '';
   SPEC.t = 0; SPEC.init = false; SPEC.spot = -1;
   $('scoreboard').innerHTML = '';
+  /* a scoreboard left open when the last match ended must not reappear as an
+     empty panel in the next one — and the touch TAB button must forget it */
+  $('scoreboard').classList.remove('show');
+  if (typeof TOUCH !== 'undefined' && TOUCH.on) {
+    TOUCH.scoreOn = false;
+    const tb = $('tScore');
+    if (tb) tb.classList.remove('on');
+  }
   $('nameplates').innerHTML = '';
 
   // clear actors — the bodies go with the group when the new team is built
@@ -257,6 +265,14 @@ function pauseGame() {
   hideAimLine();
   hideScope();                       // the lens must not sit over the pause card
   $('pause').classList.add('show');
+  /* the scoreboard is a hold on desktop, a toggle on touch: either way it
+     must not sit over the pause card */
+  $('scoreboard').classList.remove('show');
+  if (typeof TOUCH !== 'undefined' && TOUCH.on) {
+    TOUCH.scoreOn = false;
+    const tb = $('tScore');
+    if (tb) tb.classList.remove('on');
+  }
   $('prompt').classList.remove('show');
   const lc = $('lootCard');
   if (lc) lc.classList.remove('show');
