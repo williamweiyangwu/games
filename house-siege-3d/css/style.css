@@ -750,3 +750,161 @@ b{font-weight:700}
 .mp-tag{font-size:7px;letter-spacing:.22em;color:#6d7a90}
 .mp-size{font-size:7px;letter-spacing:.18em;color:#4f5a6c}
 .map-desc{margin-top:8px;font-size:10px;color:#78849a;max-width:640px;line-height:1.5;min-height:15px}
+
+/* ============================================================
+   TOUCH CONTROLS
+   Only active while <body class="touch"> — set by 92-touch.js when the
+   device reports a coarse pointer (or ?touch=1). Desktop never sees any of
+   this, so the keyboard/mouse layout above stays authoritative.
+   ============================================================ */
+body.touch{
+  --tsb: env(safe-area-inset-bottom, 0px);
+  --tsl: env(safe-area-inset-left, 0px);
+  --tsr: env(safe-area-inset-right, 0px);
+  touch-action:none;
+  overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;
+}
+body.touch canvas{touch-action:none}
+
+#touchUI{position:absolute;inset:0;display:none;pointer-events:none;z-index:16}
+body.touch #touchUI{display:block}
+
+/* the drag surface sits under every control; it owns look */
+#tLook{position:absolute;inset:0;pointer-events:auto;touch-action:none;z-index:1}
+
+/* ---- movement stick ---- */
+#tStick{position:absolute;left:calc(20px + var(--tsl));bottom:calc(22px + var(--tsb));
+  width:132px;height:132px;border-radius:50%;pointer-events:auto;touch-action:none;z-index:3;
+  border:1px solid rgba(255,255,255,.22);
+  background:radial-gradient(circle at 50% 50%,rgba(18,24,34,.42),rgba(6,9,14,.28));
+  box-shadow:inset 0 0 26px rgba(0,0,0,.45),0 4px 16px rgba(0,0,0,.35);
+  transition:border-color .12s,background .12s}
+#tStick:before,#tStick:after{content:"";position:absolute;left:50%;top:50%;background:rgba(255,255,255,.10)}
+#tStick:before{width:1px;height:76%;transform:translate(-50%,-50%)}
+#tStick:after{width:76%;height:1px;transform:translate(-50%,-50%)}
+#tStick.active{border-color:rgba(255,196,77,.7);
+  background:radial-gradient(circle at 50% 50%,rgba(255,196,77,.10),rgba(6,9,14,.32))}
+#tKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;
+  border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.62),rgba(150,175,210,.20) 62%,rgba(90,110,140,.18));
+  border:1px solid rgba(255,255,255,.5);box-shadow:0 3px 10px rgba(0,0,0,.45)}
+#tStick.active #tKnob{border-color:var(--gold);box-shadow:0 0 14px rgba(255,196,77,.5)}
+
+/* ---- action cluster, bottom right ---- */
+.tcluster{position:absolute;right:0;bottom:0;width:0;height:0;z-index:4}
+.tbtn{position:absolute;display:flex;align-items:center;justify-content:center;
+  width:56px;height:56px;border-radius:50%;pointer-events:auto;touch-action:none;
+  font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#e8ecf3;
+  background:rgba(10,14,21,.55);border:1px solid rgba(255,255,255,.26);
+  box-shadow:0 4px 14px rgba(0,0,0,.4),inset 0 0 12px rgba(255,255,255,.04);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  text-shadow:0 1px 3px #000;transition:transform .06s,background .1s,border-color .1s}
+.tbtn:active,.tbtn.down{transform:scale(.93);background:rgba(255,196,77,.26);border-color:var(--gold)}
+.tbtn.on{border-color:var(--gold);color:var(--gold);background:rgba(255,196,77,.16);
+  box-shadow:0 0 16px rgba(255,196,77,.35),inset 0 0 12px rgba(255,196,77,.08)}
+.tbtn.ready{border-color:#8ff0c0;color:#8ff0c0;box-shadow:0 0 18px rgba(63,217,138,.5)}
+.tbtn.warn{border-color:#ff8a8a;color:#ffb0b0}
+.tbtn.hide{display:none}
+.tbtn.fire{width:92px;height:92px;font-size:12px;letter-spacing:.12em;
+  right:calc(20px + var(--tsr));bottom:calc(24px + var(--tsb));
+  background:radial-gradient(circle at 40% 32%,rgba(255,120,110,.34),rgba(30,12,14,.62));
+  border-color:rgba(255,110,100,.6)}
+.tbtn.fire.down{background:radial-gradient(circle at 40% 32%,rgba(255,90,80,.55),rgba(40,12,14,.7))}
+#tJump{right:calc(38px + var(--tsr));bottom:calc(132px + var(--tsb));width:60px;height:60px}
+#tReload{right:calc(112px + var(--tsr));bottom:calc(108px + var(--tsb))}
+#tAim{right:calc(124px + var(--tsr));bottom:calc(34px + var(--tsb));width:60px;height:60px}
+#tBreath{right:calc(184px + var(--tsr));bottom:calc(104px + var(--tsb));width:54px;height:54px}
+#tCrate{right:calc(188px + var(--tsr));bottom:calc(30px + var(--tsb));width:54px;height:54px}
+#tSwap{right:calc(116px + var(--tsr));bottom:calc(176px + var(--tsb));width:50px;height:50px}
+#tZoom{right:calc(184px + var(--tsr));bottom:calc(168px + var(--tsb));width:50px;height:50px}
+
+/* utility pair, top right, above the minimap */
+.tutil{position:absolute;right:calc(10px + var(--tsr));top:calc(8px);z-index:5;
+  display:flex;gap:8px}
+.tbtn.tiny{position:relative;width:42px;height:42px;font-size:8.5px;letter-spacing:.04em}
+body.touch #mapBox{top:calc(58px);right:calc(10px + var(--tsr))}
+
+/* ---- touch HUD re-flow ----
+   Stick bottom-left, actions bottom-right, so the ammo readout moves to the
+   bottom centre and the vitals sit above the stick. The roster and minimap
+   shrink rather than disappear: both are still useful, neither is worth
+   covering the controls for. */
+body.touch #roster{top:8px;left:8px;transform:scale(.78);transform-origin:top left}
+body.touch .topbar{top:6px;transform:translateX(-50%) scale(.8);transform-origin:top center}
+body.touch #mapBox{transform:scale(.72);transform-origin:top right}
+body.touch .vitals{left:calc(12px + var(--tsl));bottom:calc(168px + var(--tsb));width:196px;
+  padding:8px 10px 9px;transform:scale(.92);transform-origin:bottom left;
+  background:linear-gradient(90deg,rgba(5,8,13,.78),rgba(5,8,13,.28) 70%,transparent)}
+body.touch .vitals .hp-num{font-size:18px;width:38px}
+body.touch #feed{display:none}
+body.touch .rstack{left:50%;right:auto;bottom:calc(8px + var(--tsb));transform:translateX(-50%);
+  align-items:center}
+body.touch #bag{display:none}
+body.touch .gunbox{min-width:0;padding:6px 16px 8px;text-align:center;border-radius:3px;
+  background:rgba(5,8,13,.55);border:1px solid rgba(255,255,255,.08)}
+body.touch .g-ammo{font-size:26px}
+body.touch .g-ammo i{font-size:15px}
+body.touch .g-ammo span:last-child{font-size:14px}
+body.touch #lootCard{min-width:0;max-width:270px;padding:6px 10px 7px}
+body.touch #lootCard .lc-name{font-size:11px}
+body.touch #prompt{top:auto;bottom:calc(116px + var(--tsb));font-size:10px;padding:6px 12px}
+body.touch #carryBanner{top:calc(66px);bottom:auto;font-size:9px;padding:5px 12px}
+body.touch #tutTasks{left:50%;top:calc(64px);bottom:auto;width:290px;
+  transform:translateX(-50%) scale(.84);transform-origin:top center;max-height:130px}
+body.touch #netChip{top:calc(62px);bottom:auto;font-size:8.5px;padding:5px 9px}
+body.touch #perf{top:calc(92px);bottom:auto}
+
+/* when dead, the controls dim but stay put so the layout does not jump */
+#touchUI.dead .tbtn{opacity:.38}
+#touchUI.dead #tStick{opacity:.45}
+
+/* portrait: the arena is playable but cramped — say so without blocking play */
+#rotateHint{display:none;position:absolute;left:50%;top:calc(120px);transform:translateX(-50%);
+  z-index:6;padding:8px 14px;border-radius:3px;pointer-events:none;
+  background:rgba(8,11,17,.9);border:1px solid rgba(255,196,77,.45);
+  color:#ffd98a;font-size:9.5px;letter-spacing:.14em;text-align:center;white-space:nowrap}
+@media (orientation:portrait){ body.touch #rotateHint{display:block} }
+
+/* ---- menu and overlay screens on a phone ----
+   They are taller than the viewport, so they must scroll. Centring with
+   flex would clip the top of the panel, hence flex-start + auto margins. */
+body.touch .screen{align-items:flex-start;justify-content:center;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;padding:14px 0}
+body.touch .screen .panel{margin:auto}
+body.touch .panel{padding:22px 18px}
+body.touch .panel.wide{width:min(760px,96vw)}
+body.touch .keylist{grid-template-columns:1fr;max-width:360px}
+body.touch .end-stats{grid-template-columns:repeat(2,1fr)}
+body.touch .menu-inner{width:94vw}
+body.touch .menu-bottom{align-items:stretch}
+body.touch .menu-btns{align-items:stretch}
+body.touch .sens{width:100%}
+body.touch .diff-row{flex-wrap:wrap}
+body.touch .map-row{max-height:150px;overflow-y:auto}
+
+/* Portrait phones: the arena is narrow, so the bottom strip is reserved for
+   the stick and the action cluster. Vitals move up under the roster slot and
+   the ammo readout tucks under the minimap. */
+@media (orientation:portrait){
+  body.touch #roster{display:none}
+  body.touch .vitals{top:120px;left:10px;bottom:auto;width:180px;transform:none}
+  body.touch .rstack{left:auto;right:10px;top:210px;bottom:auto;transform:none}
+  body.touch .gunbox{padding:4px 10px 6px}
+  body.touch .g-ammo{font-size:22px}
+  body.touch #lootCard{max-width:190px}
+  body.touch #prompt{top:340px;bottom:auto}
+  body.touch #carryBanner{top:300px;bottom:auto}
+  body.touch #tutTasks{top:250px;bottom:auto;max-height:110px}
+  body.touch #rotateHint{top:auto;bottom:calc(262px + var(--tsb))}
+  body.touch #netChip{top:auto;bottom:calc(262px + var(--tsb))}
+  body.touch #perf{top:auto;bottom:calc(300px + var(--tsb))}
+}
+
+/* Portrait: the score strip and the objective banner would sit under the
+   utility buttons and the minimap. The clock, the map and the vitals carry
+   enough information until the player rotates. */
+@media (orientation:portrait){
+  body.touch .topbar .teamscore{display:none}
+  body.touch #objBanner{display:none}
+}
