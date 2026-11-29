@@ -355,6 +355,13 @@ b{font-weight:700}
   max-width:420px;font-size:11px;color:#98a4b8}
 .keylist b{display:inline-block;min-width:74px;color:#fff;font-size:10px;letter-spacing:.1em}
 .panel-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+/* ONLINE: the world is still running behind this card, so the backdrop is
+   light enough to shoot through and the key reference is left out — nobody
+   reads a key list while being shot at. */
+#pause.online{background:rgba(4,6,10,.45);backdrop-filter:blur(3px)}
+#pause.online .keylist{display:none}
+#pause.online #btnRestart{display:none}
+#pause.online .panel{width:min(420px,92vw);padding:24px 26px}
 .end-kicker{font-size:9px;letter-spacing:.34em;color:#6f7b91;margin-bottom:8px}
 .end-score{font-size:40px;font-weight:900;letter-spacing:.06em;margin:6px 0 18px;font-variant-numeric:tabular-nums}
 .end-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px}
