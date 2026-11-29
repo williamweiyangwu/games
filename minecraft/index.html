@@ -380,7 +380,7 @@
   <div id="toast"></div>
   <div id="achToast" class="hide"></div>
   <div id="netbadge"></div>
-  <div id="ver">v2.7 build 7</div>
+  <div id="ver">v2.7 build 8</div>
 </div>
 
 <div id="chat" class="hide">
@@ -495,7 +495,7 @@
 
     <div id="lobbyMain" class="lobbypage">
       <div class="mc-logo">BLOCKCRAFT</div>
-      <div class="mc-tag">v2.7 build 7 &middot; survival + creative &middot; offline voxel sandbox with optional MQTT multiplayer</div>
+      <div class="mc-tag">v2.7 build 8 &middot; survival + creative &middot; offline voxel sandbox with optional MQTT multiplayer</div>
       <div class="mc-menu">
         <button id="mcSingle" class="mcbtn primary" type="button">Singleplayer</button>
         <button id="mcMultiplayerBtn" class="mcbtn" type="button">Multiplayer</button>
@@ -3219,10 +3219,24 @@ function drawPlayer(P) {
   const S = P ? netSkinById(P.skin) : currentSkin();
   const yaw = P ? (isFinite(P.yaw) ? P.yaw : 0) : cam.yaw;
   const px = P ? P.x : pl.x, py = P ? P.y : pl.y, pz = P ? P.z : pl.z;
-  const bob = P ? 0 : pl.bob;
+  const bob = P ? (isFinite(P.bob) ? P.bob : 0) : pl.bob;
   const ca = Math.cos(yaw), sa = Math.sin(yaw);
   const sw = Math.sin(bob) * 0.6;
   const sway = Math.abs(Math.sin(bob)) * 0.025;
+  /* Remote action drives the right arm; the left arm keeps the walking swing. */
+  const act = P ? netActiveAct(P) : '';
+  const age = P && P.actAt ? Math.min(1, (Date.now() - P.actAt) / 650) : 0;
+  const actPulse = act ? Math.sin(age * Math.PI * 2) : 0;
+  let armF = 0, armLift = 0;
+  if (act === 'mine' || act === 'hit' || act === 'place' || act === 'use' ||
+      act === 'eat' || act === 'drink' || act === 'trade' || act === 'craft') {
+    armF = 0.30 + (act === 'mine' || act === 'hit' ? 0.16 : 0.10) * actPulse;
+    armLift = 0.06 + 0.05 * Math.abs(actPulse);
+  } else if (act === 'drop') {
+    armF = 0.18; armLift = -0.10;
+  } else if (act === 'chat') {
+    armLift = 0.06;
+  }
   const HC = P ? null : armorColor(0), CC = P ? null : armorColor(1);
   const LC = P ? null : armorColor(2), BC = P ? null : armorColor(3);
   const headC = HC || S.head, bodyC = CC || S.body;
@@ -3237,7 +3251,9 @@ function drawPlayer(P) {
   part(0, 1.06, 0, 0.70, 0.78, 0.38, bodyC);                    /* torso */
   part(0, 1.56, 0.02, 0.54, 0.54, 0.54, headC);                 /* head */
   for (const sx of [-1, 1]) {
-    part(sx * 0.42, 1.04, sx * sw * 0.05, 0.22, 0.70, 0.22, armC); /* arms overlap torso sides */
+    const right = sx === 1;
+    part(sx * 0.42, 1.04 + (right ? armLift : 0), sx * sw * 0.05 + (right ? armF : 0),
+         0.22, 0.70, 0.22, armC);                                /* arms overlap torso sides */
     part(sx * 0.17, 0.38, -sx * sw * 0.08, 0.26, 0.76, 0.26, legC); /* legs overlap torso bottom */
     if (BC) part(sx * 0.17, 0.12, -sx * sw * 0.08, 0.28, 0.24, 0.28, BC);
   }
@@ -3251,6 +3267,27 @@ function drawPlayer(P) {
     part(0, 1.44, 0.30, 0.16, 0.03, 0.03, eyeC);
   }
   if (!CC && S.trim) part(0, 0.98, -0.20, 0.50, 0.08, 0.03, S.trim);
+  if (!P || !P.h) return;
+  /* A remote held block is a real textured cube; tools/items become screen sprites. */
+  const hid = P.h;
+  const handF = 0.30 + armF;
+  const wx = px + 0.42 * ca + handF * sa;
+  const wy = py + 0.82 + armLift;
+  const wz = pz - 0.42 * sa + handF * ca;
+  if (hid < 100 && BLK[hid]) {
+    matZ = 0;
+    texBox(wx, wy, wz, 0.16, BLK[hid].t);
+  } else if (hid >= 100 && (ITEM[hid] || BLK[hid])) {
+    const dx = wx - cam.x, dy = wy - cam.y, dz = wz - cam.z;
+    const vx = dx * rt[0] + dy * rt[1] + dz * rt[2];
+    const vy = dx * uv[0] + dy * uv[1] + dz * uv[2];
+    const vz = dx * fw[0] + dy * fw[1] + dz * fw[2];
+    if (vz > NEAR) {
+      const sx = SCX + vx * FOC / vz, sy = SCY - vy * FOC / vz, size = 0.24 * FOC / vz;
+      if (sx > -size && sx < RW + size && sy > -size && sy < RH + size)
+        netItemSprites.push({ id: hid, x: sx, y: sy, s: size, r: -0.35 + actPulse * 0.35 });
+    }
+  }
 }
 
 /* -------------------------------------------------- MQTT multiplayer */
@@ -3351,7 +3388,8 @@ const netPlayers = new Map();
 const NET = {
   settings: netLoadSettings(), ws: null, want: false, connected: false, subscribed: false,
   id: '', topic: '', rx: new Uint8Array(0), chat: [], statusText: 'Offline',
-  stateT: 0, lastPong: 0, pingTimer: null, reconnectTimer: null
+  stateT: 0, uiT: 0, localAct: '', localActAt: 0,
+  lastPong: 0, pingTimer: null, reconnectTimer: null
 };
 const netBrokerEl = document.getElementById('netBroker');
 const netRoomEl = document.getElementById('netRoom');
@@ -3365,6 +3403,30 @@ const chatLogEl = document.getElementById('chatlog');
 const chatInputEl = document.getElementById('chatinput');
 const netBadgeEl = document.getElementById('netbadge');
 let chatOpen = 0;
+/* Remote action labels are a fixed vocabulary: never render broker text raw. */
+const NET_ACT = {
+  mine: 'mining', place: 'placing', hit: 'attacking', eat: 'eating', drink: 'drinking',
+  use: 'using', trade: 'trading', craft: 'crafting', sleep: 'sleeping',
+  drop: 'dropping', chat: 'chatting', fly: 'flying', run: 'running'
+};
+function netActionKey(a) {
+  const s = String(a || '');
+  return Object.prototype.hasOwnProperty.call(NET_ACT, s) ? s : '';
+}
+function netActionLabel(a) { return NET_ACT[a] || ''; }
+function netItemName(id) {
+  if (!Number.isInteger(id) || id <= 0) return '';
+  try { if (ITEM[id] && ITEM[id].n) return ITEM[id].n; } catch (e) {}
+  try { if (BLK[id] && BLK[id].n) return BLK[id].n; } catch (e) {}
+  return '';
+}
+function netShort(s, n) { const t = String(s || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+function netActAge(p) { return p && p.actAt ? (Date.now() - p.actAt) / 1000 : 99; }
+function netActiveAct(p) {
+  if (!p || !p.act) return '';
+  return netActAge(p) < (p.act === 'mine' ? 0.55 : 0.9) ? p.act : '';
+}
+const netItemSprites = [];
 
 function netFillForm() {
   if (netBrokerEl) netBrokerEl.value = NET.settings.broker;
@@ -3399,7 +3461,10 @@ function netClearChat() {
   if (chatLogEl) chatLogEl.innerHTML = '';
 }
 function netRefreshUI() {
-  const names = Array.from(netPlayers.values()).map(p => p.name);
+  const names = Array.from(netPlayers.values()).map(p => {
+    const a = netActiveAct(p), hn = p.h ? netItemName(p.h) : '';
+    return p.name + (a ? ' · ' + netActionLabel(a) : '') + (hn ? ' [' + netShort(hn, 18) + ']' : '');
+  });
   if (netPlayersEl) netPlayersEl.textContent = NET.connected
     ? (names.length ? 'Online here: ' + names.join(', ') : 'Connected to room ' + NET.room + ' — no one else yet')
     : 'Not connected. Offline play always works.';
@@ -3418,10 +3483,30 @@ function netPublish(type, extra) {
   if (extra) for (const k in extra) msg[k] = extra[k];
   return netSend(mqttPublishPacket(NET.topic + '/events', JSON.stringify(msg)));
 }
+function netCurrentAction() {
+  /* A one-shot event wins briefly so an eat/place hook is not overwritten by
+     the 6 Hz state tick that still sees the right-click swing. */
+  if (NET.localAct && Date.now() - NET.localActAt < 900) return NET.localAct;
+  if (mining) return 'mine';
+  if (swing > 0) return 'hit';
+  if (pl.fly) return 'fly';
+  return '';
+}
 function netStateFields() {
-  return { x: pl.x, y: pl.y, z: pl.z, yaw: cam.yaw, skin: currentSkin().id, mode: mode, dim: dim };
+  return {
+    x: pl.x, y: pl.y, z: pl.z, yaw: cam.yaw, skin: currentSkin().id,
+    mode: mode, dim: dim, h: heldId(), bob: pl.bob, a: netCurrentAction()
+  };
 }
 function netSendState() { return netPublish('state', netStateFields()); }
+function netAction(kind, extra) {
+  const a = netActionKey(kind);
+  if (!a || !NET.connected) return false;
+  NET.localAct = a; NET.localActAt = Date.now();
+  const msg = { a, h: heldId() };
+  if (extra) for (const k in extra) msg[k] = extra[k];
+  return netPublish('act', msg);
+}
 function netSendChat(text) {
   const s = String(text || '').trim().slice(0, 240);
   if (!s) return false;
@@ -3437,7 +3522,10 @@ function netSubmitChat(input) {
   netSendChat(s);
 }
 function netBlock(p, remove) {
-  return netPublish('block', { x: p.x, y: p.y, z: p.z, b: remove ? 0 : p.id, d: dim });
+  const b = remove ? 0 : p.id;
+  const ok = netPublish('block', { x: p.x, y: p.y, z: p.z, b: b, d: dim });
+  if (ok) netAction(remove ? 'mine' : 'place', { x: p.x, y: p.y, z: p.z, b: b });
+  return ok;
 }
 function netLerpAngle(a, b, t) {
   let d = (b - a + Math.PI) % (Math.PI * 2);
@@ -3463,6 +3551,12 @@ function netHandleEnvelope(msg) {
     p.mode = msg.mode === 'creative' ? 'creative' : 'survival';
     p.dim = isFinite(Number(msg.d)) ? Number(msg.d) : dim;
     p.world = Number(msg.world) || worldSeed;
+    const rh = Number(msg.h);
+    p.h = Number.isInteger(rh) && rh >= 0 && rh < 1000 ? rh : 0;
+    const rb = Number(msg.bob);
+    p.bob = isFinite(rb) ? clamp(rb, -8, 8) : 0;
+    const ra = netActionKey(msg.a);
+    if (ra) { p.act = ra; p.actAt = Date.now(); }
     p.seen = Date.now();
     if (fresh) { p.x = p.tx; p.y = p.ty; p.z = p.tz; p.yaw = p.tyaw; }
     netPlayers.set(id, p);
@@ -3479,7 +3573,31 @@ function netHandleEnvelope(msg) {
   }
   if (t === 'chat') {
     const s = String(msg.text || '').slice(0, 240);
-    if (s) netChatLine(name, s);
+    if (s) {
+      netChatLine(name, s);
+      const cp = netPlayers.get(id);
+      if (cp) { cp.act = 'chat'; cp.actAt = Date.now(); cp.seen = Date.now(); }
+    }
+    return true;
+  }
+  if (t === 'act') {
+    const a = netActionKey(msg.a);
+    if (!a) return false;
+    let p = netPlayers.get(id);
+    if (!p) {
+      const ax = Number(msg.x), ay = Number(msg.y), az = Number(msg.z);
+      p = { id, x: isFinite(ax) ? ax : pl.x, y: isFinite(ay) ? ay : pl.y,
+            z: isFinite(az) ? az : pl.z, yaw: 0 };
+      p.tx = p.x; p.ty = p.y; p.tz = p.z; p.tyaw = 0;
+      p.name = name; p.skin = currentSkin().id; p.mode = 'survival';
+      p.dim = isFinite(Number(msg.d)) ? Number(msg.d) : dim;
+      p.world = Number(msg.world) || worldSeed;
+      netPlayers.set(id, p);
+    }
+    const rh = Number(msg.h);
+    if (Number.isInteger(rh) && rh >= 0 && rh < 1000) p.h = rh;
+    p.act = a; p.actAt = Date.now(); p.seen = Date.now();
+    netRefreshUI();
     return true;
   }
   if (t === 'block') {
@@ -3621,6 +3739,8 @@ function stepNet(dt) {
   if (!NET.connected) return;
   NET.stateT += dt;
   if (NET.stateT >= 0.16) { NET.stateT = 0; netSendState(); }
+  NET.uiT += dt;
+  if (NET.uiT >= 0.3) { NET.uiT = 0; netRefreshUI(); }
   const now = Date.now(), k = Math.min(1, dt * 12);
   for (const [id, p] of netPlayers) {
     if (now - p.seen > 8000) { netPlayers.delete(id); netRefreshUI(); continue; }
@@ -3638,8 +3758,23 @@ function drawNetPlayers() {
   if (!NET.connected) return;
   for (const p of netPlayers.values()) {
     if (!netVisible(p)) continue;
-    drawPlayer({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, skin: p.skin, mode: p.mode });
+    drawPlayer({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, skin: p.skin, mode: p.mode,
+                 h: p.h, bob: p.bob, act: p.act, actAt: p.actAt });
   }
+}
+function drawNetItems() {
+  if (!netItemSprites.length) return;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  for (const s of netItemSprites) {
+    if (!s || !(s.s > 0) || !(ITEM[s.id] || BLK[s.id])) continue;
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(s.r || 0);
+    ctx.drawImage(itemCanvas(s.id), -s.s / 2, -s.s / 2, s.s, s.s);
+    ctx.restore();
+  }
+  ctx.restore();
 }
 function drawNetNames() {
   if (!NET.connected || !netPlayers.size) return;
@@ -3654,11 +3789,22 @@ function drawNetNames() {
     if (vz <= NEAR) continue;
     const sx = SCX + vx * FOC / vz, sy = SCY - vy * FOC / vz;
     if (sx < -80 || sx > RW + 80 || sy < -20 || sy > RH + 20) continue;
-    const w = ctx.measureText(p.name).width + 10;
+    const act = netActiveAct(p), item = p.h ? netItemName(p.h) : '';
+    const sub = act ? netActionLabel(act) + (item ? ' · ' + netShort(item, 22) : '')
+                    : (item ? netShort(item, 24) : '');
+    ctx.font = '11px monospace';
+    let w = ctx.measureText(p.name).width + 10;
+    if (sub) { ctx.font = '10px monospace'; w = Math.max(w, ctx.measureText(sub).width + 10); }
     ctx.fillStyle = 'rgba(0,0,0,.58)';
-    ctx.fillRect(sx - w / 2, sy - 15, w, 15);
+    ctx.fillRect(sx - w / 2, sy - (sub ? 28 : 15), w, sub ? 28 : 15);
+    ctx.font = '11px monospace';
     ctx.fillStyle = '#fff';
     ctx.fillText(p.name, sx, sy - 2);
+    if (sub) {
+      ctx.font = '10px monospace';
+      ctx.fillStyle = '#cfd8e8';
+      ctx.fillText(sub, sx, sy - 16);
+    }
   }
   ctx.font = oldFont; ctx.textAlign = oldAlign; ctx.textBaseline = oldBase;
 }
@@ -4384,20 +4530,21 @@ function compassHud() {
   compassLabelEl.textContent = d.name + ' · ' + b.dist + 'm ' + b.dir;
 }
 function useSel() {
+  netAction('use');
   const v = pickEntity(4.5);
-  if (v && v.kind === VILLAGER_KIND) { openTrade(v); return; }
+  if (v && v.kind === VILLAGER_KIND) { netAction('trade'); openTrade(v); return; }
   const held = heldId();
   if (held === IT.HOE && hit && (hit.id === GRASS || hit.id === DIRT)) return tillSoil(hit);
   if (held === IT.SEEDS && hit && hit.id === FARMLAND) return plantSeed(hit);
-  if (hit && hit.id === BED) return sleepInBed(hit);
+  if (hit && hit.id === BED) { netAction('sleep'); return sleepInBed(hit); }
   if (held === IT.MAP) { openMap(); return; }
   if (held === IT.COMPASS) { compassHint(); return; }
-  if (held >= IT.POTION_HEAL && held <= IT.POTION_REGEN) return drinkPotion(held);
+  if (held >= IT.POTION_HEAL && held <= IT.POTION_REGEN) { netAction('drink'); return drinkPotion(held); }
   if (held === IT.WITHER_SKULL && hit && hit.id === SOUL_SAND) return summonWither(hit.x, hit.y, hit.z);
   if (hit && hit.id === ENCHANT_TABLE) return openEnchant(hit.x, hit.y, hit.z);
   if (hit && hit.id === BREWING_STAND) return openBrew(hit.x, hit.y, hit.z);
   if (hit && hit.id === BEACON_BLOCK) { inspectBeacon(hit.x, hit.y, hit.z); return; }
-  if (hit && hit.id === CRAFT_TABLE) { openInv('table'); return; }
+  if (hit && hit.id === CRAFT_TABLE) { netAction('craft'); openInv('table'); return; }
   if (hit && hit.id === FURNACE) { furnaceActivate(hit.x, hit.y, hit.z); return; }
   if (hit && hit.id === CHEST) { chestActivate(hit.x, hit.y, hit.z); return; }
   if (hit && hit.id === OBSIDIAN && heldId() === IT.FLINT_STEEL) {
@@ -4412,6 +4559,7 @@ function useSel() {
     const id = heldId(), f = itemFood(id);
     if (f > 0) {
       if (food >= MAXFOOD) { toast('not hungry'); return; }
+      netAction('eat');
       food = Math.min(MAXFOOD, food + f);
       consumeSel(); sfx(320, 0.12, 'sine'); saveDirty = 1;
       achStat('eat', 1);
@@ -4440,6 +4588,7 @@ function pickEntity(maxD) {
 }
 function attack(e) {
   if (!e || e.hp === undefined) return;
+  netAction('hit');
   const t = heldTool();
   const swordDmg = (t && t.k === 'sword') ? t.dmg : 5;
   e.hp -= swordDmg + (t ? enchLvl(heldStack(), 'sharp') * 2 : 0);
@@ -5811,6 +5960,7 @@ function dropHovered(all) {
   else return;
   const s = f ? fGet(f, i) : arr[i]; if (!s) return;
   const n = all ? s.n : 1;
+  netAction('drop', { h: s.id });
   dropItem(s.id, n, pl.x, pl.y + 0.4, pl.z, Math.sin(cam.yaw) * 2.4, 2.2, Math.cos(cam.yaw) * 2.4);
   s.n -= n; if (s.n <= 0) { if (f) fSet(f, i, null); else arr[i] = null; }
   refreshHotbar(); if (invOpen) renderInv(); if (furnaceOpen) renderFurnace();
@@ -5819,6 +5969,7 @@ function dropHovered(all) {
 function dropHeld(all) {
   const s = INV[sel]; if (!s) return;
   const n = all ? s.n : 1;
+  netAction('drop', { h: s.id });
   dropItem(s.id, n, pl.x, pl.y + 0.4, pl.z, Math.sin(cam.yaw) * 2.4, 2.2, Math.cos(cam.yaw) * 2.4);
   s.n -= n; if (s.n <= 0) INV[sel] = null;
   refreshHotbar(); saveDirty = 1;
@@ -5839,6 +5990,7 @@ craftOutEl.addEventListener('click', () => {
   if (!cursor) cursor = { id: r.id, n: r.n };
   else cursor.n += r.n;
   consumeCraft();
+  netAction('craft', { h: r.id });
   achStat('craft', r.n);
   if (r.id === CRAFT_TABLE) achStat('tables', r.n);
   if (r.id === IT.WPICK) achStat('woodPick', r.n);
@@ -6718,11 +6870,13 @@ function render() {
   drawParts();
   drawEntities();
   drawDrops();
+  netItemSprites.length = 0;
   drawNetPlayers();
   if (thirdPerson) drawPlayer();
   else { drawArm(); drawHeld3D(); }
 
   ctx.putImageData(rimg, 0, 0);
+  drawNetItems();
   drawNetNames();
   if (!thirdPerson) drawHeld2D();
   msRender = performance.now() - t0;
