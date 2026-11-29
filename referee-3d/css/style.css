@@ -928,6 +928,16 @@ body.touch #touch.on { display: block; }
 .t-btn.big em { color: #4a3208; font-size: 10px; letter-spacing: 2px; font-weight: 800; }
 .t-btn.on { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 16px rgba(255, 215, 94, .35); }
 
+/* no Escape key on a phone, so the pause menu gets its own button — parked
+   top-left under the Arcade pill, well away from the thumbs */
+#t-pause {
+  position: absolute; left: 14px; top: 66px;
+  width: 46px; height: 46px; border-radius: 13px;
+  opacity: .8;
+}
+#t-pause b { font-size: 17px; }
+#t-pause:active { opacity: 1; }
+
 /* the keyboard hints are lies on a touchscreen */
 body.touch .hintline { display: none; }
 body.touch #lockhint { display: none !important; }
@@ -964,4 +974,7 @@ body.touch #toolbox { bottom: 232px; max-width: calc(100vw - 20px); overflow-x: 
   body.touch .stamina .bar { width: 92px; }
   body.touch .hud-tc { top: 150px; }
   body.touch #toolbox { bottom: 240px; }
+  /* the portrait scoreboard is nearly full width, so the pause button goes to
+     the empty top-right corner instead of fighting it on the left */
+  #t-pause { left: auto; right: 10px; top: 100px; }
 }
