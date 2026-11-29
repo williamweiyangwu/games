@@ -494,7 +494,9 @@ function updateViewModel(dt, speed) {
       const zHint = $('scZoomHint');
       if (zHint) {
         const nxt = SCOPE_ZOOMS[(VM.zoomIdx + 1) % SCOPE_ZOOMS.length];
-        const label = 'Z → ' + nxt.toFixed(0) + '×';
+        const label = (typeof TOUCH !== 'undefined' && TOUCH.on)
+          ? 'TAP ZOOM → ' + nxt.toFixed(0) + '×'
+          : 'Z → ' + nxt.toFixed(0) + '×';
         if (zHint.textContent !== label) zHint.textContent = label;
       }
     } else {
