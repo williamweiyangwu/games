@@ -187,7 +187,7 @@
 <div id="standings" class="hidden"></div>
 <div id="banner" class="hidden"></div>
 <div id="lights" class="hidden"><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div></div>
-  <div id="verTag">v2.58</div>
+  <div id="verTag">v2.59</div>
   <button id="achBtn" class="ghost">ACHIEVEMENTS</button>
   <div id="achPanel"><b style="letter-spacing:.12em">ACHIEVEMENTS</b><div id="achList" style="margin-top:8px"></div></div>
   <div id="pitMsg"></div>
@@ -1997,6 +1997,7 @@ ctrl: [
       var pitMat = new THREE.MeshLambertMaterial({ color: 0x4d545f });
       var pitWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
       var pitBox = new THREE.MeshLambertMaterial({ color: 0x252b36 });
+      var GUIDE_GREEN = 0x38ff78;   // exact green of the racing-line arrows
       var sStart = pitRoadStart(), sEnd = pitRoadEnd(), total = sEnd - sStart;
       var segs = 90;
 
@@ -2020,8 +2021,8 @@ ctrl: [
         skips: [[pitEntryStart(), pitEntryEnd()], [pitExitStart(), pitExitEnd()]]
       }));
 
-      // The pit road is its own asphalt band, with yellow wall-side and white
-      // garage-side edge lines. It is not layered over the circuit/run-off.
+      // The pit road is its own asphalt band, with green edge lines matching
+      // the racing-line arrows. It is not layered over the circuit/run-off.
       for (var i = 0; i < segs; i++) {
         var sa = sStart + (i / segs) * total;
         var sb = sStart + ((i + 1) / segs) * total;
@@ -2035,21 +2036,21 @@ ctrl: [
         g.setAttribute('position', new THREE.BufferAttribute(verts, 3));
         g.computeVertexNormals();
         world.add(new THREE.Mesh(g, pitMat));
-        flatMark(sa, sb, PIT_INNER_LAT - 0.45, PIT_INNER_LAT - 0.15, 0xffe94a, 0.034);
-        flatMark(sa, sb, PIT_OUTER_LAT + 0.15, PIT_OUTER_LAT + 0.45, 0xffffff, 0.034);
+        flatMark(sa, sb, PIT_INNER_LAT - 0.45, PIT_INNER_LAT - 0.15, GUIDE_GREEN, 0.034);
+        flatMark(sa, sb, PIT_OUTER_LAT + 0.15, PIT_OUTER_LAT + 0.45, GUIDE_GREEN, 0.034);
       }
 
-      // Large yellow/white approach chevrons peel off the racing line and point
-      // at the gap in the guardrail, so the separate road is obvious early.
+      // Green approach chevrons peel off the racing line and point at the gap
+      // in the guardrail. They share the exact green of the racing-line arrows.
       for (var q = 0; q < 21; q++) {
         var ca = wrapS(LEN - 185 + q * 4.4);
         var cb = wrapS(ca + 2.6);
         var lat0 = -1.6 - q * 0.75;
-        flatMark(ca, cb, lat0, lat0 + 0.55, q % 2 ? 0xffe94a : 0xffffff, 0.048);
+        flatMark(ca, cb, lat0, lat0 + 0.55, GUIDE_GREEN, 0.048);
       }
       for (var q2 = 0; q2 < 7; q2++) {
         var ra = wrapS(LEN - 175 + q2 * 6);
-        flatMark(ra, wrapS(ra + 3), -HALF_W + 1.2, -HALF_W + 2.4, 0xffd400, 0.05);
+        flatMark(ra, wrapS(ra + 3), -HALF_W + 1.2, -HALF_W + 2.4, GUIDE_GREEN, 0.05);
       }
 
       // Entry/exit markers sit in the two guardrail gaps.
@@ -4879,7 +4880,7 @@ var pr = projectTrack(c.x, c.z, c.i);
     if (raceLineMesh) { scene.remove(raceLineMesh); raceLineMesh.geometry.dispose(); raceLineMesh.material.dispose(); raceLineMesh = null; }
     if (!raceLineOn) return;
     var pos = [], col = [];
-    var GREEN = [0.22, 1.0, 0.47], BRAKE = GREEN;   // brake boards match the racing line
+    var GREEN = [0.22, 1.0, 0.47], BRAKE = GREEN;   // arrows and brake boards share one green
     function vert(p, y, c) { pos.push(p[0], y, p[1]); col.push(c[0], c[1], c[2]); }
     function tri(a, b, c, colour, y) { vert(a, y + 0.078, colour); vert(b, y + 0.078, colour); vert(c, y + 0.078, colour); }
     // one arrow = a filled head triangle + a tail rectangle, laid flat on the road
@@ -5041,7 +5042,7 @@ var pr = projectTrack(c.x, c.z, c.i);
       <b>RACE START:</b> 5 red lights illuminate, then all go out — accelerate on lights out. Accelerating early = jump start (+10s penalty).
     </p>
     <p style="line-height:1.7;opacity:0.9;margin-top:8px">
-      <b>PIT STOPS:</b> Follow the yellow chevrons toward the pit-road entrance and press <b>P</b>. The car leaves the circuit through a guardrail gap, crosses a wide buffer and follows a pit road behind a second barrier — not a stripe on the track edge. It auto-drives into its box at the 80 km/h pit limit for a real ~2.6 s tyre change (+1.2 s with repairs). Choose your compound in the menu; after the stop you drive out yourself. The AI pits too when tyres wear or damage builds.
+      <b>PIT STOPS:</b> Follow the green chevrons toward the pit-road entrance and press <b>P</b>. The car leaves the circuit through a guardrail gap, crosses a wide buffer and follows a pit road behind a second barrier — not a stripe on the track edge. It auto-drives into its box at the 80 km/h pit limit for a real ~2.6 s tyre change (+1.2 s with repairs). Choose your compound in the menu; after the stop you drive out yourself. The AI pits too when tyres wear or damage builds.
     </p>
     <p style="line-height:1.7;opacity:0.9;margin-top:8px">
       <b>LAPS ROLLER:</b> Drag the LAPS slider in the menu to set the race length from 1 to 50 laps. Pick your real F1 circuit from the TRACK cards above.
