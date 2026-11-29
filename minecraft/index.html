@@ -244,55 +244,60 @@
   .dpanel p{margin:0 0 16px;font-size:11px;letter-spacing:1px;color:var(--dim)}
   .dpanel button{width:180px;margin:0 auto}
 
-  /* ---------- pause / start menu ---------- */
+  /* ---------- Minecraft-style title lobby ---------- */
   #menu{
-    position:fixed;inset:0;display:grid;place-items:center;
-    background:radial-gradient(ellipse at 50% 40%,rgba(8,12,20,.5),rgba(4,6,10,.9))
+    position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;z-index:4;
+    background:rgba(6,10,16,.25)
   }
   #menu.hide{display:none}
-  .panel{
-    width:min(560px,92vw);padding:22px 24px;border-radius:14px;
-    background:linear-gradient(180deg,rgba(24,32,46,.95),rgba(13,18,27,.95));
-    border:1px solid var(--line);box-shadow:0 24px 70px rgba(0,0,0,.6);
+  #lobbybg{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:.94}
+  #menu::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.34)),
+               radial-gradient(ellipse at 50% 45%,transparent 38%,rgba(0,0,0,.45) 100%)
   }
-  .panel h1{
-    margin:0;font-size:30px;letter-spacing:6px;font-weight:800;
-    background:linear-gradient(180deg,#eaf5ff,#7ec8ff);
-    -webkit-background-clip:text;background-clip:text;color:transparent;
+  .lobby{position:relative;z-index:2;width:min(440px,92vw);max-height:92vh;overflow:auto;padding:18px 20px 22px;text-align:center}
+  .lobbypage{display:none}
+  .lobbypage:not(.hide){display:block}
+  .mc-logo{
+    margin:0 0 2px;font-size:clamp(36px,8vw,62px);line-height:.95;font-weight:900;letter-spacing:3px;
+    color:#d6f59a;transform:rotate(-2deg);
+    text-shadow:3px 3px 0 #4d7c31,6px 6px 0 #294a1b,0 0 22px rgba(0,0,0,.85)
   }
-  .panel h2{
-    margin:2px 0 16px;font-size:11px;letter-spacing:3px;font-weight:400;
-    color:var(--dim);text-transform:uppercase
+  .mc-tag{margin:8px 0 14px;font-size:10px;letter-spacing:3px;color:#f0f5e6;text-shadow:1px 1px 2px #000;text-transform:uppercase}
+  .mc-title{margin:0 0 14px;font-size:24px;font-weight:800;letter-spacing:4px;color:#fff;text-shadow:2px 2px 0 #2a2a2a,0 0 14px #000}
+  .mc-subtitle{margin:0 0 10px;font-size:11px;letter-spacing:1px;color:#e6e6e6;text-shadow:1px 1px 2px #000}
+  .mc-menu{margin-top:14px}
+  button.mcbtn{
+    display:block;width:100%;flex:none;margin:7px 0;padding:11px 12px;border:2px solid #2b2b2b;border-radius:3px;
+    color:#f6f6f6;background:linear-gradient(180deg,#787878,#4a4a4a);
+    box-shadow:inset 0 1px rgba(255,255,255,.22),0 4px 0 #262626,0 6px 14px rgba(0,0,0,.45);
+    font:700 14px/1.1 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:2px;text-transform:none;
+    text-shadow:1px 1px 0 #000;
   }
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px;font-size:12px;color:#cfd9ea}
-  .grid b{color:#fff;font-family:monospace;font-weight:600}
-  .rule{height:1px;background:var(--line);margin:16px 0}
-  button{
-    font:inherit;font-weight:700;letter-spacing:2px;text-transform:uppercase;
-    flex:1;padding:12px;border:0;border-radius:8px;cursor:pointer;color:#06210c;
-    background:linear-gradient(180deg,#a8f0b0,#57c46c);
-    box-shadow:0 6px 18px rgba(87,196,108,.25);
-  }
-  button:hover:not([disabled]){filter:brightness(1.07)}
-  button.ctn{background:linear-gradient(180deg,#a8f0b0,#57c46c);color:#06210c}
-  button.primary{background:linear-gradient(180deg,#ffe08a,#f0a31e);color:#2a1c00;box-shadow:0 6px 18px rgba(240,163,30,.3)}
-  button[disabled]{opacity:.38;cursor:not-allowed;filter:grayscale(1)}
-  .actions{display:flex;gap:10px}
-  #savebtn{margin-top:10px;width:100%;opacity:.9}
+  button.mcbtn:hover:not([disabled]){background:linear-gradient(180deg,#8c8c8c,#585858);filter:none}
+  button.mcbtn:active:not([disabled]){transform:translateY(3px);box-shadow:inset 0 1px rgba(255,255,255,.2),0 1px 0 #262626}
+  button.mcbtn[disabled]{opacity:.42;cursor:not-allowed;filter:grayscale(.8)}
+  button.mcbtn.primary{background:linear-gradient(180deg,#7fc06d,#3f8c3a);color:#f7ffe9;box-shadow:inset 0 1px rgba(255,255,255,.25),0 4px 0 #275a24,0 6px 14px rgba(0,0,0,.45)}
   #savebtn.stale{outline:2px solid #ffe08a}
-  #saveinfo{margin-top:10px;min-height:14px;font-size:10px;letter-spacing:1px;color:var(--dim);text-align:center}
-  #worldlist{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;max-height:188px;overflow:auto}
-  .wl-empty{font-size:11px;color:var(--dim);text-align:center;padding:12px 0;letter-spacing:1px}
-  .wl-row{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:6px;padding:6px 8px;cursor:pointer}
-  .wl-row:hover{background:rgba(255,255,255,.09)}
-  .wl-row.cur{outline:2px solid rgba(255,224,138,.6)}
-  .wl-name{font-size:12px;font-weight:700;letter-spacing:1px}
-  .wl-meta{font-size:9px;color:var(--dim);letter-spacing:1px;grid-column:1}
-  .wl-row .wl-play{grid-column:2;grid-row:1/3;width:auto;flex:none;font:inherit;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;background:linear-gradient(180deg,#a8f0b0,#57c46c);color:#06210c;border:0;border-radius:5px;padding:5px 10px;cursor:pointer;box-shadow:none}
-  .wl-row .wl-play:hover{filter:brightness(1.07)}
-  .wl-row .wl-del{grid-column:3;grid-row:1/3;width:auto;flex:none;background:none;border:0;color:var(--dim);font-size:12px;cursor:pointer;padding:4px}
+  #saveinfo{margin-top:12px;min-height:14px;font-size:10px;letter-spacing:1px;color:#e8e8e8;text-shadow:1px 1px 2px #000;text-align:center}
+  .mc-foot{margin-top:14px;font-size:10px;line-height:1.5;letter-spacing:1px;color:#e2e2e2;text-shadow:1px 1px 2px #000}
+  .mcrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0;padding:7px 10px;background:rgba(10,12,16,.55);border:1px solid rgba(255,255,255,.16);border-radius:4px;font-size:12px;color:#fff;text-shadow:1px 1px 2px #000}
+  .mcrow b{font-size:11px;letter-spacing:1px}
+  .mcrow button{width:auto;flex:none;margin:0;padding:6px 12px;font-size:11px;letter-spacing:1px}
+  .mcgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;text-align:left;font-size:11px;color:#f0f0f0;text-shadow:1px 1px 2px #000}
+  .mcgrid b{color:#fff;font-family:monospace;font-weight:700}
+  .mc-list{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;max-height:218px;overflow:auto;text-align:left}
+  .wl-empty{font-size:11px;color:#ddd;text-align:center;padding:14px 0;letter-spacing:1px;text-shadow:1px 1px 2px #000}
+  .wl-row{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;background:rgba(8,10,14,.62);border:1px solid rgba(255,255,255,.22);border-radius:4px;padding:7px 9px;cursor:pointer}
+  .wl-row:hover{background:rgba(30,34,42,.78)}
+  .wl-row.cur{outline:2px solid #ffe08a}
+  .wl-name{font-size:12px;font-weight:700;letter-spacing:1px;color:#fff}
+  .wl-meta{font-size:9px;color:#d0d0d0;letter-spacing:1px;grid-column:1}
+  .wl-row .wl-play{grid-column:2;grid-row:1/3;width:auto;flex:none;margin:0;padding:5px 10px;border:1px solid #244d20;border-radius:3px;font:inherit;font-size:10px;font-weight:700;letter-spacing:1px;background:linear-gradient(180deg,#8ad184,#4c9b48);color:#082008;box-shadow:0 2px 0 #2e622b;cursor:pointer}
+  .wl-row .wl-play:hover{filter:brightness(1.08)}
+  .wl-row .wl-del{grid-column:3;grid-row:1/3;width:auto;flex:none;margin:0;padding:4px;background:none;border:0;color:#ddd;font-size:12px;cursor:pointer;box-shadow:none}
   .wl-row .wl-del:hover{color:#ff9a9a}
-  .foot{margin-top:12px;font-size:10px;letter-spacing:1px;color:var(--dim);text-align:center}
   #load{position:fixed;inset:0;display:grid;place-items:center;background:#0a0e16;z-index:5}
   #load .bar{width:220px;height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:12px}
   #load .bar i{display:block;height:100%;width:0;background:#57c46c;transition:width .1s}
@@ -320,7 +325,7 @@
   <div id="bar"></div>
   <div id="dbg"></div>
   <div id="toast"></div>
-  <div id="ver">v2.7 build 3</div>
+  <div id="ver">v2.7 build 4</div>
 </div>
 
 <div id="inv" class="hide">
@@ -425,42 +430,89 @@
 </div>
 
 <div id="menu" class="hide">
-  <div class="panel">
-    <h1>BLOCKCRAFT</h1>
-    <h2>survival + creative &middot; v2.7 &middot; farming, professions, mobs, structures, weather, enchanting, brewing &amp; bosses &middot; software-rendered in canvas 2d</h2>
-    <div class="grid">
-      <div><b>W A S D</b> move</div>
-      <div><b>Space</b> jump / swim up</div>
-      <div><b>Shift / V</b> hold / toggle sprint</div>
-      <div><b>Mouse</b> look around &middot; <b>[ ]</b> sensitivity</div>
-      <div><b>LMB</b> mine / attack</div>
-      <div><b>RMB</b> place / eat / open blocks</div>
-      <div><b>MMB</b> pick block</div>
-      <div><b>E</b> inventory</div>
-      <div><b>1-9 / Wheel</b> select</div>
-      <div><b>Enter</b> third person view</div>
-      <div><b>F</b> toggle flight</div>
-      <div><b>T</b> freeze day cycle</div>
-      <div><b>R</b> new world</div>
-      <div><b>F5</b> save now</div>
-      <div><b>J</b> auto-step &middot; <b>B</b> steady camera</div>
-      <div><b>RMB</b> enchant / brew / beacon status</div>
-      <div><b>RMB</b> wither skull on soul sand</div>
-      <div><b>F3</b> stats &middot; <b>F2</b> scale &middot; <b>M</b> mute</div>
-      <div><b>Esc</b> pause</div>
+  <canvas id="lobbybg"></canvas>
+  <div class="lobby">
+
+    <div id="lobbyMain" class="lobbypage">
+      <div class="mc-logo">BLOCKCRAFT</div>
+      <div class="mc-tag">v2.7 build 4 &middot; survival + creative &middot; offline voxel sandbox</div>
+      <div class="mc-menu">
+        <button id="mcSingle" class="mcbtn primary" type="button">Singleplayer</button>
+        <button class="mcbtn" type="button" disabled title="This build is offline only">Multiplayer</button>
+        <button id="mcOptions" class="mcbtn" type="button">Options</button>
+        <button id="mcControlsBtn" class="mcbtn" type="button">Controls</button>
+        <button id="mcCreditsBtn" class="mcbtn" type="button">Credits</button>
+      </div>
+      <div id="saveinfo" class="mc-foot"></div>
     </div>
-    <div class="rule"></div>
-    <div id="worldlist"></div>
-    <div class="actions">
-      <button id="continue" class="ctn" disabled>Continue World</button>
+
+    <div id="lobbyWorlds" class="lobbypage hide">
+      <h2 class="mc-title">Select World</h2>
+      <p class="mc-subtitle">Click a world to select it, then press Play. Double-click to jump in.</p>
+      <div id="worldlist" class="mc-list"></div>
+      <div class="mc-menu">
+        <button id="continue" class="mcbtn primary" type="button" disabled>Play Selected World</button>
+        <button id="mcCreate" class="mcbtn" type="button">Create New World</button>
+        <button id="mcWorldsBack" class="mcbtn" type="button">Back</button>
+      </div>
     </div>
-    <div class="actions" style="margin-top:8px">
-      <button id="createC" class="primary">Create Creative</button>
-      <button id="createS" class="primary">Create Survival</button>
+
+    <div id="lobbyCreate" class="lobbypage hide">
+      <h2 class="mc-title">Create New World</h2>
+      <p class="mc-subtitle">Survival starts with basic tools. Creative starts empty with every item available.</p>
+      <div class="mc-menu">
+        <button id="createS" class="mcbtn primary" type="button">Survival World</button>
+        <button id="createC" class="mcbtn" type="button">Creative World</button>
+        <button id="mcCreateBack" class="mcbtn" type="button">Back</button>
+      </div>
     </div>
-    <button id="savebtn">Save World</button>
-    <div id="saveinfo"></div>
-    <div class="foot">no libraries, no assets &mdash; every texture is painted at runtime</div>
+
+    <div id="lobbyOptions" class="lobbypage hide">
+      <h2 class="mc-title">Options</h2>
+      <div class="mcrow"><b>Look Sensitivity</b><span><button id="optSensDown" type="button">&minus;</button> <span id="optSensVal">100%</span> <button id="optSensUp" type="button">+</button></span></div>
+      <div class="mcrow"><b>Render Scale</b><span><button id="optScale" type="button">Change</button> <span id="optScaleVal">80%</span></span></div>
+      <div class="mcrow"><b>Sound</b><button id="optSound" type="button">On</button></div>
+      <div class="mcrow"><b>Auto-Step</b><button id="optStep" type="button">On</button></div>
+      <div class="mcrow"><b>Steady Camera</b><button id="optSteady" type="button">Off</button></div>
+      <div class="mcrow"><b>Day Cycle</b><button id="optDay" type="button">Flowing</button></div>
+      <div class="mc-menu"><button id="mcOptionsBack" class="mcbtn" type="button">Back</button></div>
+    </div>
+
+    <div id="lobbyControls" class="lobbypage hide">
+      <h2 class="mc-title">Controls</h2>
+      <div class="mcgrid">
+        <div><b>W A S D</b> move</div><div><b>Space</b> jump / swim</div>
+        <div><b>Shift / V</b> sprint</div><div><b>Mouse</b> look &middot; <b>[ ]</b> sensitivity</div>
+        <div><b>LMB</b> mine / attack</div><div><b>RMB</b> place / use / open</div>
+        <div><b>MMB</b> pick block</div><div><b>E</b> inventory</div>
+        <div><b>1-9 / Wheel</b> select</div><div><b>Enter</b> third person</div>
+        <div><b>F</b> flight (creative)</div><div><b>T</b> freeze day cycle</div>
+        <div><b>R</b> new world</div><div><b>F5</b> save now</div>
+        <div><b>J</b> auto-step</div><div><b>B</b> steady camera</div>
+        <div><b>F3</b> stats &middot; <b>F2</b> scale</div><div><b>M</b> mute &middot; <b>Esc</b> pause</div>
+      </div>
+      <div class="mc-menu"><button id="mcControlsBack" class="mcbtn" type="button">Back</button></div>
+    </div>
+
+    <div id="lobbyCredits" class="lobbypage hide">
+      <h2 class="mc-title">Credits</h2>
+      <p class="mc-subtitle">BLOCKCRAFT is a tiny offline voxel sandbox built in one HTML file.</p>
+      <div class="mc-foot">No libraries, no downloads, no image or audio assets. Every texture is painted at runtime and every sound is synthesized. Worlds are stored in your browser.</div>
+      <div class="mc-menu"><button id="mcCreditsBack" class="mcbtn" type="button">Back</button></div>
+    </div>
+
+    <div id="lobbyPause" class="lobbypage hide">
+      <h2 class="mc-title">Game Menu</h2>
+      <p class="mc-subtitle">Your world auto-saves as you play.</p>
+      <div class="mc-menu">
+        <button id="mcResume" class="mcbtn primary" type="button">Back to Game</button>
+        <button id="savebtn" class="mcbtn" type="button">Save World</button>
+        <button id="mcPauseOptions" class="mcbtn" type="button">Options</button>
+        <button id="mcSaveQuit" class="mcbtn" type="button">Save &amp; Quit to Title</button>
+      </div>
+      <div class="mc-foot">Press Esc to return to the game</div>
+    </div>
+
   </div>
 </div>
 
@@ -4470,6 +4522,94 @@ const compassNeedleEl = document.getElementById('compassNeedle');
 const compassLabelEl = document.getElementById('compassLabel');
 let toastT = 0, nameFade = 0;
 
+/* ------------------------------------------------------ Minecraft-style lobby */
+const lobbyBgEl = document.getElementById('lobbybg');
+const lobbyCtx = lobbyBgEl.getContext('2d');
+const LBW = 320, LBH = 180;
+lobbyBgEl.width = LBW; lobbyBgEl.height = LBH;
+const lobbyPageIds = ['lobbyMain', 'lobbyWorlds', 'lobbyCreate', 'lobbyOptions',
+                      'lobbyControls', 'lobbyCredits', 'lobbyPause'];
+let lobbyPage = 'lobbyMain', lobbyBackPage = 'lobbyMain', selectedWorld = null, lobbyPanT = 0, lobbyLastPanDraw = -1;
+
+function showLobbyPage(page) {
+  if (!page || !document.getElementById(page)) page = 'lobbyMain';
+  lobbyPage = page;
+  for (const id of lobbyPageIds) document.getElementById(id).classList.toggle('hide', id !== page);
+  menu.classList.remove('hide');
+  if (page === 'lobbyWorlds') {
+    const saves = listSaves();
+    if (!saves.length) selectedWorld = null;
+    else if (!selectedWorld || !saves.some(w => w.id === selectedWorld))
+      selectedWorld = (saves.find(w => w.id === currentId) || saves[0]).id;
+  }
+  refreshLobbyOptions();
+  updateMenu();
+  drawLobbyBg(0);
+  lobbyLastPanDraw = lobbyPanT;
+}
+function refreshLobbyOptions() {
+  const el = id => document.getElementById(id);
+  if (el('optSensVal')) el('optSensVal').textContent = Math.round(mouseSens / 0.0026 * 100) + '%';
+  if (el('optScaleVal')) el('optScaleVal').textContent = Math.round(rscale * 100) + '%';
+  if (el('optSound')) el('optSound').textContent = muted ? 'Off' : 'On';
+  if (el('optStep')) el('optStep').textContent = autoStep ? 'On' : 'Off';
+  if (el('optSteady')) el('optSteady').textContent = steadyCam ? 'On' : 'Off';
+  if (el('optDay')) el('optDay').textContent = dayFrozen ? 'Frozen' : 'Flowing';
+}
+function drawLobbyBg(dt) {
+  if (!isFinite(dt) || dt < 0) dt = 0;
+  lobbyPanT += dt;
+  const pan = (lobbyPanT * 8) % LBW;
+  const g = lobbyCtx.createLinearGradient(0, 0, 0, LBH);
+  g.addColorStop(0, '#4d93d6'); g.addColorStop(0.62, '#96d1f2'); g.addColorStop(1, '#dcefff');
+  lobbyCtx.fillStyle = g; lobbyCtx.fillRect(0, 0, LBW, LBH);
+  function block(x, y, w, h, c) {
+    lobbyCtx.fillStyle = c;
+    lobbyCtx.fillRect(Math.round(x), Math.round(y), w, h);
+  }
+  block(250, 24, 16, 16, '#fff2a0');
+  block(254, 20, 8, 24, '#fff2a0');
+  block(246, 28, 24, 8, '#fff2a0');
+  function drawScene(off) {
+    const clouds = [[14, 24, 52], [96, 34, 40], [174, 20, 60], [252, 30, 44]];
+    for (const c of clouds) {
+      const x = c[0] + off, y = c[1];
+      block(x + 6, y, c[2] - 12, 6, 'rgba(255,255,255,.82)');
+      block(x, y + 6, c[2], 6, 'rgba(255,255,255,.82)');
+      block(x + 10, y + 12, c[2] - 20, 4, 'rgba(255,255,255,.7)');
+    }
+    for (let x = 0; x < LBW; x += 8) {
+      const wx = x - off;
+      const mh = 32 + 13 * Math.sin(wx * 0.035) + 9 * Math.sin(wx * 0.013 + 2.1);
+      block(x + off, 118 - mh, 8, mh + 10, '#58708a');
+      if (mh > 45) block(x + off, 118 - mh, 8, 5, '#dbe8ee');
+      const hh = 24 + 10 * Math.sin(wx * 0.024 + 1.4) + 6 * Math.sin(wx * 0.052);
+      block(x + off, 128 - hh, 8, hh + 8, '#3f754f');
+    }
+  }
+  drawScene(-pan); drawScene(LBW - pan);
+  block(0, 128, LBW, 52, '#4b9b46');
+  block(0, 128, LBW, 4, '#78bd57');
+  block(0, 144, LBW, 36, '#705336');
+  block(0, 144, LBW, 3, '#8a6a43');
+  function drawTrees(off) {
+    const trees = [20, 80, 146, 212, 282];
+    for (const tx of trees) {
+      const x = tx + off;
+      if (x < -32 || x > LBW + 8) continue;
+      block(x + 10, 100, 7, 28, '#6a4a2b');
+      block(x + 2, 90, 23, 10, '#2d6b35');
+      block(x - 2, 96, 31, 10, '#2d6b35');
+      block(x + 5, 84, 19, 8, '#367c3d');
+      block(x + 9, 79, 11, 6, '#428e45');
+    }
+  }
+  drawTrees(-pan); drawTrees(LBW - pan);
+  for (let x = 0; x < LBW; x += 16) {
+    if ((Math.floor((x - pan) / 16) & 1) === 0) block(x, 124, 4, 8, '#3d803a');
+  }
+}
+
 function toast(s) { toastEl.textContent = s; toastEl.classList.add('on'); toastT = 2.2; }
 function refreshHotbar() {
   bar.innerHTML = '';
@@ -5458,14 +5598,23 @@ addEventListener('keydown', e => {
     else if (chestOpen) closeChest();
     else if (furnaceOpen) closeFurnace();
     else if (invOpen) closeInv();
+    else if (!running && !menu.classList.contains('hide')) {
+      if (lobbyPage === 'lobbyPause') document.getElementById('mcResume').click();
+      else if (lobbyPage === 'lobbyCreate') showLobbyPage('lobbyWorlds');
+      else if (lobbyPage === 'lobbyOptions') showLobbyPage(lobbyBackPage);
+      else if (lobbyPage !== 'lobbyMain') showLobbyPage('lobbyMain');
+      else if (started) showLobbyPage('lobbyPause');
+    }
     return;
   }
   if (k === 'KeyQ') { if (furnaceOpen || invOpen) dropHovered(e.ctrlKey); else if (running && !dead) dropHeld(e.ctrlKey); return; }
 if (!running) {
+    if (menu.classList.contains('hide')) return;
     if (k === 'Enter') {
-      const ctn = document.getElementById('continue');
-      if (ctn.disabled) document.getElementById('createS').click();
-      else ctn.click();
+      if (lobbyPage === 'lobbyWorlds') document.getElementById('continue').click();
+      else if (lobbyPage === 'lobbyCreate') document.getElementById('createS').click();
+      else if (lobbyPage === 'lobbyPause') document.getElementById('mcResume').click();
+      else document.getElementById('mcSingle').click();
     }
     return;
   }
@@ -5525,7 +5674,8 @@ document.addEventListener('pointerlockchange', () => {
   if (!hasPointer) {
     keys = Object.create(null); mining = 0;
     if (savingEnabled && saveDirty) { try { saveWorld(); } catch (e) {} }
-    if (!invOpen && !furnaceOpen && !chestOpen && !tradeOpen && !pickerOpen && !mapOpen && !enchOpen && !brewOpen && !dead) updateMenu();
+    if (!invOpen && !furnaceOpen && !chestOpen && !tradeOpen && !pickerOpen && !mapOpen && !enchOpen && !brewOpen && !dead)
+      showLobbyPage(started ? 'lobbyPause' : 'lobbyMain');
   }
 });
 document.addEventListener('visibilitychange', () => {
@@ -5543,17 +5693,66 @@ addEventListener('mousemove', e => {
   cam.yaw = (cam.yaw + Math.PI) % (Math.PI * 2) - Math.PI;
   if (cam.yaw < -Math.PI) cam.yaw += Math.PI * 2;
 });
+
+/* lobby navigation */
+document.getElementById('mcSingle').addEventListener('click', () => showLobbyPage('lobbyWorlds'));
+document.getElementById('mcCreate').addEventListener('click', () => showLobbyPage('lobbyCreate'));
+document.getElementById('mcWorldsBack').addEventListener('click', () => showLobbyPage('lobbyMain'));
+document.getElementById('mcCreateBack').addEventListener('click', () => showLobbyPage('lobbyWorlds'));
+document.getElementById('mcOptions').addEventListener('click', () => { lobbyBackPage = 'lobbyMain'; showLobbyPage('lobbyOptions'); });
+document.getElementById('mcPauseOptions').addEventListener('click', () => { lobbyBackPage = 'lobbyPause'; showLobbyPage('lobbyOptions'); });
+document.getElementById('mcOptionsBack').addEventListener('click', () => showLobbyPage(lobbyBackPage));
+document.getElementById('mcControlsBtn').addEventListener('click', () => showLobbyPage('lobbyControls'));
+document.getElementById('mcControlsBack').addEventListener('click', () => showLobbyPage('lobbyMain'));
+document.getElementById('mcCreditsBtn').addEventListener('click', () => showLobbyPage('lobbyCredits'));
+document.getElementById('mcCreditsBack').addEventListener('click', () => showLobbyPage('lobbyMain'));
+document.getElementById('mcResume').addEventListener('click', () => {
+  menu.classList.add('hide');
+  try { view.requestPointerLock(); } catch (e) {}
+});
+document.getElementById('mcSaveQuit').addEventListener('click', () => {
+  if (savingEnabled) {
+    const r = saveWorld();
+    toast(r.ok ? ('world saved · ' + worldSeed) : ('world NOT saved — ' + r.reason));
+  }
+  started = false; savingEnabled = false; running = false; hasPointer = false;
+  keys = Object.create(null); mining = 0;
+  if (document.pointerLockElement === view) document.exitPointerLock();
+  selectedWorld = currentId || selectedWorld;
+  showLobbyPage('lobbyMain');
+});
+document.getElementById('optSensDown').addEventListener('click', () => { setMouseSens(mouseSens - 0.0003); refreshLobbyOptions(); });
+document.getElementById('optSensUp').addEventListener('click', () => { setMouseSens(mouseSens + 0.0003); refreshLobbyOptions(); });
+document.getElementById('optScale').addEventListener('click', () => { toggleScale(); refreshLobbyOptions(); });
+document.getElementById('optSound').addEventListener('click', () => { muted = !muted; toast(muted ? 'sound muted' : 'sound on'); refreshLobbyOptions(); });
+document.getElementById('optStep').addEventListener('click', () => { autoStep = autoStep ? 0 : 1; toast(autoStep ? 'auto-step on' : 'auto-step off'); refreshLobbyOptions(); });
+document.getElementById('optSteady').addEventListener('click', () => { steadyCam = steadyCam ? 0 : 1; toast(steadyCam ? 'steady camera on' : 'steady camera off'); refreshLobbyOptions(); });
+document.getElementById('optDay').addEventListener('click', () => { dayFrozen = !dayFrozen; toast(dayFrozen ? 'time frozen' : 'time running'); refreshLobbyOptions(); });
+
 document.getElementById('continue').addEventListener('click', () => {
-  const list = listSaves();
-  if (!list.length) return;
-  if (loadWorldById(list[0].id)) beginPlay();
+  if (!selectedWorld) return;
+  if (loadWorldById(selectedWorld)) beginPlay();
 });
 document.getElementById('worldlist').addEventListener('click', e => {
   const row = e.target.closest('.wl-row');
   if (!row) return;
   const id = row.getAttribute('data-id');
-  if (e.target.getAttribute('data-act') === 'del') { deleteWorld(id); renderList(); updateMenu(); }
-  else if (loadWorldById(id)) beginPlay();
+  const act = e.target.getAttribute('data-act');
+  if (act === 'del') {
+    if (selectedWorld === id) selectedWorld = null;
+    deleteWorld(id);
+    updateMenu();
+  } else {
+    selectedWorld = id;
+    renderList();
+    if (act === 'play' && loadWorldById(id)) beginPlay();
+  }
+});
+document.getElementById('worldlist').addEventListener('dblclick', e => {
+  const row = e.target.closest('.wl-row');
+  if (!row || e.target.getAttribute('data-act') === 'del') return;
+  selectedWorld = row.getAttribute('data-id');
+  if (loadWorldById(selectedWorld)) beginPlay();
 });
 document.getElementById('savebtn').addEventListener('click', () => {
   const r = saveWorld();
@@ -5738,6 +5937,7 @@ function saveWorld() {
       for (const e of list) if (e.id === currentId) { e.seed = worldSeed; e.at = payload.at; break; }
       writeList(list);
     }
+    selectedWorld = currentId;
     localStorage.setItem('blockcraft_w_' + currentId, JSON.stringify(payload));
     try { localStorage.setItem(CURRENT_KEY, currentId); } catch (e) {}
     saveDirty = 0;
@@ -5882,7 +6082,10 @@ function renderList() {
   const el = document.getElementById('worldlist');
   const ctn = document.getElementById('continue');
   const list = listSaves();
-  ctn.disabled = !list.length;
+  if (!list.length) selectedWorld = null;
+  else if (!selectedWorld || !list.some(w => w.id === selectedWorld))
+    selectedWorld = (list.find(w => w.id === currentId) || list[0]).id;
+  ctn.disabled = !selectedWorld;
   if (!list.length) {
     el.innerHTML = '<div class="wl-empty">no saved worlds yet</div>';
     return;
@@ -5890,7 +6093,7 @@ function renderList() {
   let h = '';
   for (const w of list) {
     const t = new Date(w.at).toLocaleString();
-    h += '<div class="wl-row' + (w.id === currentId ? ' cur' : '') + '" data-id="' + w.id + '">' +
+    h += '<div class="wl-row' + (w.id === selectedWorld ? ' cur' : '') + '" data-id="' + w.id + '">' +
       '<div class="wl-name">' + w.name + '</div>' +
       '<div class="wl-meta">seed ' + w.seed + ' · ' + t + '</div>' +
       '<button class="wl-play" data-act="play" type="button">Play</button>' +
@@ -5906,7 +6109,12 @@ function updateMenu() {
   sb.textContent = (saveDirty && savingEnabled ? 'Save World •' : 'Save World');
   const info = document.getElementById('saveinfo');
   const n = listSaves().length;
-  info.textContent = n ? n + ' world' + (n === 1 ? '' : 's') + ' saved · storage ' + storageKB() + 'KB' : 'no saved worlds yet — Save World stores your progress';
+  const savedText = n ? n + ' world' + (n === 1 ? '' : 's') + ' saved · storage ' + storageKB() + 'KB'
+                      : 'no saved worlds yet — create a world to begin';
+  info.textContent = started && currentId
+    ? (mode === 'creative' ? 'Creative' : 'Survival') + ' world ' + worldSeed +
+      (saveDirty && savingEnabled ? ' · unsaved changes' : ' · saved') + ' · ' + savedText
+    : savedText;
 }
 function beginPlay() {
   started = true;
@@ -5953,7 +6161,7 @@ function stepGen() {
     loadEl.style.display = 'none';
     if (keepPos) keepPos = false;
     else { spawnPlayer(); updateChunks(true); populateDimension(); }
-    if (!started) { updateMenu(); menu.classList.remove('hide'); }
+    if (!started) showLobbyPage('lobbyMain');
   }
 }
 function frame(now) {
@@ -5964,6 +6172,10 @@ function frame(now) {
   frameAvg = frameAvg * 0.88 + ms * 0.12;
   fps = 1000 / Math.max(0.5, frameAvg);
 
+  if (!menu.classList.contains('hide') && (lobbyLastPanDraw < 0 || lobbyPanT - lobbyLastPanDraw >= 0.08)) {
+    drawLobbyBg(dt);
+    lobbyLastPanDraw = lobbyPanT;
+  }
   if (genQueue) { stepGen(); return; }
   updateChunks();
   processMeshQueue();
@@ -6015,7 +6227,8 @@ function frame(now) {
     rscale = Math.min(SCALES[scaleMode], rscale + 0.02); resize(rscale); frameAvg = 16;
   }
 
-  render();
+  /* the title lobby covers the world, so skip the expensive software render while it is open */
+  if (menu.classList.contains('hide')) render();
 
   statT += dt;
   if (statT > 0.25) {
