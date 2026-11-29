@@ -187,7 +187,7 @@
 <div id="standings" class="hidden"></div>
 <div id="banner" class="hidden"></div>
 <div id="lights" class="hidden"><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div></div>
-  <div id="verTag">v2.63</div>
+  <div id="verTag">v2.64</div>
   <button id="achBtn" class="ghost">ACHIEVEMENTS</button>
   <div id="achPanel"><b style="letter-spacing:.12em">ACHIEVEMENTS</b><div id="achList" style="margin-top:8px"></div></div>
   <div id="pitMsg"></div>
@@ -253,7 +253,7 @@
 
 <div id="gameOver" class="overlay hidden" style="z-index:40">
   <h1 style="color:#ff5a4d">CAR WRECKED — RACE OVER</h1>
-  <p class="pitNote" style="max-width:460px;line-height:1.6;opacity:.85">Damage reached 100%. The car is retired and out of the race.</p>
+  <p class="pitNote" style="max-width:460px;line-height:1.6;opacity:.85">Damage reached 100%. The wreck slides and spins to a stop, then you can restart or go back.</p>
   <div class="btnRow">
     <button id="gameOverRestartBtn">RESTART</button>
     <button id="gameOverLobbyBtn" class="ghost">BACK TO LOBBY</button>
@@ -2567,7 +2567,7 @@ ctrl: [
       lapStart: 0, best: Infinity, finished: false, finishTime: 0,
       wheelSpin: 0, wobble: 0,
       remote: false, hidden: false, id: null,
-      tyre: 1, tyreWear: 0, damage: 0, damageState: 0, retired: false, exploded: false, wrecked: false,
+      tyre: 1, tyreWear: 0, damage: 0, damageState: 0, retired: false, exploded: false, wrecked: false, wreckYawRate: 0,
       inPits: false, pitExitLock: false, pitPhase: 0, pitT: 0, pitted: false, jumpStart: false,
       pitCount: 0, lastPitLap: -1, penalty: 0, lightPenalty: 0, pos: 0, gridSlot: -1,
       aiPit: 0, aiPitT: 0, aiPitTyre: 1, pitSpeedWarned: false
@@ -2820,7 +2820,7 @@ ctrl: [
       c.damageState = 0;
       c.retired = false;
       c.exploded = false;
-      c.wrecked = false;
+      c.wrecked = false; c.wreckYawRate = 0;
       c.inPits = false;
       c.pitExitLock = false;
       c.aiPit = 0; c.aiPitT = 0; c.pitSpeedWarned = false;
@@ -2946,7 +2946,7 @@ ctrl: [
       c.lapStart = 0; c.wobble = 0; c.halfPassed = false; c.stuck = 0;
       c.rev = 0; c.revDist = 0; c.revLock = 0;
       c.penalty = 0; c.lightPenalty = 0; c.inPits = false; c.pitExitLock = false; c.aiPit = 0; c.aiPitT = 0; c.pitSpeedWarned = false; c.pitPhase = 0; c.pitT = 0;
-      c.retired = false; c.exploded = false; c.wrecked = false; c.jumpStart = false;
+      c.retired = false; c.exploded = false; c.wrecked = false; c.wreckYawRate = 0; c.jumpStart = false;
       c.i = -1;
       var pr = projectTrack(c.x, c.z, -1);
       c.s = pr.s; c.prevS = pr.s; c.lat = pr.lat; c.i = pr.i;
@@ -2982,7 +2982,7 @@ ctrl: [
         c.damageState = 0;
         c.retired = false;
         c.exploded = false;
-        c.wrecked = false;
+        c.wrecked = false; c.wreckYawRate = 0;
         c.inPits = false;
         c.pitExitLock = false;
       c.aiPit = 0; c.aiPitT = 0; c.pitSpeedWarned = false;
@@ -3220,12 +3220,30 @@ ctrl: [
      * the per-second rate at which that sideways velocity is bled off.         */
     var BASE_ACCEL = 13.2, BRAKE = 26, DRAG = 0.0026, ROLL = 1.35, TOP = 58;
     var surf = surface;
+    var wrecked = !!c.wrecked;
 
-    // A wrecked car is out of the race: no throttle, no steering, no recovery.
-    if (c.wrecked) {
-      c.vx = 0; c.vz = 0; c.speed = 0; c.ersActive = false;
-      syncMesh(c);
-      return;
+    // Wrecked cars are no longer driven, but they are not frozen either: they
+    // keep their momentum, spin down from the impact, scrub speed on whatever
+    // surface they finish on and still bounce off barriers and other cars.
+    if (wrecked) {
+      c.ersActive = false;
+      if (typeof c.wreckYawRate !== 'number') {
+        var wsp0 = Math.hypot(c.vx || 0, c.vz || 0);
+        var spinDir = (c.steer || 0) < 0 ? -1 : 1;
+        c.wreckYawRate = spinDir * (2.2 + Math.min(5.5, wsp0 * 0.16));
+      }
+      c.yaw += c.wreckYawRate * dt;
+      c.wreckYawRate *= Math.max(0, 1 - 1.6 * dt);
+      c.steer = 0;
+      var wsp = Math.hypot(c.vx, c.vz);
+      var wreckDrag = 2.6;
+      if (Math.abs(c.lat || 0) > HALF_W)
+        wreckDrag += inGravel(c.s, Math.abs(c.lat)) ? 9 : 3.5;
+      if (wsp > 1e-4) {
+        var wk = Math.max(0, 1 - wreckDrag * dt / wsp);
+        c.vx *= wk; c.vz *= wk;
+      } else { c.vx = 0; c.vz = 0; }
+      if (Math.hypot(c.vx, c.vz) < 0.3) { c.vx = 0; c.vz = 0; c.wreckYawRate = 0; }
     }
 
     var fw = { x: Math.sin(c.yaw), z: Math.cos(c.yaw) };
@@ -3237,34 +3255,35 @@ ctrl: [
     // speed, so the raised targets are actually reachable rather than just
     // asking the tyres for something they cannot deliver.
     if (c !== player) { gripRate *= aiDiffPhys; top *= aiDiffPhys; }
-    c.ersActive = !c.finished && !!input.ers && c.ers > 0.02;
+    if (!wrecked) {
+      c.ersActive = !c.finished && !!input.ers && c.ers > 0.02;
+      if (!c.finished) {
+        if (c.ersActive) { accel *= 2.1; top += 14; }
+        var vF = c.vx * fw.x + c.vz * fw.z;
+        var dV = input.throttle * accel * dt
+               - input.brake * BRAKE * dt
+               - (DRAG * vF * Math.abs(vF) + ROLL * surf.roll * Math.sign(vF || 1)) * dt;
+        c.vx += fw.x * dV; c.vz += fw.z * dV;
 
-    if (!c.finished) {
-      if (c.ersActive) { accel *= 2.1; top += 14; }
-      var vF = c.vx * fw.x + c.vz * fw.z;
-      var dV = input.throttle * accel * dt
-             - input.brake * BRAKE * dt
-             - (DRAG * vF * Math.abs(vF) + ROLL * surf.roll * Math.sign(vF || 1)) * dt;
-      c.vx += fw.x * dV; c.vz += fw.z * dV;
+        vF = c.vx * fw.x + c.vz * fw.z;        // clamp forward speed
+        var over = vF > top ? vF - top : (vF < -14 ? vF + 14 : 0);
+        if (over) { c.vx -= fw.x * over; c.vz -= fw.z * over; }
 
-      vF = c.vx * fw.x + c.vz * fw.z;          // clamp forward speed
-      var over = vF > top ? vF - top : (vF < -14 ? vF + 14 : 0);
-      if (over) { c.vx -= fw.x * over; c.vz -= fw.z * over; }
+        var vR = c.vx * rt.x + c.vz * rt.z;    // bleed sideways slip
+        var f = Math.min(1, gripRate * dt);
+        c.vx -= rt.x * vR * f; c.vz -= rt.z * vR * f;
+      } else {
+        var damp = 1 - Math.min(1, 1.6 * dt);
+        c.vx *= damp; c.vz *= damp;
+        if (Math.hypot(c.vx, c.vz) < 0.4) { c.vx = 0; c.vz = 0; }
+      }
 
-      var vR = c.vx * rt.x + c.vz * rt.z;      // bleed sideways slip
-      var f = Math.min(1, gripRate * dt);
-      c.vx -= rt.x * vR * f; c.vz -= rt.z * vR * f;
-    } else {
-      var damp = 1 - Math.min(1, 1.6 * dt);
-      c.vx *= damp; c.vz *= damp;
-      if (Math.hypot(c.vx, c.vz) < 0.4) { c.vx = 0; c.vz = 0; }
+      var vSteer = c.vx * fw.x + c.vz * fw.z;
+      var steerAuthority = 2.3 * c.handling / (1 + Math.abs(vSteer) * 0.045);
+      c.steer += (input.steer - c.steer) * Math.min(1, dt * 9);
+      var yawRate = c.steer * steerAuthority * Math.min(1, Math.abs(vSteer) / 7) * Math.sign(vSteer || 1);
+      c.yaw += yawRate * dt;                   // heading turns, velocity lags -> slip
     }
-
-    var vSteer = c.vx * fw.x + c.vz * fw.z;
-    var steerAuthority = 2.3 * c.handling / (1 + Math.abs(vSteer) * 0.045);
-    c.steer += (input.steer - c.steer) * Math.min(1, dt * 9);
-    var yawRate = c.steer * steerAuthority * Math.min(1, Math.abs(vSteer) / 7) * Math.sign(vSteer || 1);
-    c.yaw += yawRate * dt;                     // heading turns, velocity lags -> slip
 
     c.x += c.vx * dt;
     c.z += c.vz * dt;
@@ -3382,7 +3401,7 @@ var pr = projectTrack(c.x, c.z, c.i);
     // onto the direction the car is actually travelling. A crash can therefore
     // never leave the car rotating on the spot. This only runs while the car is
     // moving forwards.
-    if (c.contact > 0) {
+    if (!wrecked && c.contact > 0) {
       c.contact -= dt;
       var hx = Math.sin(c.yaw), hz = Math.cos(c.yaw);
       var vfwd = c.vx * hx + c.vz * hz;
@@ -3394,36 +3413,40 @@ var pr = projectTrack(c.x, c.z, c.i);
 
     // derive HUD speed, then ERS bookkeeping
     var fwd = { x: Math.sin(c.yaw), z: Math.cos(c.yaw) };
-    c.speed = c.vx * fwd.x + c.vz * fwd.z;
-    // ERS starts at 35% and recovers 2% per second.
-    if (c.ersActive) c.ers = Math.max(0, c.ers - 0.2 * dt);
-    else c.ers = Math.min(1, (c.ers || 0) + 0.02 * dt);
-
-    c.wheelSpin += c.speed * dt * 3;
+    c.speed = wrecked ? Math.hypot(c.vx, c.vz) : c.vx * fwd.x + c.vz * fwd.z;
+    if (!wrecked) {
+      // ERS starts at 35% and recovers 2% per second.
+      if (c.ersActive) c.ers = Math.max(0, c.ers - 0.2 * dt);
+      else c.ers = Math.min(1, (c.ers || 0) + 0.02 * dt);
+      c.wheelSpin += c.speed * dt * 3;
+    }
 
     // Lap bookkeeping on arc length. Crossing the line is a wrap from high s to
     // low s, so delta is large and NEGATIVE. `halfPassed` guards against
-    // banking a lap by wobbling across the line at the start.
-    if (c.s > LEN * 0.25 && c.s < LEN * 0.75) c.halfPassed = true;
-    var delta = c.s - c.prevS;
-    if (delta < -LEN * 0.5) {
-      if (c.halfPassed) {
-        var lapTime = clock - c.lapStart;
-        if (c.lap >= 1 && lapTime < c.best && lapTime > 8) c.best = lapTime;
-        c.lapStart = clock;
-        c.lap++;
-        if (c.lap >= TOTAL_LAPS && !c.finished) {
-          c.finished = true; c.finishTime = clock;
+    // banking a lap by wobbling across the line at the start. Wrecks slide and
+    // spin, but they must never bank or lose a lap while tumbling.
+    if (!wrecked) {
+      if (c.s > LEN * 0.25 && c.s < LEN * 0.75) c.halfPassed = true;
+      var delta = c.s - c.prevS;
+      if (delta < -LEN * 0.5) {
+        if (c.halfPassed) {
+          var lapTime = clock - c.lapStart;
+          if (c.lap >= 1 && lapTime < c.best && lapTime > 8) c.best = lapTime;
+          c.lapStart = clock;
+          c.lap++;
+          if (c.lap >= TOTAL_LAPS && !c.finished) {
+            c.finished = true; c.finishTime = clock;
+          }
         }
+        c.halfPassed = false;
+      } else if (delta > LEN * 0.5) {
+        c.halfPassed = false;
+        // Reverse over the line: give the lap back, but never below zero or the
+        // HUD starts showing "0/2" and progress() drops the car down the board.
+        c.lap = Math.max(0, c.lap - 1); c.lapStart = clock;
       }
-      c.halfPassed = false;
-    } else if (delta > LEN * 0.5) {
-      c.halfPassed = false;
-      // Reverse over the line: give the lap back, but never below zero or the
-      // HUD starts showing "0/2" and progress() drops the car down the board.
-      c.lap = Math.max(0, c.lap - 1); c.lapStart = clock;
+      c.prevS = c.s;
     }
-    c.prevS = c.s;
     syncMesh(c);
   }
 
@@ -3444,10 +3467,10 @@ var pr = projectTrack(c.x, c.z, c.i);
   function collideCars() {
     for (var i = 0; i < cars.length; i++) {
       var a = cars[i];
-      if (a.hidden || a.retired) continue;
+      if (a.hidden || (a.retired && !a.wrecked)) continue;
       for (var j = i + 1; j < cars.length; j++) {
         var b = cars[j];
-        if (b.hidden || b.retired) continue;
+        if (b.hidden || (b.retired && !b.wrecked)) continue;
         if (Math.abs(heightAt(a.s) - heightAt(b.s)) > 3) continue;  // bridge vs ground
         var dx = b.x - a.x, dz = b.z - a.z;
         var d = Math.hypot(dx, dz);
@@ -5007,10 +5030,16 @@ var pr = projectTrack(c.x, c.z, c.i);
       for (var wi = 0; wi < 4; wi++)
         c.tyreWear4[wi] = Math.min(1, (c.tyreWear4[wi] || 0) + base * factors[wi]);
       if (c.damage >= 100 && !c.retired) {
-        c.retired = true; c.wrecked = true; c.speed = 0; c.vx = 0; c.vz = 0;
+        // Keep the car's momentum so the wreck slides and spins to a stop
+        // instead of vanishing in place. The spin direction follows steering.
+        var wreckSpeed = Math.hypot(c.vx || 0, c.vz || 0);
+        var wreckDir = (c.steer || 0) < 0 ? -1 : 1;
+        c.wreckYawRate = wreckDir * (2.2 + Math.min(5.5, wreckSpeed * 0.16));
+        c.speed = wreckSpeed;
+        c.retired = true; c.wrecked = true;
         if (c === player) {
-          // 100% damage ends the player's race outright: freeze the field and
-          // offer RESTART / BACK TO LOBBY instead of the normal results table.
+          // 100% damage ends the player's race outright. Keep simulating the
+          // wreck first so the car visibly slides and spins before the overlay.
           flash('CAR WRECKED — RACE OVER');
           raceOver = true;
           paused = false;
@@ -5020,7 +5049,9 @@ var pr = projectTrack(c.x, c.z, c.i);
           if (pmenu) pmenu.classList.add('hidden');
           var pmsg = document.getElementById('pitMsg');
           if (pmsg) pmsg.style.display = 'none';
-          gameOverScreen.classList.remove('hidden');
+          setTimeout(function () {
+            if (raceOver && player && player.wrecked) gameOverScreen.classList.remove('hidden');
+          }, 1200);
         }
       }
     });
