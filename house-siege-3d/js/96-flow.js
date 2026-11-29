@@ -24,7 +24,7 @@ function startGame(mode, mapId) {
   cancelLobbyReturn();
   $('tutTasks').classList.remove('show');
   $('end').classList.remove('show');
-  $('pause').classList.remove('show');
+  $('pause').classList.remove('show', 'online');
   $('menu').classList.remove('show');
   $('feed').innerHTML = '';
   $('respawn').classList.remove('show');
@@ -241,7 +241,7 @@ function quitToMenu() {
   G.state = 'menu';
   document.exitPointerLock && document.exitPointerLock();
   $('hud').classList.remove('show');
-  $('pause').classList.remove('show');
+  $('pause').classList.remove('show', 'online');
   $('end').classList.remove('show');
   $('menu').classList.add('show');
   $('respawn').classList.remove('show');
@@ -258,8 +258,71 @@ function quitToMenu() {
   if (G.player) G.player.alive = false;
 }
 
+/* ------------------------------------------------------------
+   PAUSE — and why a room has none
+   ------------------------------------------------------------
+   Alone, pausing freezes the whole world because there is nobody else in it.
+   In a room that is a lie: the other machines keep playing whatever we do, so
+   a "pause" only freezes us — standing still in somebody else's live match.
+   Online ESC therefore never changes G.state. It opens a leave panel over a
+   world that keeps running behind it. */
+function onlineMatch() {
+  return !!(G.netMode && typeof NET !== 'undefined' && NET.room);
+}
+
+function openOnlineMenu() {
+  const el = $('pause');
+  if (!el || (el.classList.contains('online') && el.classList.contains('show'))) return;
+  el.classList.add('show', 'online');
+  firing = false;
+  for (const k in keys) keys[k] = false;
+  hideAimLine();
+  hideScope();
+  $('scoreboard').classList.remove('show');
+  if (typeof TOUCH !== 'undefined' && TOUCH.on) {
+    TOUCH.scoreOn = false;
+    const tb = $('tScore');
+    if (tb) tb.classList.remove('on');
+  }
+  $('prompt').classList.remove('show');
+  const lc = $('lootCard');
+  if (lc) lc.classList.remove('show');
+  $('pauseScore').textContent = 'RED ' + G.score.red + '  —  ' + G.score.blue + ' BLUE   ·   ' + $('clock').textContent;
+  const note = $('pauseNote');
+  if (note) note.textContent = 'ONLINE MATCH — THE OTHERS ARE STILL PLAYING';
+  const h = $('pauseTitle');
+  if (h) h.textContent = 'IN MATCH';
+  const rs = $('btnResume');
+  if (rs) rs.textContent = 'BACK TO FIGHT';
+  const qt = $('btnQuit');
+  if (qt) qt.textContent = 'LEAVE MATCH';
+  /* the touch button is a menu button out here, not a pause button */
+  const tp = $('tPause');
+  if (tp) tp.textContent = '≡';
+  document.exitPointerLock && document.exitPointerLock();
+}
+
+/* no pointer recapture: used when the player dies with the panel open */
+function hideOnlineMenu() {
+  const el = $('pause');
+  if (!el) return;
+  el.classList.remove('show', 'online');
+}
+
+function closeOnlineMenu() {
+  hideOnlineMenu();
+  requestLock();
+}
+
 function pauseGame() {
   if (G.state !== 'playing') return;
+  /* a room is never paused — see the note above */
+  if (onlineMatch()) { openOnlineMenu(); return; }
+  $('pause').classList.remove('online');
+  const pt = $('pauseTitle'); if (pt) pt.textContent = 'PAUSED';
+  const pr = $('btnResume'); if (pr) pr.textContent = 'RESUME';
+  const pq = $('btnQuit'); if (pq) pq.textContent = 'QUIT TO MENU';
+  const tpz = $('tPause'); if (tpz) tpz.textContent = 'II';
   G.state = 'paused';
   firing = false;
   hideAimLine();
@@ -277,18 +340,24 @@ function pauseGame() {
   const lc = $('lootCard');
   if (lc) lc.classList.remove('show');
   $('pauseScore').textContent = 'RED ' + G.score.red + '  —  ' + G.score.blue + ' BLUE   ·   ' + $('clock').textContent;
-  /* In a room this is not a pause: the other machines keep playing and you are
-     standing still in their match. Say so, rather than freezing the player in
-     front of a card that claims the world has stopped. */
+  /* a room never reaches this card: pauseGame() hands it the leave panel
+     above, so there is no "the others are still playing" note to write here */
   const note = $('pauseNote');
-  if (note) note.textContent = (G.netMode && NET.room) ? 'ONLINE MATCH — THE OTHERS ARE STILL PLAYING' : '';
+  if (note) note.textContent = '';
   document.exitPointerLock && document.exitPointerLock();
 }
 
 function resumeGame() {
+  const el = $('pause');
+  /* the online leave panel is not a pause: closing it just hands the mouse
+     back to a match that never stopped */
+  if (G.state === 'playing' && el && el.classList.contains('online')) {
+    closeOnlineMenu();
+    return;
+  }
   if (G.state !== 'paused') return;
   G.state = 'playing';
-  $('pause').classList.remove('show');
+  if (el) el.classList.remove('show', 'online');
   requestLock();
 }
 
