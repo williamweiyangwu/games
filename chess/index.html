@@ -58,6 +58,7 @@
   .board-col{min-width:0}
   .board-wrap{
     position:relative;width:100%;max-width:min(66vh,600px);margin:0 auto;
+    perspective:1500px;
     padding:9px;border-radius:15px;
     background:linear-gradient(160deg,#33271b,#1b1410 60%,#120d0a);
     box-shadow:0 30px 70px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.08);
@@ -66,9 +67,15 @@
     position:relative;width:100%;aspect-ratio:1/1;border-radius:8px;overflow:hidden;
     background:var(--sq-light);user-select:none;touch-action:manipulation;
     box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);
-    transition:opacity .13s ease;
+    transform-style:preserve-3d;
   }
-  .board.flipping{opacity:.25}
+  .board.flip-anim{animation:flip3d .46s cubic-bezier(.52,.05,.48,.95) both}
+  @keyframes flip3d{
+    0%{transform:rotateX(0deg)}
+    45%{transform:rotateX(88deg)}
+    55%{transform:rotateX(-88deg)}
+    100%{transform:rotateX(0deg)}
+  }
   .squares{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
   .sq{position:relative;overflow:hidden}
   .sq.light{background:var(--sq-light)}
@@ -98,12 +105,12 @@
     animation:hintIn .15s ease-out both;
   }
   .sq.burst::before{
-    content:"";position:absolute;left:50%;top:50%;width:20%;height:20%;
+    content:"";position:absolute;left:50%;top:50%;width:22%;height:22%;
     transform:translate(-50%,-50%);border-radius:50%;
-    border:2px solid rgba(255,215,94,.9);animation:burst .42s ease-out both;
+    border:3px solid rgba(255,215,94,.95);animation:burst .5s ease-out both;
   }
   @keyframes hintIn{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-  @keyframes burst{from{opacity:.9;width:26%;height:26%}to{opacity:0;width:130%;height:130%}}
+  @keyframes burst{0%{opacity:.95;width:22%;height:22%}60%{opacity:.55}100%{opacity:0;width:165%;height:165%}}
 
   .arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}
   .arrow-line{stroke:var(--gold);stroke-linecap:round;fill:none;filter:drop-shadow(0 0 4px rgba(255,190,60,.75))}
@@ -117,10 +124,17 @@
   .piece{
     position:absolute;left:0;top:0;width:12.5%;height:12.5%;
     display:grid;place-items:center;pointer-events:none;
-    transition:transform .26s cubic-bezier(.22,.61,.36,1), opacity .2s ease;
+    transition:transform .3s cubic-bezier(.32,.68,.35,1);
     will-change:transform;
   }
   .piece.no-tr{transition:none}
+  .piece.moving{z-index:4}
+  .piece.moving svg{animation:lift .3s ease-in-out}
+  @keyframes lift{
+    0%{transform:scale(1) translateY(0)}
+    38%{transform:scale(1.16) translateY(-7%)}
+    100%{transform:scale(1) translateY(0)}
+  }
   .piece svg{width:88%;height:88%;display:block;overflow:visible}
   .piece.w svg{color:var(--piece-w);filter:
     drop-shadow(.7px 0 0 #3a2a1a) drop-shadow(-.7px 0 0 #3a2a1a)
@@ -131,13 +145,14 @@
     drop-shadow(0 .7px 0 #0a0705) drop-shadow(0 -.7px 0 #0a0705)
     drop-shadow(0 2px 2px rgba(0,0,0,.35))}
   .piece.dead{transform-origin:50% 50%}
-  .piece.dead svg{animation:die .26s ease-in forwards}
+  .piece.dead svg{animation:die .38s cubic-bezier(.4,0,.7,.2) forwards}
   @keyframes die{
-    0%{transform:scale(1) rotate(0)}
-    100%{transform:scale(.35) rotate(22deg);opacity:0}
+    0%{transform:scale(1) rotate(0deg) translateY(0);opacity:1}
+    28%{transform:scale(1.2) rotate(-7deg) translateY(-9%);opacity:1}
+    100%{transform:scale(.15) rotate(-34deg) translateY(22%);opacity:0}
   }
-  .piece.land svg{animation:land .26s ease-out}
-  @keyframes land{0%{transform:scale(1.1)}55%{transform:scale(.97)}100%{transform:scale(1)}}
+  .piece.land svg{animation:land .3s ease-out}
+  @keyframes land{0%{transform:scale(1.12)}55%{transform:scale(.96)}100%{transform:scale(1)}}
   .piece.pop svg{animation:pop .3s ease-out}
   @keyframes pop{0%{transform:scale(.4);opacity:.2}70%{transform:scale(1.08)}100%{transform:scale(1)}}
   .board.turnable{cursor:pointer}
@@ -410,10 +425,12 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script>
+<script id="engine-src">
 /* =====================================================================
-   CHESS — engine, AI, UI, animations, MQTT online play
-   Board index: 0 = a8 … 63 = h1. White = +, Black = -.
+   CHESS ENGINE
+   Board index: 0 = a8 … 63 = h1.   White = +, Black = −.
+   Pure logic, no DOM access — the same source also runs inside the
+   Web Worker that the UI uses to think without blocking the page.
    ===================================================================== */
 
 const P=1,N=2,B=3,R=4,Q=5,K=6;
@@ -421,11 +438,26 @@ const START_FEN='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const FILES='abcdefgh';
 const PC={p:P,n:N,b:B,r:R,q:Q,k:K};
 const LET={1:'P',2:'N',3:'B',4:'R',5:'Q',6:'K'};
+const PVAL={0:0,1:100,2:320,3:335,4:505,5:960,6:0};
+
+function sqName(i){ return FILES[i%8]+(8-((i/8)|0)); }
+function algToSq(s){ return (8-(+s[1]))*8+FILES.indexOf(s[0]); }
+
+/* ---------------------------- zobrist ---------------------------- */
+let _seed=0x1badf00d;
+function rnd32(){
+  _seed^=_seed<<13; _seed>>>=0;
+  _seed^=_seed>>>17;
+  _seed^=_seed<<5; _seed>>>=0;
+  return _seed>>>0;
+}
+const ZP=[], ZCAST=[], ZEP=[], ZSIDE=rnd32();
+for(let p=0;p<12;p++){ const a=new Int32Array(64); for(let i=0;i<64;i++) a[i]=rnd32()|0; ZP.push(a); }
+for(let i=0;i<16;i++) ZCAST.push(rnd32()|0);
+for(let i=0;i<64;i++) ZEP.push(rnd32()|0);
+const pidx=p=> p>0 ? p-1 : 5+(-p);
 
 /* ---------------------------- FEN ---------------------------- */
-function sqName(i){ return FILES[i%8] + (8-((i/8)|0)); }
-function algToSq(s){ return (8-(+s[1]))*8 + FILES.indexOf(s[0]); }
-
 function parseFEN(fen){
   const parts=fen.trim().split(/\s+/);
   const b=new Int8Array(64);
@@ -436,7 +468,7 @@ function parseFEN(fen){
     else { const t=PC[ch.toLowerCase()]; b[i++] = (ch===ch.toLowerCase()? -t : t); }
   }
   const st={ b, turn: parts[1]==='b'?-1:1, cast:0, ep:-1,
-             half:+(parts[4]||0), full:+(parts[5]||1), kw:0, kb:0 };
+             half:+(parts[4]||0), full:+(parts[5]||1), kw:0, kb:0, h:0 };
   const cs=parts[2]||'-';
   if(cs.includes('K')) st.cast|=1;
   if(cs.includes('Q')) st.cast|=2;
@@ -444,8 +476,10 @@ function parseFEN(fen){
   if(cs.includes('q')) st.cast|=8;
   if(parts[3] && parts[3]!=='-') st.ep=algToSq(parts[3]);
   st.kw=b.indexOf(K); st.kb=b.indexOf(-K);
+  st.h=hashOf(st);
   return st;
 }
+
 function toFEN(st){
   let out='';
   for(let r=0;r<8;r++){
@@ -466,6 +500,21 @@ function toFEN(st){
   if(st.cast&4) cs+='k';
   if(st.cast&8) cs+='q';
   return out+' '+(st.turn===1?'w':'b')+' '+(cs||'-')+' '+(st.ep>=0?sqName(st.ep):'-')+' '+st.half+' '+st.full;
+}
+
+function hashOf(st){
+  let h=0;
+  const b=st.b;
+  for(let i=0;i<64;i++){ const p=b[i]; if(p) h=(h^ZP[pidx(p)][i])>>>0; }
+  if(st.turn===-1) h=(h^ZSIDE)>>>0;
+  h=(h^ZCAST[st.cast])>>>0;
+  if(st.ep>=0) h=(h^ZEP[st.ep])>>>0;
+  return h>>>0;
+}
+
+function cloneState(st){
+  return { b:Int8Array.from(st.b), turn:st.turn, cast:st.cast, ep:st.ep,
+           half:st.half, full:st.full, kw:st.kw, kb:st.kb, h:st.h };
 }
 
 /* ------------------------- move generation ------------------------- */
@@ -575,7 +624,6 @@ function genMoves(st,color,capsOnly){
     }
   }
 
-  // castling
   if(!capsOnly && color===st.turn){
     const ksq = color===1?60:4;
     if(b[ksq]===color*K && !isAttacked(st,ksq,-color)){
@@ -595,24 +643,39 @@ function genMoves(st,color,capsOnly){
   return out;
 }
 
+/* ------------------------- make / unmake ------------------------- */
 function makeMove(st,m){
   const b=st.b, p=m.piece, t=Math.abs(p), color=p>0?1:-1;
-  const undo={cast:st.cast, ep:st.ep, half:st.half, cap:m.cap, capSq:-1, kw:st.kw, kb:st.kb};
+  const undo={cast:st.cast, ep:st.ep, half:st.half, cap:m.cap, capSq:-1, kw:st.kw, kb:st.kb, h:st.h};
+  let h=st.h;
 
-  b[m.from]=0;
   if(m.flag==='ep'){
     const cs=m.to+(color===1?8:-8);
-    undo.capSq=cs; b[cs]=0;
+    undo.capSq=cs;
+    h=(h^ZP[pidx(m.cap)][cs])>>>0;
+    b[cs]=0;
   } else if(m.cap){
     undo.capSq=m.to;
+    h=(h^ZP[pidx(m.cap)][m.to])>>>0;
   }
-  b[m.to]= m.promo ? m.promo*color : p;
+
+  h=(h^ZP[pidx(p)][m.from])>>>0;
+  const np = m.promo ? m.promo*color : p;
+  h=(h^ZP[pidx(np)][m.to])>>>0;
+
+  b[m.from]=0;
+  b[m.to]=np;
 
   if(t===K){
     if(color===1) st.kw=m.to; else st.kb=m.to;
     st.cast &= color===1 ? ~3 : ~12;
-    if(m.flag==='k'){ const rf=color===1?63:7, rt=color===1?61:5; b[rt]=b[rf]; b[rf]=0; }
-    if(m.flag==='q'){ const rf=color===1?56:0, rt=color===1?59:3; b[rt]=b[rf]; b[rf]=0; }
+    if(m.flag==='k'||m.flag==='q'){
+      const rf=m.flag==='k'?(color===1?63:7):(color===1?56:0);
+      const rt=m.flag==='k'?(color===1?61:5):(color===1?59:3);
+      const rk=b[rf];
+      if(rk){ h=(h^ZP[pidx(rk)][rf]^ZP[pidx(rk)][rt])>>>0; }
+      b[rt]=rk; b[rf]=0;
+    }
   }
   if(t===R){
     if(m.from===63) st.cast&=~1;
@@ -625,10 +688,17 @@ function makeMove(st,m){
   if(m.to===7)  st.cast&=~4;
   if(m.to===0)  st.cast&=~8;
 
-  st.ep = (t===P && Math.abs(m.to-m.from)===16) ? (m.from+m.to)/2 : -1;
+  h=(h^ZCAST[undo.cast]^ZCAST[st.cast])>>>0;
+
+  if(undo.ep>=0) h=(h^ZEP[undo.ep])>>>0;
+  const newEp = (t===P && Math.abs(m.to-m.from)===16) ? (m.from+m.to)/2 : -1;
+  if(newEp>=0) h=(h^ZEP[newEp])>>>0;
+  st.ep=newEp;
+
   st.half = (t===P || m.cap) ? 0 : st.half+1;
-  st.turn = -st.turn;
+  st.turn=-st.turn;
   if(st.turn===1) st.full++;
+  st.h=(h^ZSIDE)>>>0;
   return undo;
 }
 
@@ -639,10 +709,23 @@ function unmakeMove(st,m,undo){
   b[m.from]=m.piece;
   b[m.to]=0;
   if(undo.capSq>=0) b[undo.capSq]=undo.cap;
-  if(m.flag==='k'){ const rf=color===1?63:7, rt=color===1?61:5; b[rf]=b[rt]; b[rt]=0; }
-  if(m.flag==='q'){ const rf=color===1?56:0, rt=color===1?59:3; b[rf]=b[rt]; b[rt]=0; }
-  st.cast=undo.cast; st.ep=undo.ep; st.half=undo.half; st.kw=undo.kw; st.kb=undo.kb;
+  if(m.flag==='k'||m.flag==='q'){
+    const rf=m.flag==='k'?(color===1?63:7):(color===1?56:0);
+    const rt=m.flag==='k'?(color===1?61:5):(color===1?59:3);
+    b[rf]=b[rt]; b[rt]=0;
+  }
+  st.cast=undo.cast; st.ep=undo.ep; st.half=undo.half;
+  st.kw=undo.kw; st.kb=undo.kb; st.h=undo.h;
 }
+
+function makeNull(st){
+  const u={ep:st.ep,h:st.h};
+  let h=st.h;
+  if(st.ep>=0) h=(h^ZEP[st.ep])>>>0;
+  st.ep=-1; st.h=(h^ZSIDE)>>>0; st.turn=-st.turn;
+  return u;
+}
+function unmakeNull(st,u){ st.ep=u.ep; st.h=u.h; st.turn=-st.turn; }
 
 function inCheck(st,color){
   return isAttacked(st, color===1?st.kw:st.kb, -color);
@@ -660,24 +743,22 @@ function legalMoves(st,color){
 }
 
 /* ---------------------------- evaluation ---------------------------- */
-const PVAL={1:100,2:325,3:335,4:505,5:950,6:0};
-
-// tables written with rank 8 on the first row (matches board indexing)
+// tables are written with rank 8 on the first row, matching board indexing
 const PST={
   1:[  0,  0,  0,  0,  0,  0,  0,  0,
-      50, 50, 50, 50, 50, 50, 50, 50,
-      10, 10, 20, 30, 30, 20, 10, 10,
-       5,  5, 10, 25, 25, 10,  5,  5,
-       0,  0,  0, 20, 20,  0,  0,  0,
+      60, 60, 60, 60, 60, 60, 60, 60,
+      12, 12, 22, 32, 32, 22, 12, 12,
+       5,  5, 12, 27, 27, 12,  5,  5,
+       0,  0,  0, 22, 22,  0,  0,  0,
        5, -5,-10,  0,  0,-10, -5,  5,
-       5, 10, 10,-20,-20, 10, 10,  5,
+       5, 10, 10,-22,-22, 10, 10,  5,
        0,  0,  0,  0,  0,  0,  0,  0],
   2:[-50,-40,-30,-30,-30,-30,-40,-50,
       -40,-20,  0,  0,  0,  0,-20,-40,
-      -30,  0, 10, 15, 15, 10,  0,-30,
-      -30,  5, 15, 20, 20, 15,  5,-30,
-      -30,  0, 15, 20, 20, 15,  0,-30,
-      -30,  5, 10, 15, 15, 10,  5,-30,
+      -30,  0, 10, 16, 16, 10,  0,-30,
+      -30,  5, 16, 22, 22, 16,  5,-30,
+      -30,  0, 16, 22, 22, 16,  0,-30,
+      -30,  5, 10, 16, 16, 10,  5,-30,
       -40,-20,  0,  5,  5,  0,-20,-40,
       -50,-40,-30,-30,-30,-30,-40,-50],
   3:[-20,-10,-10,-10,-10,-10,-10,-20,
@@ -705,14 +786,14 @@ const PST={
       -10,  0,  5,  0,  0,  0,  0,-10,
       -20,-10,-10, -5, -5,-10,-10,-20]
 };
-const KING_MID=[-30,-40,-40,-50,-50,-40,-40,-30,
+const KING_MID=[-40,-50,-50,-60,-60,-50,-50,-40,
+                -40,-50,-50,-60,-60,-50,-50,-40,
+                -40,-50,-50,-60,-60,-50,-50,-40,
+                -40,-50,-50,-60,-60,-50,-50,-40,
                 -30,-40,-40,-50,-50,-40,-40,-30,
-                -30,-40,-40,-50,-50,-40,-40,-30,
-                -30,-40,-40,-50,-50,-40,-40,-30,
-                -20,-30,-30,-40,-40,-30,-30,-20,
-                -10,-20,-20,-20,-20,-20,-20,-10,
+                -15,-25,-25,-25,-25,-25,-25,-15,
                  20, 20,  0,  0,  0,  0, 20, 20,
-                 20, 30, 10,  0,  0, 10, 30, 20];
+                 20, 35, 12,  0,  0, 12, 35, 20];
 const KING_END=[-50,-40,-30,-20,-20,-30,-40,-50,
                 -30,-20,-10,  0,  0,-10,-20,-30,
                 -30,-10, 20, 30, 30, 20,-10,-30,
@@ -721,117 +802,296 @@ const KING_END=[-50,-40,-30,-20,-20,-30,-40,-50,
                 -30,-10, 20, 30, 30, 20,-10,-30,
                 -30,-30,  0,  0,  0,  0,-30,-30,
                 -50,-30,-30,-30,-30,-30,-30,-50];
+const PASSED=[0,4,10,20,38,62,100,0];
+
+function kingShield(st,color){
+  const b=st.b, k=color===1?st.kw:st.kb;
+  const f=k%8, r=(k/8)|0, dir=color===1?-1:1;
+  let s=0;
+  for(let df=-1;df<=1;df++){
+    const ff=f+df;
+    if(ff<0||ff>7) continue;
+    const r1=r+dir;
+    if(r1>=0&&r1<8 && b[r1*8+ff]===color*P) s+=12;
+    else {
+      const r2=r+2*dir;
+      if(r2>=0&&r2<8 && b[r2*8+ff]===color*P) s+=5;
+      else s-=12;
+    }
+  }
+  return s;
+}
 
 function evaluate(st){
   const b=st.b;
-  let score=0, wb=0, bb=0, heavy=0;
+  let score=0, heavy=0, wB=0, bB=0;
+  const wp=[0,0,0,0,0,0,0,0], bp=[0,0,0,0,0,0,0,0];
+
   for(let i=0;i<64;i++){
-    const p=b[i]; if(!p) continue;
+    const p=b[i];
+    if(!p) continue;
     const t=Math.abs(p), w=p>0;
-    if(t===B){ w?wb++:bb++; }
+    if(t===P){ if(w) wp[i%8]++; else bp[i%8]++; }
+    if(t===B){ w?wB++:bB++; }
     if(t!==P&&t!==K) heavy+=PVAL[t];
     if(t===K) continue;
     const idx = w ? i : (i^56);
-    score += w ? (PVAL[t]+PST[t][idx]) : -(PVAL[t]+PST[t][idx]);
+    const v = PVAL[t]+PST[t][idx];
+    score += w ? v : -v;
   }
-  if(wb>=2) score+=28;
-  if(bb>=2) score-=28;
-  const endgame = heavy<1500;
-  const kw=st.kw, kb=st.kb;
+
+  // bishop pair
+  if(wB>=2) score+=30;
+  if(bB>=2) score-=30;
+
+  // pawn structure: doubled / isolated / passed
+  for(let f=0;f<8;f++){
+    if(wp[f]>1) score-=14*(wp[f]-1);
+    if(bp[f]>1) score+=14*(bp[f]-1);
+    const wIsolated = (f===0||wp[f-1]===0) && (f===7||wp[f+1]===0);
+    const bIsolated = (f===0||bp[f-1]===0) && (f===7||bp[f+1]===0);
+    if(wp[f]&&wIsolated) score-=16*wp[f];
+    if(bp[f]&&bIsolated) score+=16*bp[f];
+  }
+  for(let i=0;i<64;i++){
+    const p=b[i];
+    if(!p || Math.abs(p)!==P) continue;
+    const w=p>0, f=i%8, r=(i/8)|0;
+    let passed=true;
+    for(let df=-1;df<=1&&passed;df++){
+      const ff=f+df;
+      if(ff<0||ff>7) continue;
+      for(let rr = w? r-1 : r+1; rr>=0 && rr<8; rr += w?-1:1){
+        const q=b[rr*8+ff];
+        if(q && Math.abs(q)===P && (w? q<0 : q>0)){ passed=false; break; }
+      }
+    }
+    if(passed){
+      const adv = w ? (7-r) : r;
+      score += w ? PASSED[adv] : -PASSED[adv];
+    }
+  }
+
+  // rooks on open / half-open files
+  for(let i=0;i<64;i++){
+    const p=b[i];
+    if(!p || Math.abs(p)!==R) continue;
+    const w=p>0, f=i%8;
+    const own = w?wp:bp, opp = w?bp:wp;
+    if(own[f]===0) score += w ? (opp[f]===0?20:10) : -(opp[f]===0?20:10);
+  }
+
+  const endgame = heavy<1600;
   const kt = endgame?KING_END:KING_MID;
-  score += kt[kw] - kt[kb^56];
+  score += kt[st.kw] - kt[st.kb^56];
+  if(!endgame){
+    score += kingShield(st,1) - kingShield(st,-1);
+  }
+
+  // tempo
+  score += st.turn*10;
   return score;
 }
 
 /* ---------------------------- search ---------------------------- */
 const MATE=100000, INF=1000000;
-let nodes=0, timeUp=false;
+const TT_BITS=17, TT_SIZE=1<<TT_BITS, TT_MASK=TT_SIZE-1;
+const ttKey=new Int32Array(TT_SIZE);
+const ttDepth=new Int8Array(TT_SIZE);
+const ttFlag=new Int8Array(TT_SIZE);
+const ttScore=new Int32Array(TT_SIZE);
+const ttMove=new Int32Array(TT_SIZE);
+const KILLER=new Int32Array(256);
+const HIST=new Int32Array(12*64);
 
-function scoreMove(st,m){
-  let s=0;
-  if(m.cap) s += 1000 + PVAL[Math.abs(m.cap)]*10 - PVAL[Math.abs(m.piece)];
-  if(m.promo) s += 900 + PVAL[m.promo];
-  if(m.flag==='k'||m.flag==='q') s+=60;
-  return s;
+let nodes=0, deadline=0, timeUp=false;
+
+const packM=m=> m.from | (m.to<<6) | (m.promo<<12) |
+  ((m.flag==='k'?1:m.flag==='q'?2:m.flag==='ep'?3:0)<<15);
+function unpackM(v){
+  const fl=(v>>15)&3;
+  return {from:v&63,to:(v>>6)&63,promo:(v>>12)&7,cap:0,piece:0,
+          flag:fl===1?'k':fl===2?'q':fl===3?'ep':''};
 }
 
-function qsearch(st,alpha,beta,ply,deadline){
+function hasPieces(st,color){
+  const b=st.b;
+  for(let i=0;i<64;i++){
+    const p=b[i];
+    if(p && (p>0?1:-1)===color && Math.abs(p)!==P && Math.abs(p)!==K) return true;
+  }
+  return false;
+}
+
+function orderMoves(st,moves,ply,ttm){
+  for(let i=0;i<moves.length;i++){
+    const m=moves[i];
+    let s;
+    if(ttm && m.from===ttm.from && m.to===ttm.to && m.promo===ttm.promo) s=1e8;
+    else if(m.cap) s=1e6 + PVAL[Math.abs(m.cap)]*16 - PVAL[Math.abs(m.piece)];
+    else if(m.promo) s=9e5 + PVAL[m.promo];
+    else {
+      const k=m.from*64+m.to;
+      if(KILLER[ply*2]===k) s=8e5;
+      else if(KILLER[ply*2+1]===k) s=7.9e5;
+      else s=HIST[pidx(m.piece)*64+m.to];
+    }
+    m._s=s;
+  }
+  moves.sort((a,b)=>b._s-a._s);
+}
+
+function qsearch(st,alpha,beta,ply){
+  if((nodes&2047)===0 && performance.now()>deadline){ timeUp=true; return 0; }
+  nodes++;
   if(timeUp) return 0;
-  if((++nodes&2047)===0 && performance.now()>deadline){ timeUp=true; return 0; }
-  let stand = st.turn*evaluate(st);
+  if(ply>26) return st.turn*evaluate(st);
+
+  const me=st.turn;
+  if(isAttacked(st, me===1?st.kw:st.kb, -me)) return negamax(st,1,alpha,beta,ply);
+
+  const stand=me*evaluate(st);
   if(stand>=beta) return beta;
   if(stand>alpha) alpha=stand;
-  if(ply>16) return alpha;
 
-  const moves=genMoves(st,st.turn,true);
-  moves.sort((a,b)=>scoreMove(st,b)-scoreMove(st,a));
-  const me=st.turn;
-  for(const m of moves){
+  const moves=genMoves(st,me,true);
+  for(let i=0;i<moves.length;i++){
+    const m=moves[i];
+    m._s = m.cap ? 1e6+PVAL[Math.abs(m.cap)]*16-PVAL[Math.abs(m.piece)] : 9e5;
+  }
+  moves.sort((a,b)=>b._s-a._s);
+
+  for(let i=0;i<moves.length;i++){
+    const m=moves[i];
+    const gain = m.cap?PVAL[Math.abs(m.cap)]:0;
+    if(stand+gain+180<alpha) continue;
     const u=makeMove(st,m);
     if(isAttacked(st, me===1?st.kw:st.kb, -me)){ unmakeMove(st,m,u); continue; }
-    const sc=-qsearch(st,-beta,-alpha,ply+1,deadline);
+    const s=-qsearch(st,-beta,-alpha,ply+1);
     unmakeMove(st,m,u);
     if(timeUp) return 0;
-    if(sc>=beta) return beta;
-    if(sc>alpha) alpha=sc;
+    if(s>=beta) return beta;
+    if(s>alpha) alpha=s;
   }
   return alpha;
 }
 
-function negamax(st,depth,alpha,beta,ply,deadline){
+function negamax(st,depth,alpha,beta,ply){
   if(timeUp) return 0;
   if((++nodes&2047)===0 && performance.now()>deadline){ timeUp=true; return 0; }
-  if(depth<=0) return qsearch(st,alpha,beta,ply,deadline);
 
   const me=st.turn;
-  const moves=genMoves(st,me);
-  moves.sort((a,b)=>scoreMove(st,b)-scoreMove(st,a));
-  let legal=0, best=-INF;
+  const check=isAttacked(st, me===1?st.kw:st.kb, -me);
+  if(depth<=0) return qsearch(st,alpha,beta,ply);
 
-  for(const m of moves){
+  const idx=st.h & TT_MASK;
+  let ttm=null;
+  if(ttFlag[idx] && ttKey[idx]===(st.h|0)){
+    if(ttDepth[idx]>=depth){
+      const s=ttScore[idx];
+      if(ttFlag[idx]===1) return s;
+      if(ttFlag[idx]===2 && s>=beta) return s;
+      if(ttFlag[idx]===3 && s<=alpha) return s;
+    }
+    ttm=unpackM(ttMove[idx]);
+  }
+
+  if(!check && depth>=3 && ply>0 && hasPieces(st,me)){
+    const u=makeNull(st);
+    const s=-negamax(st,depth-2,-beta,-beta+1,ply+1);
+    unmakeNull(st,u);
+    if(timeUp) return 0;
+    if(s>=beta) return beta;
+  }
+
+  const moves=genMoves(st,me);
+  orderMoves(st,moves,ply,ttm);
+
+  const oldAlpha=alpha;
+  let best=-INF, bestMove=null, legal=0;
+
+  for(let i=0;i<moves.length;i++){
+    const m=moves[i];
     const u=makeMove(st,m);
     if(isAttacked(st, me===1?st.kw:st.kb, -me)){ unmakeMove(st,m,u); continue; }
     legal++;
-    const sc=-negamax(st,depth-1,-beta,-alpha,ply+1,deadline);
+
+    const d=depth-1;
+    let s;
+    if(i===0){
+      s=-negamax(st,d,-beta,-alpha,ply+1);
+    } else {
+      let dd=d;
+      if(depth>=4 && i>=4 && !m.cap && !m.promo && !check) dd=d-1;
+      s=-negamax(st,dd,-alpha-1,-alpha,ply+1);
+      if(s>alpha && dd<d) s=-negamax(st,d,-alpha-1,-alpha,ply+1);
+      if(s>alpha && s<beta) s=-negamax(st,d,-beta,-alpha,ply+1);
+    }
     unmakeMove(st,m,u);
     if(timeUp) return 0;
-    if(sc>best) best=sc;
-    if(sc>alpha) alpha=sc;
+
+    if(s>best){ best=s; bestMove=m; }
+    if(s>alpha){
+      alpha=s;
+      if(!m.cap){
+        const k=m.from*64+m.to;
+        if(KILLER[ply*2]!==k){ KILLER[ply*2+1]=KILLER[ply*2]; KILLER[ply*2]=k; }
+        HIST[pidx(m.piece)*64+m.to]+=depth*depth;
+      }
+    }
     if(alpha>=beta) break;
   }
-  if(legal===0) return inCheck(st,me) ? -MATE+ply : 0;
+
+  if(legal===0) return check ? -MATE+ply : 0;
+
+  if(!timeUp && Math.abs(best)<MATE-1000){
+    ttKey[idx]=st.h|0;
+    ttDepth[idx]=depth;
+    ttScore[idx]=best;
+    ttFlag[idx]= best<=oldAlpha ? 3 : (best>=beta ? 2 : 1);
+    ttMove[idx]= bestMove ? packM(bestMove) : 0;
+  }
   return best;
 }
 
-function think(root, level){
-  const cfg = level===1 ? {depth:2,time:150,noise:80}
-            : level===3 ? {depth:5,time:1000,noise:0}
-            : {depth:4,time:620,noise:12};
-  const st = { b:Int8Array.from(root.b), turn:root.turn, cast:root.cast, ep:root.ep,
-               half:root.half, full:root.full, kw:root.kw, kb:root.kb };
-  const moves = legalMoves(st);
+/* ---------------------------- public think ---------------------------- */
+function thinkLevels(level){
+  return level===1 ? {depth:4, time:320, noise:60}
+       : level===3 ? {depth:14, time:2000, noise:0}
+       : {depth:10, time:900, noise:0};
+}
+
+function think(root, level, opt){
+  const cfg=thinkLevels(level);
+  if(opt){ if(opt.time) cfg.time=opt.time; if(opt.depth) cfg.depth=opt.depth; if(opt.noise!==undefined) cfg.noise=opt.noise; }
+  const st=cloneState(root);
+  const moves=legalMoves(st);
   if(!moves.length) return null;
   if(moves.length===1) return moves[0];
 
-  const deadline=performance.now()+cfg.time;
-  nodes=0; timeUp=false;
+  nodes=0; timeUp=false; deadline=performance.now()+cfg.time;
+  ttFlag.fill(0); KILLER.fill(0); HIST.fill(0);
+
   let best=moves[0], bestScore=-INF;
 
   for(let d=1; d<=cfg.depth; d++){
-    timeUp=false;
-    let alpha=-INF, curBest=moves[0], curScore=-INF;
-    const ordered=[best, ...moves.filter(m=>m!==best)];
-    for(const m of ordered){
+    let alpha=-INF, curBest=null, curScore=-INF;
+    const ordered=[best];
+    for(const m of moves) if(m!==best) ordered.push(m);
+
+    for(let i=0;i<ordered.length;i++){
+      const m=ordered[i];
       const u=makeMove(st,m);
-      let sc=-negamax(st,d-1,-INF,-alpha,1,deadline);
+      const s=-negamax(st,d-1,-INF,-alpha,1);
       unmakeMove(st,m,u);
       if(timeUp) break;
-      if(cfg.noise) sc += (Math.random()*2-1)*cfg.noise;
+      const sc = s + (cfg.noise ? (Math.random()*2-1)*cfg.noise : 0);
       if(sc>curScore){ curScore=sc; curBest=m; }
-      if(sc>alpha) alpha=sc;
+      if(s>alpha) alpha=s;
     }
+
     if(timeUp && d>1) break;
-    if(!timeUp){ best=curBest; bestScore=curScore; }
+    if(!timeUp && curBest){ best=curBest; bestScore=curScore; }
     if(performance.now()>deadline) break;
     if(Math.abs(bestScore)>MATE-1000) break;
   }
@@ -874,6 +1134,8 @@ function sanOf(st,m){
   return base+suf;
 }
 
+</script>
+<script>
 /* ---------------------------- piece art ---------------------------- */
 const ART={
   1:'<circle cx="22.5" cy="12.4" r="5.5"/><path d="M22.5 17.4c-2.95 0-5.1 2.25-5.1 4.7 0 1.85.95 3.4 2.45 4.4-2.25 1.65-3.75 4.35-4.05 7.4h13.4c-.3-3.05-1.8-5.75-4.05-7.4 1.5-1 2.45-2.55 2.45-4.4 0-2.45-2.15-4.7-5.1-4.7z"/><rect x="11" y="33.4" width="23" height="2.6" rx="1.1"/><rect x="9" y="36" width="27" height="3.4" rx="1.4"/>',
@@ -911,6 +1173,8 @@ const G={
   busy:false,
   sound:true,
   gen:0,
+  flipping:false,
+  flipQueued:false,
   online:{client:null,room:'',role:'',color:0,status:'idle',seq:0,peerAt:0,id:''}
 };
 
@@ -1223,27 +1487,29 @@ function animateMove(m){
     if(capEl){
       G.pieceEls.delete(capSq);
       capEl.classList.add('dead');
-      setTimeout(()=>capEl.remove(),340);
+      setTimeout(()=>capEl.remove(),420);
       const t=squaresEl.querySelector(`.sq[data-sq="${capSq}"]`);
-      if(t){ t.classList.add('burst'); setTimeout(()=>t.classList.remove('burst'),460); }
+      if(t){ t.classList.add('burst'); setTimeout(()=>t.classList.remove('burst'),520); }
     }
   }
 
   if(mover){
     G.pieceEls.delete(m.from);
     G.pieceEls.set(m.to,mover);
+    mover.classList.add('moving');
     placeEl(mover,m.to,true);
+    setTimeout(()=>mover.classList.remove('moving'),320);
     if(m.promo){
       setTimeout(()=>{
         mover.innerHTML=pieceSVG(m.promo*(m.piece>0?1:-1));
         mover.classList.add('pop');
         setTimeout(()=>mover.classList.remove('pop'),340);
-      },200);
+      },230);
     } else {
       setTimeout(()=>{
         mover.classList.add('land');
-        setTimeout(()=>mover.classList.remove('land'),280);
-      },250);
+        setTimeout(()=>mover.classList.remove('land'),320);
+      },280);
     }
   }
 
@@ -1329,6 +1595,70 @@ function endGame(title,sub,win){
   $('#goSub').textContent=sub;
   gameoverEl.classList.remove('hidden');
   Snd.end(win);
+
+  // hot seat: turn the board around at the end of a round so the players swap sides
+  if(G.mode==='local' && !G.flipQueued){
+    G.flipQueued=true;
+    setTimeout(()=>{
+      G.flipQueued=false;
+      if(G.over && G.mode==='local') flipBoard();
+    },1500);
+  }
+}
+
+/* The engine runs inside a Web Worker (built from the #engine-src script
+   above) so the board keeps animating while it thinks. Falls back to the
+   main thread if workers or blob URLs are unavailable. */
+let aiWorker=null, aiWorkerBroken=false, aiReqId=0;
+
+function getAIWorker(){
+  if(aiWorker || aiWorkerBroken) return aiWorker;
+  try{
+    const src=document.getElementById('engine-src').textContent +
+      '\nself.onmessage=function(ev){' +
+      'var d=ev.data;' +
+      'var st=parseFEN(d.fen);' +
+      'var mv=think(st,d.level);' +
+      'self.postMessage({id:d.id,move:mv?{from:mv.from,to:mv.to,promo:mv.promo}:null});' +
+      '};';
+    const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+    aiWorker=new Worker(url);
+  }catch(e){
+    aiWorkerBroken=true;
+    aiWorker=null;
+  }
+  return aiWorker;
+}
+
+function requestAIMove(fen, level){
+  return new Promise(resolve=>{
+    const w=getAIWorker();
+    if(!w){
+      setTimeout(()=>resolve(think(parseFEN(fen),level)),30);
+      return;
+    }
+    const id=++aiReqId;
+    let done=false;
+    const finish=val=>{
+      if(done) return;
+      done=true;
+      w.removeEventListener('message',onMsg);
+      clearTimeout(watchdog);
+      resolve(val);
+    };
+    const onMsg=e=>{
+      if(!e.data || e.data.id!==id) return;
+      finish(e.data.move || null);
+    };
+    const watchdog=setTimeout(()=>{
+      aiWorkerBroken=true;
+      try{ w.terminate(); }catch(err){}
+      aiWorker=null;
+      finish(null);
+    },12000);
+    w.addEventListener('message',onMsg);
+    w.postMessage({id, fen, level});
+  });
 }
 
 function scheduleAI(){
@@ -1336,23 +1666,18 @@ function scheduleAI(){
   const gen=G.gen;
   G.thinking=true;
   updateStatus();
-  setTimeout(()=>{
-    if(gen!==G.gen){ G.thinking=false; return; }
-    const t0=performance.now();
-    const mv=think(G.st,G.level);
-    const spent=performance.now()-t0;
-    const wait=Math.max(0,260-spent);
-    setTimeout(()=>{
-      G.thinking=false;
-      if(gen!==G.gen) return;              // board was reset while thinking
-      if(mv && !G.over) commitMove(mv);
-      else updateStatus();
-    },wait);
-  },90);
+  requestAIMove(toFEN(G.st), G.level).then(mv=>{
+    G.thinking=false;
+    if(gen!==G.gen || G.over || !mv){ updateStatus(); return; }
+    const real=legalMoves(G.st).find(x=>x.from===mv.from && x.to===mv.to && x.promo===(mv.promo||0));
+    if(real) commitMove(real);
+    else updateStatus();
+  });
 }
 
 function newGame(){
   G.gen++;
+  G.flipQueued=false;
   G.st=parseFEN(START_FEN);
   G.sel=-1; G.selMoves=[]; G.lastMove=null; G.hist=[]; G.sanList=[];
   G.over=false; G.overText=''; G.thinking=false;
@@ -1383,13 +1708,18 @@ function undo(){
 }
 
 function flipBoard(){
-  G.flipped=!G.flipped;
-  boardEl.classList.add('flipping');
+  if(G.flipping) return;
+  G.flipping=true;
+  boardEl.classList.add('flip-anim');
   setTimeout(()=>{
+    G.flipped=!G.flipped;
     buildSquares();
     fullRender();
-    boardEl.classList.remove('flipping');
-  },130);
+  },210);
+  setTimeout(()=>{
+    boardEl.classList.remove('flip-anim');
+    G.flipping=false;
+  },480);
 }
 
 /* ---------------------------- input ---------------------------- */
