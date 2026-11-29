@@ -1640,18 +1640,27 @@ function endGame(title,sub,win){
              : 'Draw — '+sub;
   $('#goTitle').textContent=title;
   $('#goSub').textContent=sub;
-  gameoverEl.classList.remove('hidden');
   Snd.end(win);
 
-  // hot seat: turn the board around at the end of a round so the players swap sides
+  // Hot seat: turn the board around at the end of a round so the players swap
+  // sides. The flip runs *before* the result card, otherwise it happens behind
+  // the overlay and nobody sees it.
   if(G.mode==='local' && !G.flipQueued){
     G.flipQueued=true;
     setTimeout(()=>{
-      G.flipQueued=false;
-      if(G.over && G.mode==='local') flipBoard();
-    },1500);
+      if(!G.over || G.mode!=='local'){ G.flipQueued=false; return; }
+      flipBoard();
+      setTimeout(()=>{
+        G.flipQueued=false;
+        if(G.over) showResult();
+      },480);
+    },900);
+  } else {
+    showResult();
   }
 }
+
+function showResult(){ gameoverEl.classList.remove('hidden'); }
 
 /* The engine runs inside a Web Worker (built from the #engine-src script
    above) so the board keeps animating while it thinks. Falls back to the
@@ -1724,7 +1733,13 @@ function scheduleAI(){
 
 function newGame(){
   G.gen++;
-  G.flipQueued=false;
+  // if the round ended but the turn-around had not run yet, do it now so the
+  // new round always starts from the other side
+  if(G.flipQueued){
+    G.flipQueued=false;
+    G.flipped=!G.flipped;
+    buildSquares();
+  }
   G.st=parseFEN(START_FEN);
   G.sel=-1; G.selMoves=[]; G.lastMove=null; G.hist=[]; G.sanList=[];
   G.over=false; G.overText=''; G.thinking=false;
@@ -1737,6 +1752,7 @@ function newGame(){
 function undo(){
   if(G.mode==='online'||!G.hist.length) return;
   G.gen++;
+  G.flipQueued=false;
   const pop=()=>{
     const h=G.hist.pop();
     G.st=parseFEN(h.fenBefore);
