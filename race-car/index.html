@@ -187,7 +187,7 @@
 <div id="standings" class="hidden"></div>
 <div id="banner" class="hidden"></div>
 <div id="lights" class="hidden"><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div></div>
-  <div id="verTag">v2.56</div>
+  <div id="verTag">v2.58</div>
   <button id="achBtn" class="ghost">ACHIEVEMENTS</button>
   <div id="achPanel"><b style="letter-spacing:.12em">ACHIEVEMENTS</b><div id="achList" style="margin-top:8px"></div></div>
   <div id="pitMsg"></div>
@@ -368,7 +368,7 @@
    *  circle did but without any radial-distance assumptions.           *
    * ------------------------------------------------------------------ */
   var TAU = Math.PI * 2;
-  var HALF_W = 11;      // road half width (m)
+  var HALF_W = 14;      // road half width (m)
   var KERB_W = 1.6;     // red/white kerb width (m)
   var RUNOFF_LAT = HALF_W + KERB_W + 3.4;    // outer edge of the grass run-off (m)
   var GRAVEL_LAT = RUNOFF_LAT + 2.6;         // outer edge of the gravel traps (m)
@@ -1770,7 +1770,7 @@ ctrl: [
     return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   }
 
-  // canvas-backed sign board, used for the START / FINISH gantry and track boards
+  // canvas-backed texture, used only for the START / FINISH gantry and race flags
   var signTexCache = {};
   function signTexture(text, bg, fg) {
     var key = text + '|' + bg + '|' + fg;
@@ -1906,55 +1906,8 @@ ctrl: [
       }
     }
 
-    // Painted bitmap sign laid flat on the racing surface.
-    function groundSign(text, bg, fg, s, lat, width, length, y) {
-      var mid = wrapS(s);
-      var A = offsetPos(wrapS(mid - length / 2), geomLat(mid - length / 2, lat - width / 2));
-      var B = offsetPos(wrapS(mid + length / 2), geomLat(mid + length / 2, lat - width / 2));
-      var C = offsetPos(wrapS(mid + length / 2), geomLat(mid + length / 2, lat + width / 2));
-      var D = offsetPos(wrapS(mid - length / 2), geomLat(mid - length / 2, lat + width / 2));
-      var g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute([
-        A.x, (y || 0.06) + A.y, A.z, B.x, (y || 0.06) + B.y, B.z,
-        C.x, (y || 0.06) + C.y, C.z, D.x, (y || 0.06) + D.y, D.z
-      ], 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
-      g.computeVertexNormals();
-      world.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({
-        map: signTexture(text, bg, fg), side: THREE.DoubleSide, depthWrite: false
-      })));
-    }
-
-    // F1-style track dressing: painted logo, sponsor boards and marshal posts.
-    (function f1TrackDress() {
-      groundSign('F1', '#e10600', '#ffffff', 62, 0, 8.5, 14, 0.058);
-
-      var boardSpecs = [
-        ['APEX GP', '#151a24', '#ffd75e'],
-        ['GRAND PRIX', '#0b3d91', '#ffffff'],
-        ['F1', '#e10600', '#ffffff'],
-        ['DRS', '#065f46', '#ffffff'],
-        ['RACE', '#111827', '#7cff9a'],
-        ['BRAKING', '#1f2937', '#ff7a1a']
-      ];
-      var boardMat = new THREE.MeshLambertMaterial({ color: 0x8a929e });
-      for (var i = 0; i < 30; i++) {
-        var bs = wrapS((i + 0.5) * LEN / 30);
-        if (bs < 150 || bs > LEN - 150) continue;
-        var side = (i % 2) ? 1 : -1;
-        var bp = offsetPos(bs, side * (RAIL_LAT + 1.9));
-        if (!clearOfTrack(bp.x, bp.z, RAIL_LAT - 0.4)) continue;
-        var spec = boardSpecs[i % boardSpecs.length];
-        var board = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.2),
-          new THREE.MeshBasicMaterial({ map: signTexture(spec[0], spec[1], spec[2]), side: THREE.DoubleSide }));
-        board.position.set(bp.x, bp.y + 2.6, bp.z);
-        board.rotation.y = yawAt(bs) + (side > 0 ? Math.PI / 2 : -Math.PI / 2);
-        world.add(board);
-        var post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.1, 6), boardMat);
-        post.position.set(bp.x, bp.y + 1.05, bp.z);
-        world.add(post);
-      }
-
+    // All advertising / trackside text boards are gone; only marshal posts remain.
+    (function marshalPosts() {
       var marshalMat = new THREE.MeshLambertMaterial({ color: 0xf2c400 });
       for (var m = 0; m < 16; m++) {
         var ms = wrapS((m + 0.25) * LEN / 16);
@@ -2088,10 +2041,10 @@ ctrl: [
 
       // Large yellow/white approach chevrons peel off the racing line and point
       // at the gap in the guardrail, so the separate road is obvious early.
-      for (var q = 0; q < 15; q++) {
+      for (var q = 0; q < 21; q++) {
         var ca = wrapS(LEN - 185 + q * 4.4);
         var cb = wrapS(ca + 2.6);
-        var lat0 = -1.6 - q * 0.72;
+        var lat0 = -1.6 - q * 0.75;
         flatMark(ca, cb, lat0, lat0 + 0.55, q % 2 ? 0xffe94a : 0xffffff, 0.048);
       }
       for (var q2 = 0; q2 < 7; q2++) {
@@ -2144,75 +2097,17 @@ ctrl: [
       addWallSolids(PIT_INNER_LAT + 1.2, pitEntryEnd() + 5, pitExitStart() - 5, 0.25, 24);
       addWallSolids(PIT_RAIL_LAT - 0.2, sStart, sEnd, 0.35, 38);
 
-      // Big labels and gantry.
-      try {
-        var lpos = offsetPos(wrapS(LEN - 68), PIT_LAT);
-        var lbl = new THREE.Mesh(
-          new THREE.PlaneGeometry(11, 2.2),
-          new THREE.MeshBasicMaterial({ map: signTexture('PIT LANE', '#162033', '#7CFF9A'), side: THREE.DoubleSide, transparent: true })
-        );
-        lbl.position.set(lpos.x, 0.038 + lpos.y, lpos.z);
-        lbl.rotation.x = -Math.PI / 2;
-        world.add(lbl);
-      } catch (e) {}
-      try {
-        var ap = offsetPos(wrapS(LEN - 188), -5.5);
-        var aLabel = new THREE.Mesh(
-          new THREE.PlaneGeometry(16, 3.4),
-          new THREE.MeshBasicMaterial({ map: signTexture('PIT ENTRY', '#111827', '#ffd75e'), side: THREE.DoubleSide, transparent: true })
-        );
-        aLabel.position.set(ap.x, 0.055 + ap.y, ap.z);
-        aLabel.rotation.x = -Math.PI / 2;
-        world.add(aLabel);
-      } catch (e) {}
-      try {
-        var sp = offsetPos(wrapS(LEN - 120), PIT_INNER_LAT + 2.2);
-        var sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.8), new THREE.MeshBasicMaterial({ map: signTexture('PIT ENTRY', '#c62828', '#ffffff'), side: THREE.DoubleSide }));
-        sign.position.set(sp.x, 6.2 + sp.y, sp.z);
-        sign.rotation.y = yawAt(wrapS(LEN - 120)) + Math.PI;
-        world.add(sign);
-        var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 6.2, 8), new THREE.MeshLambertMaterial({ color: 0x888 }));
-        pole.position.set(sp.x, 3.1 + sp.y, sp.z);
-        world.add(pole);
-      } catch (e) {}
-      try {
-        var gantryS = wrapS(LEN - 128);
-        var gp = offsetPos(gantryS, 0);
-        var board = new THREE.Mesh(
-          new THREE.PlaneGeometry(17, 3.8),
-          new THREE.MeshBasicMaterial({ map: signTexture('PIT ENTRY', '#b91c1c', '#ffe94a'), side: THREE.DoubleSide })
-        );
-        board.position.set(gp.x, 7.4 + gp.y, gp.z);
-        board.rotation.y = yawAt(gantryS) + Math.PI;
-        world.add(board);
-        [-1, 1].forEach(function (side) {
-          var pp = offsetPos(gantryS, side * (HALF_W + 1.1));
-          var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 7.4, 8), new THREE.MeshLambertMaterial({ color: 0xb8c0cc }));
-          leg.position.set(pp.x, 3.7 + pp.y, pp.z);
-          world.add(leg);
-          var beacon = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd400 }));
-          beacon.position.set(pp.x, 7.6 + pp.y, pp.z);
-          world.add(beacon);
-        });
-      } catch (e) {}
+      // Pit guidance is painted only: chevrons, cones and the two barrier gaps.
+      // No text boards or gantries remain.
     })();
 
-    // F1-style DRS zone markers
+    // F1-style DRS zone markings, without any DRS ZONE boards.
     (function drsZones() {
-      [0.22, 0.62].forEach(function (frac, zi) {
+      [0.22, 0.62].forEach(function (frac) {
         var ds = frac * LEN;
         world.add(ribbon(-HALF_W, HALF_W, 0.055, [1, 1, 1], ds - 0.3, ds + 0.3, 2));
         flatMark(ds - 1.0, ds + 1.0, -HALF_W - 0.2, -HALF_W + 0.8, 0xffffff, 0.05);
         flatMark(ds - 1.0, ds + 1.0, HALF_W - 0.8, HALF_W + 0.2, 0xffffff, 0.05);
-        var bp = offsetPos(ds, HALF_W + 4.5);
-        var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.2, 8), new THREE.MeshLambertMaterial({ color: 0x888888 }));
-        pole.position.set(bp.x, 2.1, bp.z); world.add(pole);
-        try {
-          var sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.2), new THREE.MeshBasicMaterial({ map: signTexture('DRS ZONE ' + (zi + 1), '#0b6623', '#ffffff'), side: THREE.DoubleSide }));
-          sign.position.set(bp.x, 4.5, bp.z);
-          sign.rotation.y = yawAt(ds) + Math.PI;
-          world.add(sign);
-        } catch(e){}
       });
     })();
 
@@ -5146,7 +5041,7 @@ var pr = projectTrack(c.x, c.z, c.i);
       <b>RACE START:</b> 5 red lights illuminate, then all go out — accelerate on lights out. Accelerating early = jump start (+10s penalty).
     </p>
     <p style="line-height:1.7;opacity:0.9;margin-top:8px">
-      <b>PIT STOPS:</b> Follow the yellow chevrons and the big <b>PIT ENTRY</b> gantry, then press <b>P</b>. The car leaves the circuit through a guardrail gap, crosses a wide buffer and follows a pit road behind a second barrier — not a stripe on the track edge. It auto-drives into its box at the 80 km/h pit limit for a real ~2.6 s tyre change (+1.2 s with repairs). Choose your compound in the menu; after the stop you drive out yourself. The AI pits too when tyres wear or damage builds.
+      <b>PIT STOPS:</b> Follow the yellow chevrons toward the pit-road entrance and press <b>P</b>. The car leaves the circuit through a guardrail gap, crosses a wide buffer and follows a pit road behind a second barrier — not a stripe on the track edge. It auto-drives into its box at the 80 km/h pit limit for a real ~2.6 s tyre change (+1.2 s with repairs). Choose your compound in the menu; after the stop you drive out yourself. The AI pits too when tyres wear or damage builds.
     </p>
     <p style="line-height:1.7;opacity:0.9;margin-top:8px">
       <b>LAPS ROLLER:</b> Drag the LAPS slider in the menu to set the race length from 1 to 50 laps. Pick your real F1 circuit from the TRACK cards above.
