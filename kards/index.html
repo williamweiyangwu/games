@@ -772,7 +772,7 @@
   <div id="fit">
     <div id="stage">
       <header>
-        <h1>KARDS LITE<span style="font-size:9px;color:#7d865f;vertical-align:top;margin-left:6px;">v42</span></h1>
+        <h1>KARDS LITE<span style="font-size:9px;color:#7d865f;vertical-align:top;margin-left:6px;">v43</span></h1>
         <div id="turnbar">Player 1's Turn</div>
       </header>
 
@@ -1235,7 +1235,17 @@ var DEFS = {
   uk_bombercmd:  { f: "uk", name: "Bomber Command",  cost: 5, type: "order", art: "☄", fx: { k: "aoe", n: 4 }, premium: true, text: "4 damage to all enemy units." },
   de_blitzorder: { f: "germany", name: "Blitz Orders", cost: 2, type: "order", art: "⚑", fx: { k: "rally" }, premium: true, text: "All your units can attack again." },
   su_reserves:   { f: "ussr", name: "Deep Reserves",  cost: 2, type: "order", art: "✎", fx: { k: "draw", n: 3 }, premium: true, text: "Draw 3 cards." },
-  jp_kamikazeord:{ f: "japan", name: "Kamikaze Wave",  cost: 4, type: "order", art: "✶", fx: { k: "aoe", n: 4 }, premium: true, text: "4 damage to all enemy units." }
+  jp_kamikazeord:{ f: "japan", name: "Kamikaze Wave",  cost: 4, type: "order", art: "✶", fx: { k: "aoe", n: 4 }, premium: true, text: "4 damage to all enemy units." },
+  usa_m10:       { f: "usa", name: "M10 Wolverine",    cost: 4, atk: 4, hp: 3, art: "▣", fx: { k: "random", n: 2 }, premium: true, text: "Deployment: Deal 2 damage to a random enemy." },
+  usa_napalm:    { f: "usa", name: "Napalm Run",       cost: 4, type: "order", art: "☄", fx: { k: "aoe", n: 3 }, premium: true, text: "3 damage to all enemy units." },
+  uk_firefly:    { f: "uk", name: "Sherman Firefly",   cost: 5, atk: 5, hp: 4, art: "▥", fx: { k: "hq", n: 2 }, premium: true, text: "Deployment: Deal 2 damage to the enemy HQ." },
+  uk_ultra:      { f: "uk", name: "Ultra Intelligence", cost: 1, type: "order", art: "✎", fx: { k: "draw", n: 2 }, premium: true, text: "Draw 2 cards." },
+  de_wirbelwind: { f: "germany", name: "Wirbelwind",   cost: 4, atk: 3, hp: 4, art: "▣", guard: true, fx: { k: "random", n: 3 }, premium: true, text: "Guard. Deployment: Deal 3 damage to a random enemy." },
+  de_v1:         { f: "germany", name: "V-1 Barrage",  cost: 4, type: "order", art: "☄", fx: { k: "hq", n: 4 }, premium: true, text: "Deal 4 damage to the enemy HQ." },
+  su_katyushab:  { f: "ussr", name: "Katyusha Battery", cost: 5, atk: 4, hp: 3, art: "✶", fx: { k: "aoe", n: 2 }, premium: true, text: "Deployment: Deal 2 damage to all enemy units." },
+  su_reinforce:  { f: "ussr", name: "Siberian Reinforcements", cost: 3, type: "order", art: "➤", fx: { k: "draw", n: 2 }, premium: true, text: "Draw 2 cards." },
+  jp_yamato:     { f: "japan", name: "Yamato",         cost: 8, atk: 8, hp: 9, art: "⚓", guard: true, fx: { k: "hq", n: 3 }, premium: true, text: "Guard. Deployment: Deal 3 damage to the enemy HQ." },
+  jp_radar:      { f: "japan", name: "Zero Radar Net", cost: 2, type: "order", art: "◎", fx: { k: "draw", n: 2 }, premium: true, text: "Draw 2 cards." }
 };
 var PREMIUM_KEYS = ["usa_b29", "uk_meteor", "de_kingtiger", "su_is3", "jp_shinden",
                     "usa_b52", "uk_typhoon", "de_me262", "su_su100", "jp_akagi",
@@ -1244,7 +1254,10 @@ var PREMIUM_KEYS = ["usa_b29", "uk_meteor", "de_kingtiger", "su_is3", "jp_shinde
                     "de_stug", "de_he162", "de_jagdtiger",
                     "su_t43", "su_il2", "su_is4",
                     "jp_type89", "jp_ki84", "jp_shinano",
-                    "usa_precision", "uk_bombercmd", "de_blitzorder", "su_reserves", "jp_kamikazeord"];
+                    "usa_precision", "uk_bombercmd", "de_blitzorder", "su_reserves", "jp_kamikazeord",
+                    "usa_m10", "usa_napalm", "uk_firefly", "uk_ultra",
+                    "de_wirbelwind", "de_v1", "su_katyushab", "su_reinforce",
+                    "jp_yamato", "jp_radar"];
 
 // Four card levels. Regular cards scale by cost; premium cards have fixed tiers
 // so that more expensive packs can guarantee stronger cards.
@@ -1253,11 +1266,13 @@ var LEVEL_ROMAN = ["I", "II", "III", "IV"];
 var PREMIUM_LEVEL = {
   uk_typhoon: 1,
   de_me262: 2, su_su100: 2, usa_raiders: 2, uk_avre: 2, de_stug: 2, su_t43: 2, jp_type89: 2,
-  de_blitzorder: 2, su_reserves: 2,
+  de_blitzorder: 2, su_reserves: 2, su_reinforce: 2, jp_radar: 2,
+  uk_ultra: 1,
   jp_shinden: 3, uk_meteor: 3, jp_akagi: 3, usa_p47: 3, uk_tempest: 3, de_he162: 3, su_il2: 3, jp_ki84: 3,
   usa_precision: 3, jp_kamikazeord: 3,
+  usa_m10: 3, usa_napalm: 3, uk_firefly: 3, de_wirbelwind: 3, de_v1: 3, su_katyushab: 3,
   usa_b29: 4, su_is3: 4, usa_b52: 4, de_kingtiger: 4, usa_pershing: 4, uk_blackprince: 4, de_jagdtiger: 4, su_is4: 4, jp_shinano: 4,
-  uk_bombercmd: 4 };
+  uk_bombercmd: 4, jp_yamato: 4 };
 // Pack tier -> allowed card levels. Costs rise with the tier.
 var TIER_LEVELS = { 1: [1, 2], 2: [2, 3], 3: [3, 4], 4: [4] };
 var TIER_NAMES = { 1: "LEVEL I-II", 2: "LEVEL II-III", 3: "LEVEL III-IV", 4: "LEVEL IV" };
@@ -3635,7 +3650,7 @@ var TUT_STEPS = [
   { t: "6. ATTACKING", h: "<ul><li>Click your unit, then click an enemy unit or the enemy HQ. Every attack costs the unit's <b>action cost</b>.</li><li>Each unit acts <b>once per turn</b> (move <i>or</i> attack). When two units fight, <b>both</b> deal their attack to each other.</li><li><b>Support-line units</b> can only reach the enemy <b>frontline</b>. <b>Frontline units</b> can reach the enemy <b>support line and HQ</b>.</li><li><b>Guard</b> units must be fought first. <b>Air</b> units ignore Guard and can always hit the HQ.</li><li>A newly deployed unit cannot <b>attack</b> that turn unless it has <b>Blitz</b> \u2014 but any unit may <b>advance to the frontline</b> immediately (that uses its action for the turn).</li></ul>" },
   { t: "7. ORDERS", h: "<p>Orders are one-shot cards \u2014 they resolve, then vanish. A played order is shown in the box on the left for <b>2 seconds</b> before its effect takes place. Orders ignore the frontline and can strike any enemy unit. Each nation has its own orders. The shared effects are:</p><ul><li><b>Damage a unit</b> \u2014 click the order, then pick an enemy unit.</li><li><b>Damage the enemy HQ</b> \u2014 a direct strike.</li><li><b>Damage all enemy units</b> \u2014 a sweeping barrage (hits the HQ if their board is empty).</li><li><b>Heal your HQ</b> \u2014 recover hit points.</li><li><b>Draw cards</b> \u2014 refill your hand.</li><li><b>Gain resource</b> \u2014 bank energy for bigger plays.</li><li><b>Rally</b> \u2014 all your units can attack again.</li></ul>" },
   { t: "8. YOUR COLLECTION", h: "<p>Before a battle, open <b>CHOOSE DECK</b> (or <b>PICK DECK</b>) to select which deck each player will use: the nation's <b>STANDARD</b> deck or your saved <b>CUSTOM</b> deck. Your choice is remembered for that nation. In <b>LOCAL</b> mode use the <b>PLAYER 1 / PLAYER 2</b> toggle to set both decks.</p><ul><li>Open <b>DECK</b> to build your deck right from the <b>card collection</b> \u2014 click a card (or its <b>+</b>) to add a copy, right-click (or <b>-</b>) to remove one. A <b>gold border</b> means it's in your deck.</li><li>Each card tile shows <b>deploy cost</b>, <b>action cost</b> and <b>attack/HP</b>. Each nation keeps its <b>own saved deck</b>; in LOCAL use the <b>PLAYER 1 / PLAYER 2</b> toggle.</li><li>A deck needs <b>exactly 40 cards</b>, at most <b>3 copies</b> each. <b>USE DEFAULT</b> restores the starter deck, <b>SAVE</b> keeps changes.</li><li>Cards marked <b>\u25c6 PREMIUM</b> are locked until you unlock them in the <b>STORE</b> with diamonds.</li><li>Every card has a <b>level I-IV</b> shown in its top corner. Each pack reveals <b>3 random cards</b>; more expensive packs contain higher-level cards: Recruit (I-II), Nation (II-III), War Chest (III-IV), Grand Arsenal (IV).</li><li><b>COLLECTION</b> filters by <b>nation</b>, <b>level I-IV</b> and <b>PREMIUM/REGULAR</b>; use <b>SHOW UNPOSSESSED</b> to reveal locked cards.</li></ul>" },
-  { t: "9. PLAY & MENU", h: "<ul><li><b>LOCAL</b> \u2014 two players share one screen (hot-seat); choose <b>both</b> players' nations.</li><li><b>VS AI</b> \u2014 battle the computer; use <b>AI: EASY/NORMAL/HARD</b> to set its skill.</li><li><b>ONLINE</b> \u2014 HOST gives you a room code to share, or press <b>ROOMS</b> to join a waiting game. <b>LOBBY</b> \u2014 the screen you see when the game opens. Pick <b>LOCAL</b>, <b>VS AI</b> or <b>ONLINE</b>, then press <b>PLAY</b>. In ONLINE you can host, join by code, or browse open rooms \u2014 the battlefield stays hidden until the host presses <b>START BATTLE</b>.</li><li><b>NATION</b> \u2014 choose your nation. <b>CHOOSE DECK</b> \u2014 pick the STANDARD or CUSTOM deck to play before the battle. <b>DECK</b> \u2014 build your deck from your collection.</li><li><b>MISSIONS</b> \u2014 complete daily goals (win battles, deploy units, attack, advance, play orders) to earn <b>diamonds \u25c6</b>. <b>STORE</b> \u2014 spend diamonds on Recruit Packs, War Chests, the Grand Arsenal (5 packs), nation packs that guarantee a faction's card, or any of the 30 premium cards (including premium orders). Each pack reveals 3 random premium cards, and after 5 packs without a top-level card the next pack guarantees one. <b>PACKS</b> \u2014 open your sealed packs to reveal the cards inside; a queued nation pack is marked NEXT. <b>COLLECTION</b> \u2014 see every card you own; use <b>SHOW UNPOSSESSED</b> to reveal the ones you have not unlocked yet.</li><li><b>STATS</b> \u2014 track wins, losses and records. Use <b>EXPORT SAVE</b> to back up your progress before clearing browser data.</li><li><b>TUTORIAL</b> reopens this guide, <b>SOUND</b> toggles audio.</li></ul><p>Good luck, Commander!</p>" }
+  { t: "9. PLAY & MENU", h: "<ul><li><b>LOCAL</b> \u2014 two players share one screen (hot-seat); choose <b>both</b> players' nations.</li><li><b>VS AI</b> \u2014 battle the computer; use <b>AI: EASY/NORMAL/HARD</b> to set its skill.</li><li><b>ONLINE</b> \u2014 HOST gives you a room code to share, or press <b>ROOMS</b> to join a waiting game. <b>LOBBY</b> \u2014 the screen you see when the game opens. Pick <b>LOCAL</b>, <b>VS AI</b> or <b>ONLINE</b>, then press <b>PLAY</b>. In ONLINE you can host, join by code, or browse open rooms \u2014 the battlefield stays hidden until the host presses <b>START BATTLE</b>.</li><li><b>NATION</b> \u2014 choose your nation. <b>CHOOSE DECK</b> \u2014 pick the STANDARD or CUSTOM deck to play before the battle. <b>DECK</b> \u2014 build your deck from your collection.</li><li><b>MISSIONS</b> \u2014 complete daily goals (win battles, deploy units, attack, advance, play orders) to earn <b>diamonds \u25c6</b>. <b>STORE</b> \u2014 spend diamonds on Recruit Packs, War Chests, the Grand Arsenal (5 packs), nation packs that guarantee a faction's card, or any of the 40 premium cards (including premium orders). Each pack reveals 3 random premium cards, and after 5 packs without a top-level card the next pack guarantees one. <b>PACKS</b> \u2014 open your sealed packs to reveal the cards inside; a queued nation pack is marked NEXT. <b>COLLECTION</b> \u2014 see every card you own; use <b>SHOW UNPOSSESSED</b> to reveal the ones you have not unlocked yet.</li><li><b>STATS</b> \u2014 track wins, losses and records. Use <b>EXPORT SAVE</b> to back up your progress before clearing browser data.</li><li><b>TUTORIAL</b> reopens this guide, <b>SOUND</b> toggles audio.</li></ul><p>Good luck, Commander!</p>" }
 ];
 var TUT_PAGE = 0;
 
