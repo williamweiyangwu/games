@@ -23,8 +23,12 @@ function initInput() {
     if (k === 'f3') { e.preventDefault(); perfToggle(); return; }
 
     if (k === 'escape') {
-      if (G.state === 'playing') pauseGame();
-      else if (G.state === 'paused') resumeGame();
+      /* In a room ESC opens the leave panel and leaves the match running; the
+         same key closes it again, so the toggle has to live here. */
+      const pEl = $('pause');
+      if (G.state === 'paused') resumeGame();
+      else if (pEl && pEl.classList.contains('online') && pEl.classList.contains('show')) closeOnlineMenu();
+      else if (G.state === 'playing') pauseGame();
       return;
     }
     if (G.state !== 'playing' || !G.player || !G.player.alive) return;
