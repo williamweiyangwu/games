@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Apex Racing - 3D Race Car</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nJTIzZTUzOTM1Jy8+PHBhdGggZD0nTTUgMjBsMy01aDVsMy0zaDZsNCA0djR6JyBmaWxsPSclMjNmZmYnLz48Y2lyY2xlIGN4PScxMCcgY3k9JzIyJyByPScyLjgnIGZpbGw9JyUyMzExMScvPjxjaXJjbGUgY3g9JzIzJyBjeT0nMjInIHI9JzIuOCcgZmlsbD0nJTIzMTExJy8+PC9zdmc+">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",system-ui,sans-serif}
   html,body{width:100%;height:100%;overflow:hidden;background:#0b1020;color:#fff}
@@ -136,49 +135,14 @@
 .achItem{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px;opacity:.55}
 .achItem.unlocked{opacity:1;color:#ffd75e}
 #pitMsg{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:8px 14px;border-radius:8px;font-size:13px;z-index:20;display:none;pointer-events:none}
- /* ---- pit strategy card: a compact panel, never a full-screen overlay, so
-         the player can still watch the car enter the box while choosing. ---- */
- #pitMenu{position:fixed;left:16px;bottom:62px;width:344px;z-index:24;text-align:left;
-   background:linear-gradient(158deg,rgba(9,22,16,.95),rgba(4,9,16,.96));
-   border:1px solid rgba(124,255,154,.30);border-radius:14px;padding:12px 14px 11px;
-   box-shadow:0 18px 46px rgba(0,0,0,.58)}
- #pitMenu h1{font-size:15px;letter-spacing:.18em;color:#8affb0;margin:0 0 3px;text-shadow:none}
- #pitMenu .pitNote{font-size:10.5px;line-height:1.5;opacity:.62;margin:0 0 9px;max-width:none}
- #pitMenu .pitRow{margin-top:7px;display:block}
- #pitMenu .pickLabel{font-size:9.5px;letter-spacing:.16em;opacity:.55;margin-bottom:4px;text-align:left}
- #pitTyrePick{display:flex;gap:5px;flex-wrap:nowrap}
- #pitTyrePick .card{min-width:0!important;flex:1;padding:6px 1px!important;border-radius:9px}
- #pitTyrePick .card b{font-size:9.5px;letter-spacing:.04em}
- #pitTyrePick .card span{font-size:8.5px;opacity:.6}
- #pitTyrePick .card.sel{box-shadow:0 0 0 2px rgba(255,215,94,.35)}
- #pitMenu .menuBtns{margin-top:9px;display:flex;gap:7px}
- #pitMenu button{padding:8px 12px;font-size:11px;letter-spacing:.1em;flex:1;border-radius:9px}
- #pitOptRow{display:flex;gap:6px;margin-top:7px}
- #pitOptRow .pitOpt{flex:1;display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:pointer;
-   font-size:10px;letter-spacing:.02em;padding:7px 8px;border-radius:9px;
-   border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);opacity:.6}
- #pitOptRow .pitOpt.sel{border-color:#ffd75e;background:rgba(255,157,46,.16);opacity:1}
- #pitOptRow .pitOpt i{color:#ffd75e;font-style:normal;font-size:12px}
- #pitEst{font-size:10px;letter-spacing:.08em;opacity:.72;margin-top:8px}
- #pitEst b{color:#8affb0}
-
- /* ---- live pit-lane HUD: top centre, clear of the strategy card -------- */
- #pitPanel{position:fixed;left:50%;top:72px;transform:translateX(-50%);z-index:21;
-   display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;
-   padding:9px 18px 10px;border-radius:12px;background:rgba(4,10,18,.82);
-   border:1px solid rgba(124,255,154,.28);box-shadow:0 10px 30px rgba(0,0,0,.5);min-width:250px}
- #pitPanel .ppTop{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.18em}
- #pitPanel .ppTop b{color:#8affb0;font-size:12px}
- #ppLimit{font-size:10px;letter-spacing:.12em;padding:2px 7px;border-radius:999px;
-   border:1px solid rgba(255,255,255,.25);opacity:.55}
- #ppLimit.on{border-color:#8affb0;color:#8affb0;opacity:1;background:rgba(124,255,154,.12)}
- #ppBox{font-size:20px;font-weight:800;letter-spacing:.06em;font-variant-numeric:tabular-nums}
- #ppBar{width:100%;height:4px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;display:none}
- #ppBar.on{display:block}
- #ppFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#8affb0,#ffd75e)}
- #ppFoot{font-size:10px;letter-spacing:.1em;opacity:.62}
- #pitPanel.speeding{border-color:#ff5a5a}
- #pitPanel.speeding #ppFoot{color:#ff8a8a;opacity:1}
+ #pitMenu{background:radial-gradient(ellipse at center,rgba(10,30,18,.82),rgba(3,6,14,.95));z-index:22}
+ #pitMenu h1{font-size:40px;color:#8affb0}
+ #pitMenu .pitNote{font-size:13px;opacity:.85;max-width:470px;line-height:1.6}
+ #pitMenu .pitRow{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:2px}
+ #pitRepairRow{display:flex;align-items:center;gap:9px;pointer-events:auto;font-size:14px;cursor:pointer;
+   padding:8px 18px;border:2px solid rgba(255,255,255,.16);border-radius:10px;background:rgba(255,255,255,.05)}
+ #pitRepairRow.sel{border-color:#ffd75e;background:rgba(255,157,46,.16)}
+ #pitRepairMark{color:#ffd75e;font-size:17px}
 #raceLineCanvas{position:fixed;inset:0;pointer-events:none;z-index:1;display:none}
 #verTag{position:fixed;right:10px;bottom:8px;font-size:11px;letter-spacing:.18em;opacity:.5;z-index:30;pointer-events:none}
 </style>
@@ -223,30 +187,17 @@
 <div id="standings" class="hidden"></div>
 <div id="banner" class="hidden"></div>
 <div id="lights" class="hidden"><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div></div>
-  <div id="verTag">v3.31</div>
+  <div id="verTag">v2.67</div>
   <button id="achBtn" class="ghost">ACHIEVEMENTS</button>
   <div id="achPanel"><b style="letter-spacing:.12em">ACHIEVEMENTS</b><div id="achList" style="margin-top:8px"></div></div>
   <div id="pitMsg"></div>
-  <div id="pitPanel" class="hidden">
-    <div class="ppTop"><b>PIT LANE</b><span id="ppLimit">LIMITER 80</span></div>
-    <div id="ppBox">BOX 1</div>
-    <div id="ppBar"><i id="ppFill"></i></div>
-    <div id="ppFoot">PIT LANE SPEED LIMIT</div>
-  </div>
 
-<div id="pitMenu" class="hidden">
+<div id="pitMenu" class="overlay hidden">
   <h1>PIT STOP</h1>
-  <p class="pitNote">The crew is waiting in your team box. Pick the compound before you cross the line — the car takes over on the pit road, stops on its marks and is jacked up.</p>
+  <p class="pitNote">Your car drives itself through the guardrail gap, across the safety buffer and down a pit road behind a second barrier. It stops at the box at the 80 km/h limit. Choose fresh tyres and repairs, then confirm. The stop takes about 2.6 s (plus 1.2 s for repairs) once the car is jacked up — after that you drive out yourself.</p>
   <div class="pitRow"><div class="pickLabel">TYRES</div><div id="pitTyrePick" class="cards"></div></div>
-  <div id="pitOptRow">
-    <div id="pitRepairRow" class="pitOpt sel"><i id="pitRepairMark">&#9745;</i> REPAIR</div>
-    <div id="pitWingRow" class="pitOpt"><i id="pitWingMark">&#9744;</i> FRONT WING</div>
-  </div>
-  <div id="pitEst">STOP TIME <b id="pitEstVal">2.4s</b></div>
-  <div class="menuBtns">
-    <button id="pitConfirmBtn">CONFIRM</button>
-    <button id="pitCancelBtn" class="ghost">CANCEL</button>
-  </div>
+  <div id="pitRepairRow" class="sel"><span id="pitRepairMark">&#9745;</span> REPAIR DAMAGE &mdash; +1.2s STOP TIME</div>
+  <div class="menuBtns"><button id="pitConfirmBtn">CONFIRM &amp; DRIVE OUT</button></div>
 </div>
 
   <div id="touchControls">
@@ -394,11 +345,7 @@
 
 <script src="./lib/three.min.js"></script>
 <script>
-/* The game body is a named function rather than an IIFE so it can wait for
- * Three.js. The local ./lib copy is tried first; if this page has been dropped
- * somewhere without the lib folder, the loader below fetches the same build
- * from a CDN instead of failing with "Cannot start". */
-function apexMain() {
+(function () {
   "use strict";
 
   var errBox = document.getElementById('err');
@@ -431,33 +378,13 @@ function apexMain() {
    * the track edge. A wide safety buffer and a second barrier keep it apart from
    * the circuit; only the two marked gaps let cars cross between them. */
   var PIT_GAP = 8.0;                         // buffer between main rail and pit road (m)
-  var PIT_W = 11.0;                          // pit road width: box lane + fast lane
+  var PIT_W = 6.6;                           // pit road width (m)
   var PIT_INNER_LAT = -(RAIL_LAT + PIT_GAP); // pit-side barrier, outside the main rail
   var PIT_LAT = PIT_INNER_LAT - PIT_W / 2;   // pit road centre
   var PIT_OUTER_LAT = PIT_LAT - PIT_W / 2;   // garage side
   var PIT_RAIL_LAT = PIT_OUTER_LAT - 1.2;    // outer pit barrier
   var PIT_LAT_MIN = PIT_OUTER_LAT + 0.7;
   var PIT_LAT_MAX = PIT_INNER_LAT - 0.7;
-  /* Two lanes, like a real pit lane: cars stop close to their garage, and
-   * everything else drives past in the fast lane, so a car on its marks never
-   * blocks the field behind it. */
-  var PIT_BOX_LAT = PIT_OUTER_LAT + 2.8;     // where a car stops for service
-  var PIT_FAST_LAT = PIT_INNER_LAT - 2.0;    // the through lane
-
-  /* ---- pit lane layout --------------------------------------------- *
-   *  Eleven team boxes line the pit road between the entry and the exit  *
-   *  gap. Two cars per team share a box, so `pitBox` is driver/2.        *
-   * ------------------------------------------------------------------- */
-  var PIT_BOX_COUNT = 11;                    // one per team on the grid
-  var PIT_BOX_LEN = 5.2;                     // painted box length (m)
-  var PIT_BOX_FIRST = -100;                  // s offset of box 0 from the line
-  var PIT_BOX_PITCH = 5.6;                   // spacing between box centres (m)
-  var PIT_LIMIT = 22.2;                      // F1 pit-lane speed limit: 80 km/h
-  var PIT_SERVICE_TYRES = 2.4;               // stationary time for a tyre change
-  var PIT_SERVICE_REPAIR = 1.1;              // extra time for bodywork repairs
-  var PIT_SERVICE_WING = 2.0;                // extra time for a front-wing change
-  var PIT_SERVICE_CHECK = 0.9;               // no tyre change, just a look-over
-  var PIT_SPEED = 20;                        // autopilot cruise speed (~72 km/h)
   var TOTAL_LAPS = 2;
   var CAR_R = 2.3;      // collision radius (m)
   /* Half-extent of a car along a horizontal direction (nx,nz). The body is far
@@ -1870,80 +1797,6 @@ ctrl: [
     return tex;
   }
 
-  /* ---- pit lane textures -------------------------------------------- *
-   *  The pit lane is the one surface the player studies at walking pace,  *
-   *  so it gets real tarmac aggregate instead of a flat grey quad, plus   *
-   *  the two sign faces a real pit wall carries.                          */
-  var pitTexCache = {};
-  function pitAsphaltTexture() {
-    if (pitTexCache.asphalt) return pitTexCache.asphalt;
-    var cv = document.createElement('canvas');
-    cv.width = cv.height = 256;
-    var g = cv.getContext('2d');
-    g.fillStyle = '#565c66';
-    g.fillRect(0, 0, 256, 256);
-    for (var i = 0; i < 6000; i++) {
-      var v = 40 + (Math.random() * 90 | 0);
-      g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 8) + ',' +
-        (0.08 + Math.random() * 0.30).toFixed(2) + ')';
-      g.beginPath();
-      g.arc(Math.random() * 256, Math.random() * 256, 0.5 + Math.random() * 1.8, 0, TAU);
-      g.fill();
-    }
-    // a few darker repair patches and oil stains, so the tiling never reads
-    for (var k = 0; k < 6; k++) {
-      g.fillStyle = 'rgba(18,20,24,' + (0.05 + Math.random() * 0.07).toFixed(2) + ')';
-      g.beginPath();
-      g.ellipse(Math.random() * 256, Math.random() * 256, 22 + Math.random() * 54,
-                12 + Math.random() * 34, Math.random() * 3, 0, TAU);
-      g.fill();
-    }
-    var t = new THREE.CanvasTexture(cv);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 4;
-    pitTexCache.asphalt = t;
-    return t;
-  }
-  // Team name board: flat colour, name in the accent, thin rule underneath.
-  function teamBoardTexture(name, bg, fg) {
-    var key = 'team|' + name + '|' + bg + '|' + fg;
-    if (pitTexCache[key]) return pitTexCache[key];
-    var cv = document.createElement('canvas');
-    cv.width = 1024; cv.height = 128;
-    var g = cv.getContext('2d');
-    g.fillStyle = bg; g.fillRect(0, 0, 1024, 128);
-    g.fillStyle = fg;
-    g.fillRect(0, 106, 1024, 7);
-    g.font = 'bold 70px "Segoe UI",system-ui,sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(name, 512, 56);
-    var t = new THREE.CanvasTexture(cv);
-    t.anisotropy = 4;
-    pitTexCache[key] = t;
-    return t;
-  }
-  // Circular speed-limit sign, like the ones bolted to a real pit wall.
-  function limitSignTexture(num) {
-    var key = 'limit|' + num;
-    if (pitTexCache[key]) return pitTexCache[key];
-    var cv = document.createElement('canvas');
-    cv.width = cv.height = 256;
-    var g = cv.getContext('2d');
-    g.clearRect(0, 0, 256, 256);
-    g.fillStyle = '#ffffff';
-    g.beginPath(); g.arc(128, 128, 122, 0, TAU); g.fill();
-    g.strokeStyle = '#c62828'; g.lineWidth = 28;
-    g.beginPath(); g.arc(128, 128, 103, 0, TAU); g.stroke();
-    g.fillStyle = '#14181f';
-    g.font = 'bold 106px "Segoe UI",system-ui,sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(String(num), 128, 136);
-    var t = new THREE.CanvasTexture(cv);
-    t.anisotropy = 4;
-    pitTexCache[key] = t;
-    return t;
-  }
-
   /* ---------------------------------- the circuit ------------------- */
   var world = new THREE.Group();
   scene.add(world);
@@ -2140,444 +1993,96 @@ ctrl: [
       });
     })();
 
-    /* Painted text on the ground: used for the box numbers and the 80 on the
-     * pit road. Restored here because the pit complex needs it. */
-    function groundSign(text, bg, fg, s, lat, width, length, y) {
-      var mid = wrapS(s);
-      var A = offsetPos(wrapS(mid - length / 2), geomLat(mid - length / 2, lat - width / 2));
-      var B = offsetPos(wrapS(mid + length / 2), geomLat(mid + length / 2, lat - width / 2));
-      var C = offsetPos(wrapS(mid + length / 2), geomLat(mid + length / 2, lat + width / 2));
-      var D = offsetPos(wrapS(mid - length / 2), geomLat(mid - length / 2, lat + width / 2));
-      var g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute([
-        A.x, (y || 0.06) + A.y, A.z, B.x, (y || 0.06) + B.y, B.z,
-        C.x, (y || 0.06) + C.y, C.z, D.x, (y || 0.06) + D.y, D.z
-      ], 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
-      g.computeVertexNormals();
-      world.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({
-        map: signTexture(text, bg, fg), side: THREE.DoubleSide, depthWrite: false
-      })));
-    }
-
-    // ---- pit lane: separate road, eleven team boxes, garages and crew ----
-    /* A pit lane is a service road, not a grey stripe beside the circuit: a
-     * garage block down one side, a pit wall with team stands down the other,
-     * painted boxes with tyre sets and crew, and its own signage. Every bay
-     * reuses the same geometry and material instances, so eleven garages cost
-     * eleven transforms rather than eleven sets of buffers.                 */
+    // ---- separate pit road outside the main guardrail ----
     (function buildPitLane() {
-      pitBoxViz = [];
+      var pitMat = new THREE.MeshLambertMaterial({ color: 0x4d545f });
+      var pitWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      var pitBox = new THREE.MeshLambertMaterial({ color: 0x252b36 });
+      var GUIDE_GREEN = 0x38ff78;   // exact green of the racing-line arrows
       var sStart = pitRoadStart(), sEnd = pitRoadEnd(), total = sEnd - sStart;
+      var segs = 90;
 
-      // Grid order: two cars per team, so box N belongs to team floor(N/2).
-      var TEAMS = [
-        { name: 'MERCEDES',     color: 0x27f4d2 },
-        { name: 'FERRARI',      color: 0xe8002d },
-        { name: 'RED BULL',     color: 0x3671c6 },
-        { name: 'McLAREN',      color: 0xff8000 },
-        { name: 'RACING BULLS', color: 0x6692ff },
-        { name: 'ALPINE',       color: 0x0093cc },
-        { name: 'HAAS',         color: 0xb6babd },
-        { name: 'AUDI',         color: 0xe10626 },
-        { name: 'WILLIAMS',     color: 0x64c4ff },
-        { name: 'ASTON MARTIN', color: 0x229971 },
-        { name: 'CADILLAC',     color: 0xd4af37 }
-      ];
-
-      /* Shared parts. One buffer per part size and one material per colour
-       * keeps eleven fully furnished bays inside a sane draw-call budget. */
-      var geoCache = {}, matCache = {};
-      function bx(w, h, d) {
-        var k = w + '|' + h + '|' + d;
-        if (!geoCache[k]) geoCache[k] = new THREE.BoxGeometry(w, h, d);
-        return geoCache[k];
-      }
-      function lam(hex) {
-        if (!matCache[hex]) matCache[hex] = new THREE.MeshLambertMaterial({ color: hex });
-        return matCache[hex];
-      }
-      /* The scene has one sun and a weak ambient, so anything facing away from
-       * the sun renders almost black. Garage interiors need a little emissive
-       * lift or they read as holes in the wall. */
-      function lamE(hex, emis) {
-        var k = hex + '|e' + emis;
-        if (!matCache[k]) matCache[k] = new THREE.MeshLambertMaterial({ color: hex, emissive: emis });
-        return matCache[k];
-      }
-      var SPH = new THREE.SphereGeometry(1, 10, 8);
-      var DISC = new THREE.CircleGeometry(0.115, 12);
-      var TYRE = new THREE.CylinderGeometry(0.34, 0.34, 0.30, 14);
-      var BLANKET = new THREE.CylinderGeometry(0.355, 0.355, 0.24, 14);
-      var lampGlow = new THREE.MeshBasicMaterial({ color: 0xcfe2ff });
-      var steelMat = lam(0x9aa3b0);
-      var darkMat = lam(0x1b2029);
-
-      // Place a part by track coordinate rather than world position.
-      function part(geo, mat, s, lat, y, yaw) {
-        var m = new THREE.Mesh(geo, mat);
-        var p = offsetPos(wrapS(s), lat);
-        m.position.set(p.x, p.y + y, p.z);
-        m.rotation.y = yaw || 0;
-        world.add(m);
-        return m;
-      }
-      // Same shape as ribbon(), but carrying a tiling texture instead of
-      // vertex colours. Used for the pit asphalt.
-      function uvRibbon(latA, latB, y, s0, s1, steps, uRep, vRep, tex, tint) {
-        var pos = [], nor = [], uv = [], idx = [];
-        for (var i = 0; i <= steps; i++) {
-          var u = i / steps, s = s0 + (s1 - s0) * u;
-          var Pa = offsetPos(s, geomLat(s, latA)), Pb = offsetPos(s, geomLat(s, latB));
-          pos.push(Pa.x, y + Pa.y, Pa.z, Pb.x, y + Pb.y, Pb.z);
-          nor.push(0, 1, 0, 0, 1, 0);
-          uv.push(0, u * vRep, uRep, u * vRep);
-          if (i < steps) { var a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-        }
-        var g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-        g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-        g.setIndex(idx);
-        return new THREE.Mesh(g, new THREE.MeshLambertMaterial({
-          map: tex, color: tint == null ? 0xffffff : tint, side: THREE.DoubleSide
-        }));
-      }
-
-      /* ---- surfaces --------------------------------------------------- */
-      // Service concrete between the circuit rail and the pit wall, so the two
-      // roads read as genuinely separate rather than one wide apron.
+      // A concrete apron fills the buffer between the circuit guardrail and
+      // the pit-side barrier, so the two roads read as genuinely separate.
       world.add(ribbon(-RAIL_LAT - 0.6, PIT_INNER_LAT + 0.6, 0.012,
-        [0.235, 0.245, 0.265], sStart, sEnd, 48));
+        [0.20, 0.22, 0.25], sStart, sEnd, 48));
 
-      // Paved entry/exit links: without these the cars scrub through grass
-      // before they ever reach the pit road.
+      // Paved entry/exit links cross the buffer. Without these the cars would
+      // be scrubbing through gravel before they even reach the pit road.
       var linkColor = [0.30, 0.33, 0.37];
       world.add(ribbon(-HALF_W - 0.3, PIT_INNER_LAT + 0.2, 0.024, linkColor,
         pitEntryStart(), pitEntryEnd(), 18));
       world.add(ribbon(-HALF_W - 0.3, PIT_INNER_LAT + 0.2, 0.024, linkColor,
         pitExitStart(), pitExitEnd(), 12));
 
-      // Inner pit barrier: a second wall outside the main guardrail, sharing
-      // the entry/exit gaps so cars can only cross in those two places.
+      // Inner pit barrier: a second wall outside the main guardrail. It shares
+      // the entry/exit gaps so cars can cross the buffer only in those places.
       world.add(wall(PIT_INNER_LAT, 1.2, 0, 1, P.wallA, {
         s0: sStart, s1: sEnd,
         skips: [[pitEntryStart(), pitEntryEnd()], [pitExitStart(), pitExitEnd()]]
       }));
 
-      // The pit road itself: tiling tarmac, lighter than the racing surface
-      // the way a concrete-lined pit lane always is.
-      world.add(uvRibbon(PIT_OUTER_LAT, PIT_INNER_LAT, 0.028, sStart, sEnd, 110,
-        2.0, total / 4.5, pitAsphaltTexture(), 0xd6dbe2));
-
-      // Edge lines: yellow against the pit wall, white against the garages.
-      for (var i = 0; i < 90; i++) {
-        var sa = sStart + (i / 90) * total, sb = sStart + ((i + 1) / 90) * total;
-        flatMark(sa, sb, PIT_INNER_LAT - 0.45, PIT_INNER_LAT - 0.15, 0xffe94a, 0.034);
-        flatMark(sa, sb, PIT_OUTER_LAT + 0.15, PIT_OUTER_LAT + 0.45, 0xffffff, 0.034);
+      // The pit road is its own asphalt band, with green edge lines matching
+      // the racing-line arrows. It is not layered over the circuit/run-off.
+      for (var i = 0; i < segs; i++) {
+        var sa = sStart + (i / segs) * total;
+        var sb = sStart + ((i + 1) / segs) * total;
+        var a1 = offsetPos(sa, PIT_OUTER_LAT), a2 = offsetPos(sa, PIT_INNER_LAT);
+        var b1 = offsetPos(sb, PIT_OUTER_LAT), b2 = offsetPos(sb, PIT_INNER_LAT);
+        var g = new THREE.BufferGeometry();
+        var verts = new Float32Array([
+          a1.x, 0.028 + a1.y, a1.z, a2.x, 0.028 + a2.y, a2.z, b2.x, 0.028 + b2.y, b2.z,
+          a1.x, 0.028 + a1.y, a1.z, b2.x, 0.028 + b2.y, b2.z, b1.x, 0.028 + b1.y, b1.z
+        ]);
+        g.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+        g.computeVertexNormals();
+        world.add(new THREE.Mesh(g, pitMat));
+        flatMark(sa, sb, PIT_INNER_LAT - 0.45, PIT_INNER_LAT - 0.15, GUIDE_GREEN, 0.034);
+        flatMark(sa, sb, PIT_OUTER_LAT + 0.15, PIT_OUTER_LAT + 0.45, GUIDE_GREEN, 0.034);
       }
 
-      // Threshold apron in front of the garages, with expansion joints.
-      world.add(ribbon(PIT_RAIL_LAT - 0.05, PIT_OUTER_LAT, 0.02, [0.62, 0.64, 0.67],
-        sStart, sEnd, 60));
-      for (var jt = 0; jt < 54; jt++) {
-        var js = sStart + jt * 2.85;
-        flatMark(js, js + 0.09, PIT_RAIL_LAT - 0.05, PIT_OUTER_LAT, 0x4a4f57, 0.026);
-      }
-
-      // Large chevrons peel off the racing line and point at the gap in the
-      // guardrail, so the separate road is obvious well before the entry.
-      for (var q = 0; q < 15; q++) {
+      // Green approach chevrons peel off the racing line and point at the gap
+      // in the guardrail. They share the exact green of the racing-line arrows.
+      for (var q = 0; q < 21; q++) {
         var ca = wrapS(LEN - 185 + q * 4.4);
-        var lat0 = -1.6 - q * 0.72;
-        flatMark(ca, wrapS(ca + 2.6), lat0, lat0 + 0.55, q % 2 ? 0xffe94a : 0xffffff, 0.048);
+        var cb = wrapS(ca + 3.4);
+        var lat0 = -1.6 - q * 0.75;
+        flatMark(ca, cb, lat0, lat0 + 1.05, GUIDE_GREEN, 0.048);
       }
-      // Deceleration bars across the entry link: the approach reads as a
-      // braking area instead of empty tarmac.
-      for (var dz = 0; dz < 9; dz++) {
-        var dzs = pitEntryStart() + 5 + dz * 4.6;
-        flatMark(dzs, dzs + 0.55, -HALF_W + 0.6, PIT_INNER_LAT - 0.5, 0xf0f2f5, 0.032);
-      }
-
-      /* ---- crew figure ------------------------------------------------- */
-      /* A mechanic is one merged buffer, not twelve meshes: boots, two legs,
-       * hips, torso with a belt and shoulder yoke, two arms reaching for the
-       * car, a helmet with a visor and, for the gun men, a wheel gun. Vertex
-       * colours carry the team livery, so fifty-five figures cost fifty-five
-       * draw calls instead of six hundred.                                   */
-      var crewMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-      var crewGeoCache = {};
-
-      function mergeParts(parts) {
-        var pos = [], nor = [], col = [];
-        var m4 = new THREE.Matrix4(), eul = new THREE.Euler(), qt = new THREE.Quaternion();
-        var one = new THREE.Vector3(1, 1, 1), scl = new THREE.Vector3(), tr = new THREE.Vector3();
-        for (var i = 0; i < parts.length; i++) {
-          var p = parts[i];
-          var g = p.g ? p.g.clone() : new THREE.BoxGeometry(p.w, p.h, p.d);
-          g = g.index ? g.toNonIndexed() : g;
-          eul.set(p.rx || 0, p.ry || 0, p.rz || 0);
-          qt.setFromEuler(eul);
-          scl.set(p.sx || 1, p.sy || 1, p.sz || 1);
-          tr.set(p.x || 0, p.y || 0, p.z || 0);
-          m4.compose(tr, qt, scl);
-          g.applyMatrix4(m4);
-          var pa = g.attributes.position.array, na = g.attributes.normal.array;
-          for (var k = 0; k < pa.length; k++) { pos.push(pa[k]); nor.push(na[k]); }
-          var c = new THREE.Color(p.color);
-          for (var v = 0; v < g.attributes.position.count; v++) col.push(c.r, c.g, c.b);
-          g.dispose();
-        }
-        var geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-        geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-        geo.computeBoundingSphere();
-        return geo;
+      for (var q2 = 0; q2 < 7; q2++) {
+        var ra = wrapS(LEN - 175 + q2 * 6);
+        flatMark(ra, wrapS(ra + 3.5), -HALF_W + 1.0, -HALF_W + 2.8, GUIDE_GREEN, 0.05);
       }
 
-      function crewFigure(colour, withGun) {
-        var key = colour + (withGun ? 'g' : '');
-        if (crewGeoCache[key]) return new THREE.Mesh(crewGeoCache[key], crewMat);
-        var DARK = 0x1e232c, SKIN = 0xe8c39e, BOOT = 0x14181f, VIZ = 0x0d1016;
-        var P = [];
-        [-1, 1].forEach(function (sd) {
-          // boot, shin, thigh — separated so the silhouette reads as a person
-          P.push({ w: 0.15, h: 0.10, d: 0.30, x: sd * 0.105, y: 0.05, z: 0.035, color: BOOT });
-          P.push({ w: 0.14, h: 0.36, d: 0.17, x: sd * 0.105, y: 0.28, color: DARK });
-          P.push({ w: 0.15, h: 0.38, d: 0.19, x: sd * 0.105, y: 0.65, color: colour });
-          // arm reaching forward, plus a hand
-          P.push({ w: 0.11, h: 0.40, d: 0.12, x: sd * 0.255, y: 1.20, z: 0.06,
-                   rx: -0.62, color: colour });
-          P.push({ w: 0.10, h: 0.10, d: 0.12, x: sd * 0.255, y: 1.03, z: 0.24, color: DARK });
-        });
-        P.push({ w: 0.36, h: 0.16, d: 0.21, y: 0.86, color: colour });          // hips
-        P.push({ w: 0.40, h: 0.44, d: 0.24, y: 1.16, color: colour });          // torso
-        P.push({ w: 0.42, h: 0.055, d: 0.25, y: 0.955, color: DARK });          // belt
-        P.push({ w: 0.47, h: 0.10, d: 0.25, y: 1.40, color: colour });          // shoulder yoke
-        P.push({ w: 0.11, h: 0.08, d: 0.11, y: 1.465, color: DARK });           // neck
-        P.push({ w: 0.20, h: 0.06, d: 0.20, y: 1.50, color: SKIN });            // jaw
-        P.push({ g: SPH, sx: 0.118, sy: 0.128, sz: 0.122, y: 1.60, color: colour });
-        P.push({ w: 0.175, h: 0.075, d: 0.045, y: 1.605, z: 0.105, color: VIZ });
-        // a thin reflective band across the chest reads as a sponsor strip
-        P.push({ w: 0.30, h: 0.05, d: 0.005, y: 1.27, z: 0.122, color: 0xf2f5f8 });
-        if (withGun) {
-          P.push({ w: 0.11, h: 0.11, d: 0.26, x: 0.255, y: 1.02, z: 0.30, color: 0x8d949f });
-          P.push({ w: 0.06, h: 0.06, d: 0.16, x: 0.255, y: 1.02, z: 0.44, color: 0x5a616b });
-        }
-        var geo = mergeParts(P);
-        crewGeoCache[key] = geo;
-        return new THREE.Mesh(geo, crewMat);
+      // Entry/exit markers sit in the two guardrail gaps.
+      [pitEntryStart(), pitExitEnd()].forEach(function (ss) {
+        var s = wrapS(ss);
+        var m = offsetPos(s, PIT_INNER_LAT + 1.4);
+        var mark = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.04, 5.0), pitWhite);
+        mark.position.set(m.x, 0.035 + m.y, m.z);
+        mark.rotation.y = yawAt(s);
+        world.add(mark);
+        var cone = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.9, 16), new THREE.MeshLambertMaterial({ color: 0xff6600 }));
+        cone.position.set(m.x, 0.45 + m.y, m.z);
+        world.add(cone);
+      });
+
+      // Garage boxes sit behind the outer pit barrier, not on the racing surface.
+      for (var b = 0; b < 7; b++) {
+        var sbx = wrapS(LEN - 100 + b * 8);
+        var pb = offsetPos(sbx, PIT_OUTER_LAT - 3.4);
+        var box = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.05, 7.0), pitBox);
+        box.position.set(pb.x, 0.03 + pb.y, pb.z);
+        box.rotation.y = yawAt(sbx);
+        world.add(box);
+        var ob = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.055, 0.2), pitWhite);
+        ob.position.set(pb.x, 0.032 + pb.y, pb.z);
+        ob.rotation.y = yawAt(sbx);
+        world.add(ob);
       }
 
-      /* ---- garage workshop kit ----------------------------------------- */
-      // Bench, monitor, tool chest and a tyre rack, merged into a single
-      // buffer and instanced once per bay. Local frame: +x runs from the back
-      // wall towards the pit lane, +z runs along the track, y is up.
-      var bayKitGeo = null;
-      function bayKit() {
-        if (bayKitGeo) return bayKitGeo;
-        var STEEL = 0x8d949e, FRAME = 0x5f6670, DARK = 0x151a22, RED = 0xa8352f;
-        var P = [];
-        // work bench against the back wall
-        P.push({ w: 0.58, h: 0.86, d: 2.30, x: 0.32, y: 0.45, color: FRAME });
-        P.push({ w: 0.66, h: 0.06, d: 2.42, x: 0.33, y: 0.91, color: STEEL });
-        // monitor and keyboard on the bench
-        P.push({ w: 0.05, h: 0.36, d: 0.58, x: 0.20, y: 1.14, z: 0.62, color: DARK });
-        P.push({ w: 0.26, h: 0.03, d: 0.44, x: 0.34, y: 0.96, z: 0.62, color: 0x3a414b });
-        // tool chest in the corner
-        P.push({ w: 0.54, h: 1.18, d: 0.82, x: 0.29, y: 0.59, z: -1.72, color: RED });
-        P.push({ w: 0.56, h: 0.05, d: 0.84, x: 0.29, y: 0.78, z: -1.72, color: 0x7a2620 });
-        // tyre rack at the other end: two posts, two shelves, three tyres
-        [-1, 1].forEach(function (sd) {
-          P.push({ w: 0.07, h: 1.90, d: 0.07, x: 0.34, y: 0.95, z: 1.90 + sd * 0.52, color: FRAME });
-        });
-        [0.72, 1.36].forEach(function (sy) {
-          P.push({ w: 0.56, h: 0.05, d: 1.14, x: 0.34, y: sy, z: 1.90, color: STEEL });
-        });
-        // two tyres side by side on the lower shelf, one stacked on the left
-        P.push({ g: TYRE, x: 0.34, y: 0.895, z: 1.56, color: 0x1b2029 });
-        P.push({ g: TYRE, x: 0.34, y: 0.895, z: 2.24, color: 0x1b2029 });
-        P.push({ g: TYRE, x: 0.34, y: 1.195, z: 1.56, color: 0x242a33 });
-        // in this frame local +x points away from the lane, so flip the kit
-        P.forEach(function (p) { p.x = -(p.x || 0); });
-        bayKitGeo = mergeParts(P);
-        return bayKitGeo;
-      }
-
-      /* ---- the garage block and its eleven boxes ---------------------- */
-      var boxW = 3.8;                        // painted box width (m)
-      var BAY_D = 6.0, BAY_H = 3.4;          // garage depth / clear opening height
-      var BAY_W = PIT_BOX_PITCH - 0.75;      // clear width of one bay
-      var bayFront = PIT_RAIL_LAT - 0.15;    // frontage, just behind the threshold
-      var bayMid = bayFront - BAY_D / 2;
-      var bayBack = bayFront - BAY_D;
-      var boxFirst = pitBoxSFor(0) - PIT_BOX_PITCH / 2;
-      var boxLast = pitBoxSFor(PIT_BOX_COUNT - 1) + PIT_BOX_PITCH / 2;
-
-      for (var b = 0; b < PIT_BOX_COUNT; b++) {
-        var bs = pitBoxSFor(b);
-        var team = TEAMS[b % TEAMS.length];
-        var yawB = yawAt(bs);
-        var teamMat = lam(team.color);
-
-        /* --- painted box on the road --- */
-        flatMark(bs - PIT_BOX_LEN / 2, bs + PIT_BOX_LEN / 2,
-                 PIT_BOX_LAT - boxW / 2, PIT_BOX_LAT + boxW / 2, 0x4e5661, 0.036);
-        // rubbered-in centre, where every car ends up stopping
-        flatMark(bs - 1.9, bs + 1.9, PIT_BOX_LAT - 1.15, PIT_BOX_LAT + 1.15, 0x434a55, 0.039);
-        var e = 0.22;
-        flatMark(bs - PIT_BOX_LEN / 2, bs + PIT_BOX_LEN / 2,
-                 PIT_BOX_LAT - boxW / 2, PIT_BOX_LAT - boxW / 2 + e, 0xffffff, 0.041);
-        flatMark(bs - PIT_BOX_LEN / 2, bs + PIT_BOX_LEN / 2,
-                 PIT_BOX_LAT + boxW / 2 - e, PIT_BOX_LAT + boxW / 2, 0xffffff, 0.041);
-        flatMark(bs - PIT_BOX_LEN / 2, bs - PIT_BOX_LEN / 2 + e,
-                 PIT_BOX_LAT - boxW / 2, PIT_BOX_LAT + boxW / 2, 0xffffff, 0.041);
-        flatMark(bs + PIT_BOX_LEN / 2 - e, bs + PIT_BOX_LEN / 2,
-                 PIT_BOX_LAT - boxW / 2, PIT_BOX_LAT + boxW / 2, 0xffffff, 0.041);
-        // team colour stripe down the garage side of the box
-        flatMark(bs - PIT_BOX_LEN / 2 + e, bs + PIT_BOX_LEN / 2 - e,
-                 PIT_BOX_LAT - boxW / 2 + e, PIT_BOX_LAT - boxW / 2 + 0.58, team.color, 0.043);
-        // box number painted on the approach, so the driver reads it in time
-        try {
-          groundSign(String(b + 1), '#4e5661', '#ffffff',
-            bs - PIT_BOX_LEN / 2 - 1.45, PIT_BOX_LAT, 1.45, 1.45, 0.044);
-        } catch (err) {}
-
-        /* --- garage bay: floor, back wall, piers, ceiling, lit strip --- */
-        part(bx(BAY_D, 0.06, BAY_W), lamE(0xb4bac2, 0x2f353d), bs, bayMid, 0.05, yawB);
-        // light spilling out of the bay, painted on the apron
-        flatMark(bs - BAY_W / 2 + 0.4, bs + BAY_W / 2 - 0.4,
-                 PIT_OUTER_LAT, PIT_OUTER_LAT + 0.9, 0xc4cad2, 0.031);
-        part(bx(0.28, BAY_H, PIT_BOX_PITCH + 0.2), lamE(0x77808c, 0x262d36), bs, bayBack, BAY_H / 2, yawB);
-        [-1, 1].forEach(function (sd) {
-          part(bx(BAY_D, BAY_H, 0.76), lamE(0x9ba2ab, 0x2e353f),
-            bs + sd * BAY_W / 2, bayMid, BAY_H / 2, yawB);
-        });
-        part(bx(BAY_D, 0.18, PIT_BOX_PITCH + 0.2), lamE(0x2b323d, 0x1c222a), bs, bayMid, BAY_H, yawB);
-        // ceiling light panels: the bright bands that read as an open garage
-        part(bx(1.1, 0.05, BAY_W * 0.74), lampGlow, bs, bayMid + 0.4, BAY_H - 0.12, yawB);
-        part(bx(1.1, 0.05, BAY_W * 0.74), lampGlow, bs, bayMid + 2.2, BAY_H - 0.12, yawB);
-        part(bx(0.9, 0.05, BAY_W * 0.80), lampGlow, bs, bayFront - 0.55, BAY_H - 0.10, yawB);
-        // a lit rear wall, so the bay reads as an illuminated workshop
-        var litPanel = new THREE.Mesh(new THREE.PlaneGeometry(BAY_W * 0.72, 1.55),
-          new THREE.MeshBasicMaterial({ color: 0xc3cfdc }));
-        var lpP = offsetPos(bs, bayBack + 0.17);
-        litPanel.position.set(lpP.x, lpP.y + 1.72, lpP.z);
-        litPanel.rotation.y = yawB - Math.PI / 2;
-        world.add(litPanel);
-        // floor pool under the strip
-        flatMark(bs - BAY_W * 0.34, bs + BAY_W * 0.34,
-                 bayBack + 0.5, bayFront - 0.4, 0xaeb6c0, 0.088);
-        // workshop kit: bench, monitor, cabinet, tyre rack — one merged mesh
-        part(bayKit(), crewMat, bs, bayBack + 0.02, 0, yawB);
-
-        // roller-shutter housing over the opening
-        part(bx(0.5, 0.5, BAY_W), lamE(0x6d7480, 0x1f252d), bs, bayFront - 0.15, BAY_H - 0.05, yawB);
-        // cantilevered canopy over the box, with the team name on its edge
-        part(bx(2.4, 0.22, PIT_BOX_PITCH + 0.2), lamE(0x5d6673, 0x232a34), bs, bayFront + 1.2, BAY_H + 0.11, yawB);
-        // strip lights in the canopy soffit, so the overhang is not a black slab
-        part(bx(1.5, 0.05, BAY_W * 0.72), lampGlow, bs, bayFront + 1.15, BAY_H - 0.02, yawB);
-        part(bx(0.26, 0.85, PIT_BOX_PITCH + 0.2), teamMat, bs, bayFront + 2.35, BAY_H + 0.45, yawB);
-        // roof slab, so the building has a visible top edge
-        part(bx(BAY_D, 0.2, PIT_BOX_PITCH + 0.2), lam(0x333a46), bs, bayMid, BAY_H + 0.75, yawB);
-
-        // team name on the canopy fascia, facing the pit lane
-        try {
-          var fb = offsetPos(bs, bayFront + 2.49);
-          var board = new THREE.Mesh(new THREE.PlaneGeometry(BAY_W * 0.82, 0.62),
-            new THREE.MeshBasicMaterial({
-              map: teamBoardTexture(team.name, '#0f1319', '#ffffff'), side: THREE.DoubleSide
-            }));
-          board.position.set(fb.x, fb.y + BAY_H + 0.45, fb.z);
-          board.rotation.y = yawB - Math.PI / 2;
-          world.add(board);
-        } catch (err) {}
-
-        /* --- tyre sets waiting on the threshold, compound-coloured --- */
-        [[-1.7, 0xdc2626], [1.7, 0xf2c400]].forEach(function (ts) {
-          var stackS = wrapS(bs + ts[0]);
-          var stackLat = PIT_OUTER_LAT - 0.62;
-          for (var ty = 0; ty < 4; ty++) {
-            part(TYRE, darkMat, stackS, stackLat, 0.16 + ty * 0.31, 0);
-          }
-          part(BLANKET, lam(ts[1]), stackS, stackLat, 1.09, 0);
-        });
-
-        /* --- crew: four wheel guns and the front jack --- */
-        var crew = [];
-        [[1.95, -1.62, Math.PI / 2, 1], [1.95, 1.62, -Math.PI / 2, 1],
-         [-1.95, -1.62, Math.PI / 2, 1], [-1.95, 1.62, -Math.PI / 2, 1],
-         [3.05, 0.00, Math.PI, 0]].forEach(function (sp) {
-          var g = crewFigure(team.color, !!sp[3]);
-          var p = offsetPos(wrapS(bs + sp[0]), PIT_BOX_LAT + sp[1]);
-          g.position.set(p.x, p.y, p.z);
-          g.rotation.y = yawB + sp[2];
-          g.userData.baseY = p.y;
-          g.userData.homeYaw = g.rotation.y;
-          world.add(g);
-          crew.push(g);
-        });
-
-        /* --- release light board at the head of the box --- */
-        var lbS = wrapS(bs - PIT_BOX_LEN / 2 - 1.3);
-        var lbLat = PIT_OUTER_LAT - 0.55;
-        part(new THREE.CylinderGeometry(0.05, 0.05, 1.5, 6), steelMat, lbS, lbLat, 0.75, 0);
-        part(bx(0.12, 0.92, 0.5), lam(0x14181f), lbS, lbLat, 1.95, yawB);
-        var lampMats = [], dims = [0x3a0c0c, 0x3a2a08, 0x0c3a18];
-        for (var lr = 0; lr < 3; lr++) {
-          var lm = new THREE.MeshBasicMaterial({ color: dims[lr] });
-          var disc = new THREE.Mesh(DISC, lm);
-          var lp2 = offsetPos(lbS, lbLat + 0.09);
-          disc.position.set(lp2.x, lp2.y + 2.24 - lr * 0.28, lp2.z);
-          disc.rotation.y = yawB - Math.PI / 2;
-          world.add(disc);
-          lampMats.push(lm);
-        }
-
-        /* --- team pit wall, directly opposite the garage --- */
-        var stLat = PIT_INNER_LAT + 2.15;
-        part(bx(0.95, 1.05, 2.9), lam(0x646b76), bs, stLat, 0.52, yawB);
-        part(bx(0.58, 0.08, 2.55), lam(0x20252d), bs, stLat - 0.2, 1.09, yawB);
-        part(bx(0.07, 0.40, 2.55), teamMat, bs, stLat + 0.33, 0.86, yawB);
-        for (var mo = 0; mo < 3; mo++) {
-          part(bx(0.09, 0.30, 0.44), lam(0x0d1015),
-            bs + (mo - 1) * 0.66, stLat - 0.30, 1.28, yawB);
-        }
-        for (var eng = 0; eng < 2; eng++) {
-          var eg = crewFigure(team.color, true);
-          var ep = offsetPos(wrapS(bs + (eng - 0.5) * 0.95), stLat + 0.52);
-          eg.position.set(ep.x, ep.y + 1.05, ep.z);
-          eg.rotation.y = yawB + Math.PI / 2;
-          eg.userData.baseY = ep.y + 1.05;
-          world.add(eg);
-        }
-        // radio mast at the end of the stand
-        part(new THREE.CylinderGeometry(0.035, 0.045, 2.6, 6), steelMat,
-          bs + 1.2, stLat + 0.1, 2.2, 0);
-        part(bx(0.12, 0.5, 0.12), lam(0x2b3240), bs + 1.2, stLat + 0.1, 3.4, yawB);
-
-        // floodlight mast every third bay
-        if (b % 3 === 0) {
-          part(new THREE.CylinderGeometry(0.07, 0.10, 5.0, 6), steelMat,
-            bs, bayBack + 0.6, BAY_H + 2.5, 0);
-          part(bx(1.0, 0.28, 0.6), lam(0x2b3240), bs, bayBack + 0.6, BAY_H + 4.9, yawB);
-          part(bx(0.86, 0.05, 0.48), lampGlow, bs, bayBack + 0.6, BAY_H + 4.74, yawB);
-        }
-
-        pitBoxViz.push({
-          s: bs, lampMats: lampMats, crew: crew,
-          team: team.color, name: team.name
-        });
-      }
-
-      /* ---- outer barrier ---------------------------------------------- */
-      // Across the garage block the barrier drops to a threshold kerb so the
-      // bays open onto the pit lane the way they do at a real circuit. The
-      // physics backstop below still runs the full length.
-      world.add(wall(PIT_RAIL_LAT, 1.4, 0, 1, P.wallA, { s0: sStart, s1: boxFirst }));
-      world.add(wall(PIT_RAIL_LAT, 1.4, 0, 1, P.wallA, { s0: boxLast, s1: sEnd }));
-      world.add(wall(PIT_RAIL_LAT, 0.22, 0, 1, [0.86, 0.88, 0.9], { s0: boxFirst, s1: boxLast }));
+      // Outer pit barrier: a continuous wall on the garage side of the new road.
+      world.add(wall(PIT_RAIL_LAT, 1.4, 0, 1, P.wallA, { s0: sStart, s1: sEnd }));
 
       // Physics backstops for the widened pit corridor: the inner wall only
       // exists between the gaps; the outer wall runs the whole pit road.
@@ -2594,87 +2099,11 @@ ctrl: [
       addWallSolids(PIT_INNER_LAT + 1.2, pitEntryEnd() + 5, pitExitStart() - 5, 0.25, 24);
       addWallSolids(PIT_RAIL_LAT - 0.2, sStart, sEnd, 0.35, 38);
 
-      /* ---- signage ---------------------------------------------------- */
-      // Circular 80 km/h signs bolted to the pit wall, facing the pit lane.
-      for (var sb2 = 0; sb2 < 4; sb2++) {
-        var ss2 = wrapS(sStart + 26 + sb2 * 33);
-        try {
-          var sp2 = offsetPos(ss2, PIT_INNER_LAT - 0.62);
-          var sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5),
-            new THREE.MeshBasicMaterial({
-              map: limitSignTexture(80), transparent: true, side: THREE.DoubleSide
-            }));
-          sign.position.set(sp2.x, sp2.y + 2.35, sp2.z);
-          sign.rotation.y = yawAt(ss2) + Math.PI / 2;
-          world.add(sign);
-          var post2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.35, 6), steelMat);
-          post2.position.set(sp2.x, sp2.y + 1.17, sp2.z);
-          world.add(post2);
-        } catch (err) {}
-      }
-
-      // Limit line and painted limit on the road where the pit lane starts.
-      flatMark(sStart + 1.0, sStart + 1.7, PIT_OUTER_LAT, PIT_INNER_LAT, 0xffffff, 0.036);
-      try { groundSign('80', '#4e5661', '#ffffff', sStart + 7.5, PIT_FAST_LAT, 2.0, 2.6, 0.04); } catch (err) {}
-
-      // Pit exit blend line: a solid white line peeling off the pit road and
-      // merging onto the racing line, like the one drivers may not cross.
-      for (var bl = 0; bl < 26; bl++) {
-        var u0 = bl / 26, u1 = (bl + 1) / 26;
-        var eS0 = pitExitStart() + (pitExitEnd() - pitExitStart()) * u0;
-        var eS1 = pitExitStart() + (pitExitEnd() - pitExitStart()) * u1;
-        var l0 = PIT_INNER_LAT + 0.5 + (-HALF_W + 0.55 - (PIT_INNER_LAT + 0.5)) * u0;
-        var l1 = PIT_INNER_LAT + 0.5 + (-HALF_W + 0.55 - (PIT_INNER_LAT + 0.5)) * u1;
-        flatMark(eS0, eS1, l0, l1, 0xffffff, 0.036);
-      }
-
-      // Gantry over the pit entry.
-      try {
-        var gantryS = wrapS(LEN - 128);
-        var gp = offsetPos(gantryS, 0);
-        var gboard = new THREE.Mesh(new THREE.PlaneGeometry(17, 3.8),
-          new THREE.MeshBasicMaterial({ map: signTexture('PIT ENTRY', '#b91c1c', '#ffe94a'), side: THREE.DoubleSide }));
-        gboard.position.set(gp.x, 7.4 + gp.y, gp.z);
-        gboard.rotation.y = yawAt(gantryS) + Math.PI;
-        world.add(gboard);
-        [-1, 1].forEach(function (side) {
-          var pp = offsetPos(gantryS, side * (HALF_W + 1.1));
-          var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 7.4, 8),
-            new THREE.MeshLambertMaterial({ color: 0xb8c0cc }));
-          leg.position.set(pp.x, 3.7 + pp.y, pp.z);
-          world.add(leg);
-          var beacon = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 8),
-            new THREE.MeshBasicMaterial({ color: 0xffd400 }));
-          beacon.position.set(pp.x, 7.6 + pp.y, pp.z);
-          world.add(beacon);
-        });
-      } catch (err) {}
-
-      // Pit exit gantry with a green release lamp: the last thing a driver
-      // sees before rejoining.
-      try {
-        var exS = pitExitStart();
-        var ep2 = offsetPos(exS, PIT_LAT);
-        var eboard = new THREE.Mesh(new THREE.PlaneGeometry(11, 3.2),
-          new THREE.MeshBasicMaterial({ map: signTexture('PIT EXIT', '#065f46', '#ffffff'), side: THREE.DoubleSide }));
-        eboard.position.set(ep2.x, 6.6 + ep2.y, ep2.z);
-        eboard.rotation.y = yawAt(exS) + Math.PI;
-        world.add(eboard);
-        [PIT_OUTER_LAT - 0.6, PIT_INNER_LAT + 0.6].forEach(function (lg) {
-          var lp3 = offsetPos(exS, lg);
-          var leg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 6.6, 8), steelMat);
-          leg2.position.set(lp3.x, 3.3 + lp3.y, lp3.z);
-          world.add(leg2);
-        });
-        var go = offsetPos(exS, PIT_LAT);
-        var goLamp = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8),
-          new THREE.MeshBasicMaterial({ color: 0x2bff5e }));
-        goLamp.position.set(go.x, 5.2 + go.y, go.z);
-        world.add(goLamp);
-      } catch (err) {}
-
+      // Pit guidance is painted only: chevrons, cones and the two barrier gaps.
+      // No text boards or gantries remain.
     })();
-    // F1-style DRS zone markers
+
+    // F1-style DRS zone markings, without any DRS ZONE boards.
     (function drsZones() {
       [0.22, 0.62].forEach(function (frac) {
         var ds = frac * LEN;
@@ -2878,10 +2307,6 @@ ctrl: [
     // Wheels - F1 proportions (larger rear, exposed)
     var fwGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.32, 18);
     var rwGeo = new THREE.CylinderGeometry(0.41, 0.41, 0.36, 18);
-    // Sidewall band recoloured whenever the compound changes, so a pit stop is
-    // visible on the car itself and not just on the HUD.
-    var ringMat = new THREE.MeshBasicMaterial({ color: 0xffd60a });
-    var tyreRings = [];
     [[-0.95, 0.36, 1.95, fwGeo, 0.36], [0.95, 0.36, 1.95, fwGeo, 0.36], [-0.98, 0.41, -1.45, rwGeo, 0.41], [0.98, 0.41, -1.45, rwGeo, 0.41]].forEach(function (p) {
       var w = new THREE.Mesh(p[3], tireMat);
       w.rotation.z = Math.PI / 2;
@@ -2892,11 +2317,6 @@ ctrl: [
       rim.rotation.z = Math.PI / 2;
       rim.position.set(p[0], p[1], p[2]);
       body.add(rim);
-      var ring = new THREE.Mesh(new THREE.TorusGeometry(p[4] * 0.88, 0.032, 6, 20), ringMat);
-      ring.rotation.y = Math.PI / 2;
-      ring.position.set(p[0] + Math.sign(p[0]) * (p[3].parameters.height / 2 + 0.012), p[1], p[2]);
-      body.add(ring);
-      tyreRings.push(ringMat);
     });
 
     var shadow = new THREE.Mesh(new THREE.CircleGeometry(1.8, 16),
@@ -2936,19 +2356,19 @@ ctrl: [
       r.rotation.z = Math.PI / 2; r.position.set(tp[0], tp[1], tp[2]); cockpit.add(r);
     });
 
-    // Cockpit halo: thin visible frame with the stalk kept low, out of the sightline.
+    // Cockpit halo: match the measured reference onboard view. A compact upper
+    // hoop, slim centre stalk and two side rails frame the view without the
+    // oversized pillar that used to fill the middle of the screen.
     var haloC = new THREE.MeshLambertMaterial({ color: 0x14171c });
-    var haloTop = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.016, 8, 24, Math.PI), haloC);
-    haloTop.rotation.x = Math.PI / 2;
-    haloTop.rotation.z = Math.PI;
-    haloTop.position.set(0, 1.18, 0.1); cockpit.add(haloTop);
-    // Slim front stalk sits below the driving line, so it reads as a halo
-    // without filling the middle of the screen.
-    var haloFrontC = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.26, 0.04), haloC);
+    var haloTop = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.055, 0.07), haloC);
+    haloTop.name = 'halo';
+    haloTop.position.set(0, 1.55, 1.0); cockpit.add(haloTop);
+    var haloFrontC = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.47, 0.06), haloC);
     haloFrontC.name = 'halo';
-    haloFrontC.position.set(0, 0.8, 0.66); cockpit.add(haloFrontC);
-    [[-0.3, 0.99, 0.12], [0.3, 0.99, 0.12]].forEach(function (hp) {
-      var hs = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.3, 0.028), haloC);
+    haloFrontC.position.set(0, 1.12, 0.8); cockpit.add(haloFrontC);
+    [[-0.28, 1.09, 0.5], [0.28, 1.09, 0.5]].forEach(function (hp) {
+      var hs = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.58, 0.045), haloC);
+      hs.name = 'halo';
       hs.position.set(hp[0], hp[1], hp[2]); hs.rotation.x = -0.1; cockpit.add(hs);
     });
     // Rear halo mount stays behind the driver and out of the view.
@@ -3008,7 +2428,6 @@ ctrl: [
       side.position.set(sp[0], sp[1], sp[2]); cockpit.add(side);
     });
 
-    g.userData.tyreRings = tyreRings;
     return g;
   }
 
@@ -3153,15 +2572,9 @@ ctrl: [
       tyre: 1, tyreWear: 0, damage: 0, damageState: 0, retired: false, exploded: false, wrecked: false, wreckYawRate: 0,
       inPits: false, pitExitLock: false, pitPhase: 0, pitT: 0, pitted: false, jumpStart: false,
       pitCount: 0, lastPitLap: -1, penalty: 0, lightPenalty: 0, pos: 0, gridSlot: -1,
-      aiPit: 0, aiPitT: 0, aiPitTyre: 1, pitSpeedWarned: false,
-      // Pit box is the team's: two cars per team share one, like the real pit
-      // wall. The threshold staggers when each AI decides it needs rubber.
-      pitBox: Math.floor(cars.length / 2), pitThreshold: 0.42 + Math.random() * 0.28,
-      jack: 0, pitLimiter: false
+      aiPit: 0, aiPitT: 0, aiPitTyre: 1, pitSpeedWarned: false
     };
     c.body = c.mesh.getObjectByName('body');
-    c.tyreRings = c.mesh.userData.tyreRings;
-    applyTyreVisual(c);
     c.cockpit = c.mesh.getObjectByName('cockpit');
     c.wheel = c.mesh.getObjectByName('wheel');
     c.nameTag = makeNameTag(spec.name, spec.color);
@@ -3206,7 +2619,8 @@ ctrl: [
     if (e.code === 'KeyR') { if (started && !paused && !raceOver) recoverPlayer(); }
     if (e.code === 'KeyM') { audio.on = !audio.on; flash(audio.on ? 'SOUND ON' : 'SOUND OFF'); }
     if (e.code === 'KeyP' && started && lightsOut && !raceOver && !paused && !pitAuto) {
-      requestPit();
+      if (player && nearPitApproach(player)) beginPit();
+      else flash('PIT LANE IS AHEAD — approach the start/finish to pit');
     }
     if (e.code === 'Escape' && started && !raceOver) togglePause();
   });
@@ -3424,10 +2838,8 @@ ctrl: [
     });
     applyWeather();
     placeOnGrid();
-    pitAuto = false; pitStage = 0; pitT = 0; pitReq = false;
-    pitWasInLane = false; pitEntryDone = false; pitMenuConfirmed = false;
+    pitAuto = false; pitPhase = 0; pitServiceTime = 0;
     var pm = document.getElementById('pitMenu'); if (pm) pm.classList.add('hidden');
-    var pp = document.getElementById('pitPanel'); if (pp) pp.classList.add('hidden');
     gameOverScreen.classList.add('hidden');
     pauseScreen.classList.add('hidden');
     menu.classList.add('hidden');
@@ -3536,7 +2948,6 @@ ctrl: [
       c.lapStart = 0; c.wobble = 0; c.halfPassed = false; c.stuck = 0;
       c.rev = 0; c.revDist = 0; c.revLock = 0;
       c.penalty = 0; c.lightPenalty = 0; c.inPits = false; c.pitExitLock = false; c.aiPit = 0; c.aiPitT = 0; c.pitSpeedWarned = false; c.pitPhase = 0; c.pitT = 0;
-      c.jack = 0; c.pitLimiter = false; c.parked = false;
       c.retired = false; c.exploded = false; c.wrecked = false; c.wreckYawRate = 0; c.jumpStart = false;
       c.i = -1;
       var pr = projectTrack(c.x, c.z, -1);
@@ -3560,8 +2971,8 @@ ctrl: [
       goTimer = -1;
       clock = 0;
       clearSmoke();
-      pitAuto = false; pitStage = 0; pitT = 0; pitReq = false;
-      pitWasInLane = false; pitEntryDone = false; pitMenuConfirmed = false;
+      pitServiceTime = 0;
+      pitAuto = false; pitPhase = 0;
       var pm = document.getElementById('pitMenu'); if (pm) pm.classList.add('hidden');
       var pmsg = document.getElementById('pitMsg'); if (pmsg) pmsg.style.display = 'none';
       _achErs = false;
@@ -3836,14 +3247,6 @@ ctrl: [
       } else { c.vx = 0; c.vz = 0; }
       if (Math.hypot(c.vx, c.vz) < 0.3) { c.vx = 0; c.vz = 0; c.wreckYawRate = 0; }
     }
-    /* A car being serviced is on its jacks: it must not creep. Holding the
-     * brake at a standstill actually drives the car backwards, so a parked car
-     * is frozen outright instead. */
-    if (c.parked) {
-      c.vx = 0; c.vz = 0; c.speed = 0; c.ersActive = false; c.steer = 0;
-      syncMesh(c);
-      return;
-    }
 
     var fw = { x: Math.sin(c.yaw), z: Math.cos(c.yaw) };
     var rt = { x: -fw.z, z: fw.x };
@@ -3875,13 +3278,6 @@ ctrl: [
         var damp = 1 - Math.min(1, 1.6 * dt);
         c.vx *= damp; c.vz *= damp;
         if (Math.hypot(c.vx, c.vz) < 0.4) { c.vx = 0; c.vz = 0; }
-      }
-
-      // Pit-lane limiter: the same hard cap the drivers have on a wheel button.
-      // It trims forward velocity, so the car still steers and brakes normally.
-      if (c.pitLimiter) {
-        var vL = c.vx * fw.x + c.vz * fw.z;
-        if (vL > PIT_LIMIT) { c.vx -= fw.x * (vL - PIT_LIMIT); c.vz -= fw.z * (vL - PIT_LIMIT); }
       }
 
       var vSteer = c.vx * fw.x + c.vz * fw.z;
@@ -4060,7 +3456,7 @@ var pr = projectTrack(c.x, c.z, c.i);
   // push its own positions. Without this the cars stay where the last race left
   // them (or stacked at the origin before the first one) until the lights go out.
   function syncMesh(c) {
-    c.mesh.position.set(c.x, heightAt(c.s) + (c.jack || 0), c.z);
+    c.mesh.position.set(c.x, heightAt(c.s), c.z);
     c.mesh.rotation.y = c.yaw;
     c.mesh.rotation.z += (0 - c.mesh.rotation.z) * 0.2;
     if (c.wheel) c.wheel.rotation.z = -c.steer * 2.1;   // turn the wheel with the steering
@@ -5107,16 +4503,8 @@ var pr = projectTrack(c.x, c.z, c.i);
             var c = cars[i];
             if (c === player) continue;
             if (c.finished) { stepCar(c, { throttle: 0, brake: 1, steer: 0 }, dt); continue; }
-            // AI pit strategy: every car carries its own wear threshold and
-            // only dives in when its team box is clear, so the field does not
-            // all stop on the same lap and queue up in the pit lane.
-            // AI commits later than the player can: it needs the runway to get
-            // in and stop, but not so much that its give-up timer expires
-            // before it reaches the box.
             if (!c.aiPit && !c.wrecked && !c.retired && c.lap >= 1 && nearPitApproach(c) &&
-                aheadDist(wrapS(c.s), pitEntryStart()) < 320 &&
-                c.lap !== c.lastPitLap && pitBoxFree(c) &&
-                ((c.tyreWear || 0) > (c.pitThreshold || 0.62) || (c.damage || 0) > 55)) {
+                ((c.tyreWear || 0) > 0.62 || (c.damage || 0) > 42) && Math.random() < 0.014) {
               c.aiPit = 1; c.aiPitT = 0; c.aiPitTyre = aiTyreChoice();
             }
             c.wobble = c.aiPit ? 0 : Math.sin(clock * 0.55 + i * 1.7) * 0.7;
@@ -5125,10 +4513,6 @@ var pr = projectTrack(c.x, c.z, c.i);
           }
           collideCars();
         }
-        // Tyre wear and the pit clock run on the same dt as the physics, so a
-        // stop takes the same wall-clock time whatever the frame rate is.
-        updateConsumables(dt);
-        updatePitCrew(clock);
         smokeAcc += dt;
         if (smokeAcc > 0.04) {
           smokeAcc = 0;
@@ -5311,139 +4695,79 @@ var pr = projectTrack(c.x, c.z, c.i);
     });
   })();
 
-  // ---- Pit system: rules, per-team boxes, autopilot, service ----------
-  // The lateral geometry lives with the track widths above; this section owns
-  // the arc-length layout, the rules, the autopilot and the service timing.
-  var pitBoxViz = [];            // per-box visuals, rebuilt with the world
-  var pitAuto = false;           // the autopilot is driving the player car
-  var pitStage = 0;              // 0 idle / 1 to box / 2 servicing / 3 released
-  var pitT = 0;                  // elapsed time in the current stage
+  // ---- Pit stop logic: autopilot + service menu -----------------------
+  // The pit road's lateral geometry lives with the track widths above; this
+  // section only owns arc-length ranges, speeds and service timing.
+  var PIT_SPEED = 20;                   // autopilot cruise speed (~72 km/h)
+  var PIT_LIMIT = 22.2;                 // F1 pit-lane speed limit: 80 km/h
+  var PIT_STOP_SECONDS = 2.6;           // realistic tyre-change stationary time
+  var PIT_REPAIR_SECONDS = 1.2;         // extra time for bodywork repairs
+  var pitAuto = false;                  // autopilot is driving the player car
+  var pitPhase = 0;                     // 0 idle / 1 to box / 3 service
+  var pitServiceTime = 0;               // autopilot / service elapsed time
   var pitChosenTyre = 1;
-  var pitNoTyres = false;        // stop for repairs only, keep the rubber
-  var pitDoRepair = false;
-  var pitDoWing = false;
-  var pitReq = false;            // the player has called a stop
+  var pitDoRepair = true;
   var pitMenuConfirmed = false;
-  var pitWasInLane = false;
-  var pitEntryDone = false;
-  var pitStrayT = 0;             // seconds spent off both track and pit road
   var pitMenuEl = document.getElementById('pitMenu');
-  var pitPanelEl = document.getElementById('pitPanel');
-
-  /* ---- arc-length layout --------------------------------------------- */
-  function pitBoxSFor(i) {
-    i = Math.max(0, Math.min(PIT_BOX_COUNT - 1, i | 0));
-    return wrapS(LEN + PIT_BOX_FIRST + i * PIT_BOX_PITCH);
-  }
-  function carBoxS(c) { return pitBoxSFor(c.pitBox || 0); }
-  function pitBoxS() { return carBoxS(player); }
+  function pitBoxS() { return wrapS(LEN - 68); }   // middle pit box
   function dS(a, b) { var d = Math.abs(a - b); return Math.min(d, LEN - d); }
   function smooth01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
-  // Signed distance forward to `target`. The autopilot needs to know it has
-  // already passed the box instead of braking towards it for another lap.
-  function aheadDist(s, target) {
-    var d = wrapS(target) - wrapS(s);
-    if (d > LEN / 2) d -= LEN;
-    if (d < -LEN / 2) d += LEN;
-    return d;
-  }
 
   // The pit road sits beyond a wide buffer beside the start/finish straight.
+  // Longer gaps let cars cross the extra distance without a violent swerve.
   function pitRoadStart() { return wrapS(LEN - 155); }
-  function pitRoadEnd()   { return wrapS(LEN - 2); }
+  function pitRoadEnd() { return wrapS(LEN - 2); }
   function pitEntryStart() { return pitRoadStart(); }
-  function pitEntryEnd()   { return wrapS(LEN - 105); }
-  function pitExitStart()  { return wrapS(LEN - 35); }
-  function pitExitEnd()    { return pitRoadEnd(); }
-
+  function pitEntryEnd() { return wrapS(LEN - 105); }
+  function pitExitStart() { return wrapS(LEN - 35); }
+  function pitExitEnd() { return pitRoadEnd(); }
   // Smoothly widen the physics barrier only where the pit road actually runs.
   function pitRailBlend(s) {
     var u = wrapS(s), a = pitRoadStart(), b = pitRoadEnd(), ramp = 20;
     if (u < a || u > b) return 0;
     return Math.max(0, Math.min(1, (u - a) / ramp, (b - u) / ramp));
   }
-
-  /* ---- zone tests ---------------------------------------------------- */
-  // "In the pit lane" means on the pit road itself, or crossing the buffer
-  // inside one of the two gaps. The run-off beside the main straight is NOT
-  // the pit lane: a car that runs wide there must not be serviced.
-  function inPitLane(c) {
-    var s = wrapS(c.s);
-    if (s < pitRoadStart() || s > pitRoadEnd()) return false;
-    if (c.lat < PIT_INNER_LAT + 0.8) return true;
-    var inGap = (s >= pitEntryStart() && s <= pitEntryEnd()) ||
-                (s >= pitExitStart() && s <= pitExitEnd());
-    return inGap && c.lat < -HALF_W - 1.4;
+  function aiTyreChoice() {
+    if (selectedWeather === 3) return 4;           // full wet
+    if (selectedWeather === 2) return 3;           // intermediate
+    return 1;                                      // medium
   }
+
   function inPitArea(c) {
     var s = wrapS(c.s);
-    return s >= pitRoadStart() && s <= pitRoadEnd() &&
-           c.lat < PIT_LAT_MAX && c.lat > PIT_LAT_MIN;
+    var inS = s >= pitRoadStart() && s <= pitRoadEnd();
+    return inS && c.lat < PIT_LAT_MAX && c.lat > PIT_LAT_MIN;
   }
-  // The whole run down the main straight counts as the approach. A 70 m slot
-  // was impossible to hit at racing speed, so P almost always got rejected.
   function nearPitApproach(c) {
     var s = wrapS(c.s);
-    return s > wrapS(LEN - 620) && s < pitEntryEnd();
+    // Only before (or inside) the entry gap. The grid sits after the pit entry,
+    // so pressing P at startup must not send the car back toward the pit box.
+    return s > wrapS(LEN - 190) && s < pitEntryEnd();
   }
 
-  /* ---- entry / exit paths -------------------------------------------- */
   // Peel off the racing line through the entry gap, then follow the separate
-  // pit road. The exit blend hands the car back to the racing line.
+  // pit road. AI exits through the second gap; the player drives out manually.
   function pitEntryLat(c) {
     var s = wrapS(c.s), a = pitEntryStart(), b = pitEntryEnd();
     if (s <= a) return -3.5;
-    if (s >= b) return PIT_FAST_LAT;
-    return -3.5 + (PIT_FAST_LAT + 3.5) * smooth01((s - a) / (b - a));
-  }
-  // Where the car should be laterally on the pit road: drift out of the fast
-  // lane and onto its marks as the box approaches.
-  function pitBoxLaneLat(c) {
-    var d = aheadDist(wrapS(c.s), carBoxS(c));
-    var t = smooth01((24 - d) / 24);
-    return PIT_FAST_LAT + (PIT_BOX_LAT - PIT_FAST_LAT) * t;
-  }
-  /* Docking assist: over the last few metres the car is eased onto the marks
-   * laterally. Steering alone is not precise enough at walking pace, and a car
-   * that stops half a lane out blocks everyone behind it. */
-  function dockAssist(c, dt) {
-    var d = aheadDist(wrapS(c.s), carBoxS(c));
-    if (d > 9 || d < -5) return;
-    var err = PIT_BOX_LAT - c.lat;
-    if (Math.abs(err) < 0.04) return;
-    var step = err * Math.min(1, dt * 2.6);
-    var NV = normalAt(c.s);
-    c.x += NV.x * step; c.z += NV.z * step; c.lat += step;
-  }
-  // The single lateral target the autopilot follows. Before the gap the car
-  // stays on the racing line; through the gap it only ever moves further out;
-  // on the pit road it follows the box lane.
-  function pitLaneTarget(c) {
-    var s = wrapS(c.s);
-    if (s < pitEntryStart()) return -3.5;
-    if (s < pitEntryEnd()) return Math.min(pitEntryLat(c), c.lat);
-    return pitBoxLaneLat(c);
+    if (s >= b) return PIT_LAT;
+    return -3.5 + (PIT_LAT + 3.5) * smooth01((s - a) / (b - a));
   }
   function pitExitLat(c) {
     var s = wrapS(c.s), a = pitExitStart(), b = pitExitEnd();
-    // Once past the start/finish line the car has already rejoined; without
-    // this guard s wraps to a small value and the autopilot dives back in.
+    // Once the car crosses the start/finish line it has already rejoined the
+    // circuit. Without this wrap guard s becomes small again, matches s <= a
+    // and the autopilot wrongly dives back toward the pit road.
     if (s < 40) return 0;
-    // Merge out of the box lane, then blend back to the racing line.
-    var d = aheadDist(s, carBoxS(c));
-    var lane = PIT_BOX_LAT + (PIT_FAST_LAT - PIT_BOX_LAT) * smooth01(Math.max(0, d) / 22);
-    if (s <= a) return lane;
+    if (s <= a) return PIT_LAT;
     if (s >= b) return 0;
-    return lane * (1 - smooth01((s - a) / (b - a)));
+    return PIT_LAT * (1 - smooth01((s - a) / (b - a)));
   }
 
-  /* ---- pure-pursuit follower shared by the player and the AI --------- */
+  /* Pure-pursuit path follower shared by the player autopilot and the AI.
+   * `targetLat` is the lane to follow, `targetSpeed` the speed to hold. */
   function pitFollow(c, targetLat, targetSpeed) {
-    // Look further ahead the faster the car is going. A fixed 7 m aim point is
-    // stable at 70 km/h but makes pure-pursuit weave across the whole straight
-    // at 200, which is what the car did on the long run-up to the entry.
-    var look = Math.max(7, Math.min(34, Math.abs(c.speed) * 0.55));
-    var aim = offsetPos(c.s + (Math.abs(targetLat) < 0.3 ? look * 1.6 : look), targetLat);
+    var aim = offsetPos(c.s + (Math.abs(targetLat) < 0.3 ? 12 : 7), targetLat);
     var desired = Math.atan2(aim.x - c.x, aim.z - c.z);
     var err = wrapPi(desired - c.yaw);
     var steer = Math.max(-1, Math.min(1, err * 4.5));
@@ -5452,401 +4776,162 @@ var pr = projectTrack(c.x, c.z, c.i);
     else brake = Math.min(1, (c.speed - targetSpeed) / 5);
     return { throttle: throttle, brake: brake, steer: steer, ers: false };
   }
-
-  // Ease down to a stop on the marks. The entry gap is taken slowly because
-  // the pit road is well outside the racing surface.
+  // Ease down to a stop as the car approaches its pit box. The entry gap is
+  // taken slowly because the pit road is well outside the racing surface.
   function pitApproachSpeed(c) {
-    var d = aheadDist(wrapS(c.s), carBoxS(c));
+    var dist = dS(wrapS(c.s), pitBoxS());
+    var speed = dist > 12 ? PIT_SPEED : Math.max(0, (dist - 2.5) * 1.8);
     var s = wrapS(c.s);
-    var toEntry = aheadDist(s, pitEntryStart());
-    // Well before the entry the car is still on the straight, so let it run at
-    // racing speed. Capping it at the pit limit here made the autopilot crawl
-    // the entire straight the moment a stop was called.
-    if (toEntry > 150) return 120;
-    // Target falls from racing speed at 150 m out to the limit at the line.
-    var sp = PIT_SPEED + Math.max(0, toEntry) * 0.32;
-    if (d < 24) sp = Math.min(sp, Math.max(0, (d - 0.7) * 1.5));
-    if (s > pitEntryStart() && s < pitEntryEnd()) sp = Math.min(sp, 12);
-    return sp;
+    if (s > pitEntryStart() && s < pitEntryEnd()) speed = Math.min(speed, 11);
+    return speed;
   }
-  function pitStopReached(c) {
-    var d = aheadDist(wrapS(c.s), carBoxS(c));
-    return d < 2.0 && d > -6 && Math.abs(c.speed) < 0.9;
-  }
-
-  /* ---- service ------------------------------------------------------- */
-  function serviceTime() {
-    var t = pitNoTyres ? PIT_SERVICE_CHECK : PIT_SERVICE_TYRES;
-    if (pitDoRepair) t += PIT_SERVICE_REPAIR;
-    if (pitDoWing) t += PIT_SERVICE_WING;
-    return t;
-  }
-  function aiServiceTime(c) {
-    return PIT_SERVICE_TYRES + ((c.damage || 0) > 25 ? PIT_SERVICE_REPAIR : 0);
-  }
-  function aiTyreChoice() {
-    if (selectedWeather === 3) return 4;           // full wet
-    if (selectedWeather === 2) return 3;           // intermediate
-    return 1;                                      // medium
-  }
-  function applyTyreVisual(c) {
-    if (!c.tyreRings) return;
-    var ty = TYRES[c.tyre || 1] || TYRES[1];
-    for (var i = 0; i < c.tyreRings.length; i++)
-      if (c.tyreRings[i]) c.tyreRings[i].color.setHex(ty.color);
-  }
-  function applyService(c, tyre, repair, wing) {
-    c.tyre = tyre;
-    c.tyreWear = 0;
-    c.tyreWear4 = [0, 0, 0, 0];
-    if (repair) c.damage = Math.max(0, (c.damage || 0) * 0.15);
-    if (wing) c.damage = Math.max(0, (c.damage || 0) - 14);
-    c.pitCount = (c.pitCount || 0) + 1;
-    c.lastPitLap = c.lap;
-    applyTyreVisual(c);
-  }
-
-  /* ---- autopilot ------------------------------------------------------ */
   function pitDrive(c, dt) {
-    if (pitStage === 2) return { throttle: 0, brake: 1, steer: 0, ers: false };
-    if (pitStage === 1) dockAssist(c, dt);
-    var s = wrapS(c.s);
-    var inp = pitFollow(c, pitLaneTarget(c), pitApproachSpeed(c));
-    if (aheadDist(s, carBoxS(c)) < 2.0) { inp.throttle = 0; inp.brake = 1; }
-    return inp;
+    return pitFollow(c, pitEntryLat(c), pitApproachSpeed(c));    // drive into the box
   }
-  // AI stops use the same separate pit road, boxes, service time and limit.
+  /* AI pit stops: the field now really pits for worn tyres / damage, using
+   * the same separate pit road, service time and speed limit as the player. */
   function aiPitDrive(c, dt) {
     var s = wrapS(c.s);
-    c.parked = (c.aiPit === 2);
-    if (c.aiPit === 1) {                            // driving to the box
-      dockAssist(c, dt);
-      var inp = pitFollow(c, pitLaneTarget(c), pitApproachSpeed(c));
-      if (aheadDist(s, carBoxS(c)) < 2.0) { inp.throttle = 0; inp.brake = 1; }
-      // If the car cannot reach its marks (traffic, a blocked box) it gives
-      // up and drives out rather than being serviced in the wrong place.
-      if (pitStopReached(c)) { c.aiPit = 2; c.aiPitT = 0; }
-      else if (c.aiPitT > 25) { c.aiPit = 3; c.aiPitT = 0; }
-      else c.aiPitT += dt;
+    if (c.aiPit === 1) {
+      var inp = pitFollow(c, pitEntryLat(c), pitApproachSpeed(c));
+      if (dS(s, pitBoxS()) < 3.5 && Math.abs(c.speed) < 1.2) { c.aiPit = 2; c.aiPitT = 0; }
       return inp;
     }
-    if (c.aiPit === 2) {                            // stationary service
+    if (c.aiPit === 2) {
       c.aiPitT += dt;
-      if (c.aiPitT >= aiServiceTime(c)) {
-        applyService(c, c.aiPitTyre, (c.damage || 0) > 25, false);
+      var need = PIT_STOP_SECONDS + ((c.damage || 0) > 25 ? PIT_REPAIR_SECONDS : 0);
+      if (c.aiPitT >= need) {
+        c.tyre = c.aiPitTyre; c.tyreWear = 0;
+        if (c.damage > 25) c.damage *= 0.35;
+        c.pitCount = (c.pitCount || 0) + 1;
         c.aiPit = 3; c.aiPitT = 0;
       }
       return { throttle: 0, brake: 1, steer: 0, ers: false };
     }
-    if (c.aiPit === 3) {                            // drive out and rejoin
+    if (c.aiPit === 3) {
+      // The exit finishes after the line has wrapped to a small s too.
       var clear = s >= pitExitEnd() || s < 40;
-      if ((Math.abs(c.lat) < 3.5 && clear) || c.aiPitT > 20) { c.aiPit = 0; c.aiPitT = 0; }
+      if ((Math.abs(c.lat) < 3.5 && clear) || c.aiPitT > 18) c.aiPit = 0;
       else c.aiPitT += dt;
       var exitLat = pitExitLat(c);
-      return pitFollow(c, exitLat, Math.abs(exitLat) > 0.3 ? 12 : 19);
+      var exitSpeed = Math.abs(exitLat) > 0.3 ? 11 : 18;
+      return pitFollow(c, exitLat, exitSpeed);
     }
     return aiDrive(c, dt);
   }
-
-  /* ---- rules ---------------------------------------------------------- */
-  // Pit messages use the small toast, not the giant centre banner: strings
-  // like "PIT LANE — AUTOPILOT · 80 KM/H LIMIT" are far too long for it.
-  var pitMsgTimer = null;
-  function pitFlash(text, ms) {
-    var el = document.getElementById('pitMsg');
-    if (!el) return;
-    el.style.display = 'block';
-    el.style.background = 'rgba(4,12,20,.88)';
-    el.style.border = '1px solid rgba(124,255,154,.34)';
-    el.textContent = text;
-    if (pitMsgTimer) clearTimeout(pitMsgTimer);
-    pitMsgTimer = setTimeout(function () { el.style.display = 'none'; }, ms || 3200);
-  }
-  function pitPenalty(c, secs, why) {
-    c.penalty = (c.penalty || 0) + secs;
-    if (c === player) pitFlash(why + ' — +' + secs + 's PENALTY', 4000);
-  }
-  // The limiter is what actually caps the car. This is the backstop that
-  // catches a car still over the limit as it joins the pit road.
   function checkPitSpeed(c) {
-    c.pitLimiter = inPitLane(c) && !c.finished;
-    if (inPitArea(c) && Math.abs(c.speed) > PIT_LIMIT + 1.2 && !c.pitSpeedWarned) {
-      c.pitSpeedWarned = true;
-      pitPenalty(c, 5, 'PIT LANE SPEEDING');
-    } else if (!inPitArea(c)) c.pitSpeedWarned = false;
-  }
-  // One car per box: a team mate has to wait for the box to clear.
-  function pitBoxFree(c) {
-    for (var i = 0; i < cars.length; i++) {
-      var o = cars[i];
-      if (o === c || o.hidden) continue;
-      if ((o.pitBox || 0) !== (c.pitBox || 0)) continue;
-      if (o.aiPit === 1 || o.aiPit === 2) return false;
-      if (o === player && (pitAuto || pitStage === 2)) return false;
-    }
-    return true;
+    if (inPitArea(c)) {
+      if (Math.abs(c.speed) > PIT_LIMIT && !c.pitSpeedWarned) {
+        c.pitSpeedWarned = true;
+        c.penalty = (c.penalty || 0) + 5;
+        if (c === player) flash('PIT LANE SPEEDING — +5s PENALTY');
+      }
+    } else c.pitSpeedWarned = false;
   }
 
-  /* ---- player flow ---------------------------------------------------- */
-  function openPitMenu() {
-    if (!pitMenuEl) return;
-    renderPitTyres(); renderPitRepair(); renderPitEstimate();
-    pitMenuEl.classList.remove('hidden');
-  }
-  function closePitMenu() { if (pitMenuEl) pitMenuEl.classList.add('hidden'); }
-
-  function requestPit() {
-    if (!player || player.finished || player.retired || pitAuto) return;
-    if (pitReq) { cancelPit(); return; }
-    if (!nearPitApproach(player)) {
-      pitFlash('CALL THE STOP ON THE MAIN STRAIGHT BEFORE PIT ENTRY');
-      return;
-    }
-    pitReq = true;
-    pitMenuConfirmed = false;
-    pitChosenTyre = aiTyreChoice();
-    pitNoTyres = false;
-    pitDoRepair = (player.damage || 0) > 12;
-    pitDoWing = (player.damage || 0) > 45;
-    openPitMenu();
-    pitFlash('PIT REQUEST — BOX ' + ((player.pitBox || 0) + 1));
-    // Pressing P is the "automatic stop": the car takes itself down the pit
-    // road from here, exactly as the control legend promises.
-    pitAuto = true; pitStage = 1; pitT = 0;
-    player.inPits = true;
-  }
-
-  // Called the moment the car crosses onto the pit road. The autopilot takes
-  // over from here so the stop is always on the marks, whatever the player did.
-  function beginPit() {
-    if (pitAuto || !player || player.finished || player.retired) return;
-    pitAuto = true; pitStage = 1; pitT = 0;
-    player.inPits = true;
-    if (!pitReq) {
-      pitReq = true;
-      pitChosenTyre = aiTyreChoice();
-      pitNoTyres = false;
-      pitDoRepair = (player.damage || 0) > 12;
-      pitDoWing = false;
-    }
-    openPitMenu();
-    pitFlash('PIT LANE — AUTOPILOT · 80 KM/H LIMIT');
-  }
-
-  function confirmPit() {
-    pitMenuConfirmed = true;
-    closePitMenu();
-    if (!pitAuto) pitFlash('PIT CONFIRMED — BOX ' + ((player.pitBox || 0) + 1));
-  }
-  function cancelPit() {
-    if (pitAuto) { closePitMenu(); return; }   // already committed on pit road
-    pitReq = false;
-    closePitMenu();
-    pitFlash('PIT CANCELLED');
-  }
-
-  // Failsafe: if the autopilot ever gets beached off the track it hands the
-  // car back rather than leaving the player stuck in a stop that cannot finish.
-  function abortPit() {
-    pitAuto = false; pitStage = 0; pitT = 0; pitReq = false; pitStrayT = 0;
-    player.inPits = false; player.parked = false; player.pitExitLock = false;
-    closePitMenu();
-    pitFlash('PIT STOP ABORTED — RETURN TO THE TRACK');
-  }
-
-  function completeService() {
-    applyService(player, pitNoTyres ? player.tyre : pitChosenTyre, pitDoRepair, pitDoWing);
-    player.inPits = false;
-    player.pitExitLock = true;   // stay out of autopilot until the lane is cleared
-    player.jack = 0;
-    player.parked = false;
-    pitAuto = false; pitStage = 3; pitT = 0;
-    closePitMenu();
-    pitFlash('STOP COMPLETE — ' + (TYRES[player.tyre] || TYRES[1]).short + ' · DRIVE OUT');
-  }
-
-  /* ---- menu rendering -------------------------------------------------- */
   function renderPitTyres() {
     var el = document.getElementById('pitTyrePick');
     if (!el) return;
     el.innerHTML = '';
     TYRES.forEach(function (ty, i) {
       var d = document.createElement('div');
-      d.className = 'card' + (i === pitChosenTyre && !pitNoTyres ? ' sel' : '');
-      d.innerHTML = '<b>' + ty.short + '</b><span>' + ty.label.slice(0, 4) + '</span>';
-      d.addEventListener('click', function () {
-        pitChosenTyre = i; pitNoTyres = false;
-        renderPitTyres(); renderPitEstimate();
-      });
+      d.className = 'card' + (i === pitChosenTyre ? ' sel' : '');
+      d.style.minWidth = '92px';
+      d.innerHTML = '<b>' + ty.label + '</b><span>' + ty.short + (ty.short === 'I' ? 'NTER' : (ty.short === 'W' ? 'ET' : '')) + '</span>';
+      d.addEventListener('click', function () { pitChosenTyre = i; renderPitTyres(); });
       el.appendChild(d);
     });
-    // Repairs-only stop: keep the rubber, fix the bodywork.
-    var nd = document.createElement('div');
-    nd.className = 'card' + (pitNoTyres ? ' sel' : '');
-    nd.innerHTML = '<b>&mdash;</b><span>KEEP</span>';
-    nd.addEventListener('click', function () {
-      pitNoTyres = true; renderPitTyres(); renderPitEstimate();
-    });
-    el.appendChild(nd);
   }
   function renderPitRepair() {
     var row = document.getElementById('pitRepairRow');
     var mark = document.getElementById('pitRepairMark');
-    var wrow = document.getElementById('pitWingRow');
-    var wmark = document.getElementById('pitWingMark');
     if (row) row.classList.toggle('sel', pitDoRepair);
     if (mark) mark.innerHTML = pitDoRepair ? '&#9745;' : '&#9744;';
-    if (wrow) wrow.classList.toggle('sel', pitDoWing);
-    if (wmark) wmark.innerHTML = pitDoWing ? '&#9745;' : '&#9744;';
-  }
-  function renderPitEstimate() {
-    var el = document.getElementById('pitEstVal');
-    if (el) el.textContent = serviceTime().toFixed(1) + 's';
   }
 
-  /* ---- HUD ------------------------------------------------------------- */
-  function renderPitPanel(s, inLane) {
-    if (!pitPanelEl) return;
-    pitPanelEl.classList.remove('hidden');
-    var boxEl = document.getElementById('ppBox');
-    var footEl = document.getElementById('ppFoot');
-    var limEl = document.getElementById('ppLimit');
-    var barEl = document.getElementById('ppBar');
-    var fillEl = document.getElementById('ppFill');
-    var speeding = inLane && Math.abs(player.speed) > PIT_LIMIT;
-    pitPanelEl.classList.toggle('speeding', speeding);
-    if (limEl) {
-      limEl.classList.toggle('on', !!player.pitLimiter);
-      limEl.textContent = player.pitLimiter ? 'LIMITER 80' : 'LIMITER OFF';
-    }
-    if (pitStage === 2) {
-      var need = serviceTime(), left = Math.max(0, need - pitT);
-      if (boxEl) boxEl.textContent = 'BOX ' + ((player.pitBox || 0) + 1) + ' · ' + left.toFixed(1) + 's';
-      if (barEl) barEl.classList.add('on');
-      if (fillEl) fillEl.style.width = Math.min(100, (pitT / need) * 100) + '%';
-      if (footEl) footEl.textContent = (pitNoTyres ? 'REPAIRS' : 'TYRE CHANGE') + ' IN PROGRESS';
-    } else if (pitStage === 3 && inLane) {
-      if (boxEl) boxEl.textContent = 'RELEASED — GO';
-      if (barEl) barEl.classList.remove('on');
-      if (footEl) footEl.textContent = 'REJOIN THE CIRCUIT AFTER THE EXIT';
-    } else {
-      var d = Math.max(0, Math.round(aheadDist(s, carBoxS(player))));
-      if (!inLane && !pitAuto) {
-        // On the approach, not yet committed: tell the player how to call it.
-        if (boxEl) boxEl.textContent = 'BOX ' + ((player.pitBox || 0) + 1) + ' · ' + d + ' m';
-        if (barEl) barEl.classList.remove('on');
-        if (footEl) footEl.textContent = 'PRESS P TO CALL THE STOP';
-      } else {
-        if (boxEl) boxEl.textContent = 'BOX ' + ((player.pitBox || 0) + 1) + ' · ' + d + ' m';
-        if (barEl) barEl.classList.remove('on');
-        if (footEl) footEl.textContent = speeding ? 'SLOW TO 80 KM/H' : 'PIT LANE SPEED LIMIT 80';
-      }
-    }
-  }
-  function hidePitUI() {
-    if (pitPanelEl) pitPanelEl.classList.add('hidden');
-    closePitMenu();
+  function beginPit() {
+    if (pitAuto || !player || player.finished || player.retired) return;
+    pitAuto = true; pitPhase = 1; pitServiceTime = 0; pitMenuConfirmed = false;
+    player.inPits = true;
+    // Default to the correct compound for the conditions, like a real pit wall.
+    pitChosenTyre = aiTyreChoice();
+    pitDoRepair = (player.damage || 0) > 15;
+    renderPitTyres(); renderPitRepair();
+    if (pitMenuEl) pitMenuEl.classList.remove('hidden');
+    flash('PIT LANE — AUTOPILOT ENGAGED · 80 KM/H LIMIT');
   }
 
-  /* ---- per-frame update ------------------------------------------------ */
+  // The menu only chooses the service; the work happens once the car is jacked
+  // up in its box, with a fixed stationary time like a real F1 stop.
+  function confirmPit(applyService) {
+    if (!pitAuto) return;
+    pitMenuConfirmed = true;
+    if (applyService === false) pitDoRepair = false;
+    if (pitMenuEl) pitMenuEl.classList.add('hidden');
+  }
+
+  function completeService() {
+    player.tyre = pitChosenTyre;
+    player.tyreWear = 0;
+    if (pitDoRepair) player.damage = 0;
+    player.pitCount = (player.pitCount || 0) + 1;
+    player.inPits = false;
+    player.pitExitLock = true;   // stay out of autopilot until the pit lane is cleared
+    pitAuto = false; pitPhase = 0; pitServiceTime = 0;
+    flash('PIT STOP COMPLETE — YOU DRIVE OUT');
+  }
+
   function updatePit(dt) {
-    if (!player || !started || !lightsOut || raceOver) { hidePitUI(); return; }
-    var s = wrapS(player.s);
-    var inLane = inPitLane(player);
-
-    // Crossing onto the pit road: this is where the entry speed is judged and
-    // where the autopilot takes the car over.
-    if (inLane && !pitWasInLane) {
-      if (!pitEntryDone) {
-        pitEntryDone = true;
-        // One penalty per entry: the backstop in checkPitSpeed may already have
-        // flagged the same offence on the frame the car crossed the line.
-        if (Math.abs(player.speed) > PIT_LIMIT + 0.5 && !player.pitSpeedWarned) {
-          player.pitSpeedWarned = true;
-          pitPenalty(player, 5, 'PIT LANE SPEEDING');
-        }
-        // Only take the car over if its box is still ahead of it; a car that
-        // is already past the boxes is just driving through the lane.
-        if (!player.pitExitLock && aheadDist(player.s, carBoxS(player)) > -6) beginPit();
-      }
+    var msg = document.getElementById('pitMsg');
+    if (!player || !started || !lightsOut || raceOver) {
+      if (msg) msg.style.display = 'none';
+      if (pitMenuEl && !pitMenuEl.classList.contains('hidden')) pitMenuEl.classList.add('hidden');
+      return;
     }
-    if (!inLane && pitWasInLane) pitEntryDone = false;
-    pitWasInLane = inLane;
-
+    if (player.pitExitLock && !inPitArea(player)) player.pitExitLock = false;
     if (pitAuto) {
-      pitT += dt;
-      if (pitStage === 1) {
-        if (!inLane && Math.abs(player.lat) > HALF_W + 2.5) pitStrayT += dt;
-        else pitStrayT = 0;
-        if (pitStrayT > 10) { abortPit(); return; }
-        if (pitStopReached(player) || pitT > 40) {
-          pitStage = 2; pitT = 0;
-          player.parked = true;              // on the jacks, no creeping
-          closePitMenu();                    // clear the view of the stop itself
-          pitFlash('PIT STOP — JACK UP');
+      pitServiceTime += dt;
+      if (pitPhase === 1) {
+        var atBox = dS(wrapS(player.s), pitBoxS()) < 3.5 && Math.abs(player.speed) < 1.2;
+        if (atBox || pitServiceTime > 45) {
+          pitPhase = 3; pitServiceTime = 0;
+          if (pitMenuEl) pitMenuEl.classList.add('hidden');
+          flash('PIT STOP — JACK UP, TYRES OFF');
         }
-      } else if (pitStage === 2) {
-        // The jack lifts the car for the duration of the stop.
-        player.jack = 0.26 * smooth01(Math.min(1, pitT / 0.4));
-        if (pitT >= serviceTime()) completeService();
-      }
-    } else if (pitStage === 3 && !inLane) {
-      pitStage = 0; pitReq = false;
-    }
-
-    var show = inLane || pitAuto || nearPitApproach(player);
-    if (show) renderPitPanel(s, inLane); else hidePitUI();
-  }
-
-  // Crew work and release lights, driven from the same frame as the service.
-  // The board carries three lamps: amber while the car is still coming in,
-  // red while it is on the marks, green once it is released.
-  function updatePitCrew(t) {
-    if (!pitBoxViz.length) return;
-    var pb = (player && player.pitBox) || 0;
-    for (var i = 0; i < pitBoxViz.length; i++) {
-      var v = pitBoxViz[i];
-      var mine = (i === pb);
-      var busy = mine && pitStage === 2;
-      var released = mine && pitStage === 3;
-      var incoming = mine && pitStage === 1;
-      if (v.lampMats) {
-        v.lampMats[0].color.setHex(busy ? 0xff2020 : 0x3a0c0c);
-        v.lampMats[1].color.setHex(incoming ? 0xffb020 : 0x3a2a08);
-        v.lampMats[2].color.setHex(released ? 0x2bff5e : 0x0c3a18);
-      }
-      for (var k = 0; k < v.crew.length; k++) {
-        var g = v.crew[k];
-        if (g.userData.baseY === undefined) g.userData.baseY = g.position.y;
-        var ph = t * 6.5 + k * 1.7;
-        if (busy) {
-          // working: drop into a crouch at the wheel and pump with the gun
-          g.position.y = g.userData.baseY - 0.10 + Math.abs(Math.sin(ph)) * 0.055;
-          g.rotation.x = -0.20 + Math.sin(ph) * 0.05;
-        } else {
-          // idle sway
-          g.position.y = g.userData.baseY + Math.sin(ph * 0.22) * 0.012;
-          g.rotation.x *= 0.9;
+        if (msg) {
+          msg.style.display = 'block';
+          msg.style.background = 'rgba(20,60,30,.9)';
+          msg.textContent = atBox ? 'PIT STOP IN PROGRESS' : 'PIT AUTOPILOT — IN TO THE BOX · 80 KM/H LIMIT';
         }
+      } else if (pitPhase === 3) {
+        var need = PIT_STOP_SECONDS + (pitDoRepair ? PIT_REPAIR_SECONDS : 0);
+        var left = Math.max(0, need - pitServiceTime);
+        if (msg) {
+          msg.style.display = 'block';
+          msg.style.background = 'rgba(20,60,30,.92)';
+          msg.textContent = 'PIT STOP — ' + left.toFixed(1) + 's · ' + (pitDoRepair ? 'TYRES + REPAIR' : 'TYRES ONLY');
+        }
+        if (pitServiceTime >= need) completeService();
       }
+      return;
     }
+    if (nearPitApproach(player)) {
+      if (msg) { msg.style.display='block'; msg.style.background='rgba(0,0,0,.75)'; msg.textContent='PIT LANE AHEAD — press P · 80 KM/H SPEED LIMIT'; }
+      // Entering the pit lane physically hands control to the approach autopilot,
+      // but never immediately after a completed stop.
+      if (inPitArea(player) && wrapS(player.s) < pitEntryEnd() &&
+          Math.abs(player.speed) < 14 && !player.pitExitLock) beginPit();
+    } else if (msg) msg.style.display = 'none';
   }
 
   // Menu + key wiring for the pit service panel.
   (function wirePitMenu() {
     var repair = document.getElementById('pitRepairRow');
-    if (repair) repair.addEventListener('click', function () {
-      pitDoRepair = !pitDoRepair; renderPitRepair(); renderPitEstimate();
-    });
-    var wing = document.getElementById('pitWingRow');
-    if (wing) wing.addEventListener('click', function () {
-      pitDoWing = !pitDoWing; renderPitRepair(); renderPitEstimate();
-    });
+    if (repair) repair.addEventListener('click', function () { pitDoRepair = !pitDoRepair; renderPitRepair(); });
     var confirm = document.getElementById('pitConfirmBtn');
-    if (confirm) confirm.addEventListener('click', function () { confirmPit(); });
-    var cancel = document.getElementById('pitCancelBtn');
-    if (cancel) cancel.addEventListener('click', function () { cancelPit(); });
+    if (confirm) confirm.addEventListener('click', function () { confirmPit(true); });
   })();
+
 
   // ---- Racing line (tutorial aid) ----
   var raceLineMesh = null;
@@ -5977,9 +5062,9 @@ var pr = projectTrack(c.x, c.z, c.i);
   }
   // patch frame: wrap requestAnimationFrame by injecting updateConsumables
   var _origFrame = frame;
-  // Consumables and the pit clock are driven from `frame` with the real dt.
-  // They used to run on a 16 ms setInterval, which browsers throttle in a
-  // background tab — a pit stop then took minutes instead of seconds.
+  // Can't easily wrap recursive RAF; instead insert into the existing loop by monkey-patching? 
+  // Simpler: add a periodic check
+  setInterval(function(){ if(started && lightsOut && !paused && !raceOver) updateConsumables(1/60); }, 16);
 
   carveTrack(TRACKS[0]);
   buildRaceLine();
@@ -5995,47 +5080,6 @@ var pr = projectTrack(c.x, c.z, c.i);
   };
 
   requestAnimationFrame(frame);
-}
-</script>
-<script>
-/* ---- Three.js loader: local file first, then CDN, then a clear message ---- */
-(function () {
-  var CDN = [
-    'https://unpkg.com/three@0.158.0/build/three.min.js',
-    'https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js'
-  ];
-  function showError() {
-    var box = document.getElementById('err');
-    if (!box) return;
-    box.style.display = 'flex';
-    box.innerHTML = '<div><b>Cannot start</b><br><br>Three.js could not be loaded from ' +
-      '<code>./lib/three.min.js</code> or from the CDN.<br><br>' +
-      'Put this page back in its original folder, with the <code>lib</code> folder next to it, ' +
-      'or connect to the internet so the fallback can download it.</div>';
-  }
-  function boot() {
-    if (window.__apexBooted) return;
-    window.__apexBooted = true;
-    try { apexMain(); }
-    catch (e) {
-      if (window.console) console.error(e);
-      var box = document.getElementById('err');
-      if (box && box.style.display !== 'flex') {
-        box.style.display = 'flex';
-        box.innerHTML = '<div><b>Cannot start</b><br><br>' + (e && e.message ? e.message : e) + '</div>';
-      }
-    }
-  }
-  if (typeof THREE !== 'undefined') { boot(); return; }
-  var i = 0;
-  (function tryNext() {
-    if (i >= CDN.length) { showError(); return; }
-    var s = document.createElement('script');
-    s.src = CDN[i++];
-    s.onload = function () { if (typeof THREE !== 'undefined') boot(); else tryNext(); };
-    s.onerror = tryNext;
-    document.head.appendChild(s);
-  })();
 })();
 </script>
 <div id="tutorial" class="overlay hidden" style="z-index:100">
@@ -6069,7 +5113,7 @@ var pr = projectTrack(c.x, c.z, c.i);
       <b>RACE START:</b> 5 red lights illuminate, then all go out — accelerate on lights out. Accelerating early = jump start (+10s penalty).
     </p>
     <p style="line-height:1.7;opacity:0.9;margin-top:8px">
-      <b>PIT STOPS:</b> Follow the yellow chevrons and the big <b>PIT ENTRY</b> gantry, then press <b>P</b> to call the stop (you must be under ~110 km/h). The car peels off through a guardrail gap, crosses the buffer and runs down a separate pit road behind a second barrier, at the <b>80 km/h limit</b>. The <b>limiter</b> engages as you cross the pit line — arrive above 80 and it costs <b>+5 s</b>. Each team has its own box: the car stops on its marks, is jacked up and serviced (2.4 s tyres, +1.1 s repairs, +2.0 s front wing), then you drive out yourself and rejoin after the exit. Pick your compound in the pit card before the stop; the AI stops in its own box on its own strategy.
+      <b>PIT STOPS:</b> Follow the green chevrons toward the pit-road entrance and press <b>P</b>. The car leaves the circuit through a guardrail gap, crosses a wide buffer and follows a pit road behind a second barrier — not a stripe on the track edge. It auto-drives into its box at the 80 km/h pit limit for a real ~2.6 s tyre change (+1.2 s with repairs). Choose your compound in the menu; after the stop you drive out yourself. The AI pits too when tyres wear or damage builds.
     </p>
     <p style="line-height:1.7;opacity:0.9;margin-top:8px">
       <b>LAPS ROLLER:</b> Drag the LAPS slider in the menu to set the race length from 1 to 50 laps. Pick your real F1 circuit from the TRACK cards above.
