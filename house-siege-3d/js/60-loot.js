@@ -184,7 +184,8 @@ function updateChests(dt) {
   const promptEl = $('prompt');
   promptEl.classList.toggle('show', !!near && G.state === 'playing');
   if (near && G.state === 'playing') {
-    const txt = '<b>RMB</b> TAKE ' + (near.c.label || 'CRATE');
+    const key = (typeof TOUCH !== 'undefined' && TOUCH.on) ? 'OPEN' : 'RMB';
+    const txt = '<b>' + key + '</b> TAKE ' + (near.c.label || 'CRATE');
     if (promptEl.dataset.txt !== txt) { promptEl.innerHTML = txt; promptEl.dataset.txt = txt; }
   }
   lootCard(near ? near.c : null);
