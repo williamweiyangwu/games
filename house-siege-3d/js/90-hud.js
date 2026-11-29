@@ -271,6 +271,24 @@ function drawMinimap() {
 
 
 /* ---------- main hud ---------- */
+/* Corner hints name keys. On a touch screen those keys do not exist, so the
+   same hint is rewritten to the button the player actually has. */
+function hintFor(s) {
+  if (!(typeof TOUCH !== 'undefined' && TOUCH.on)) return s;
+  const map = {
+    'LMB — PATCH UP 40 HP': 'FIRE — PATCH UP 40 HP',
+    'HOLD LMB TO AIM · RELEASE TO THROW': 'HOLD FIRE · RELEASE TO THROW',
+    'LMB — REFILL RESERVES': 'FIRE — REFILL RESERVES',
+    'LMB — SPEED BOOST': 'FIRE — SPEED BOOST',
+    'LMB TO USE': 'FIRE TO USE',
+    'E — SCOPE': 'AIM — SCOPE',
+    'PRESS R TO RELOAD': 'TAP RELOAD',
+    'R RELOAD': 'TAP RELOAD',
+    'LOW AMMO — R': 'LOW AMMO'
+  };
+  return map[s] || s;
+}
+
 function updateHUD(dt) {
   const p = G.player;
   const t = Math.max(0, G.timeLeft);
@@ -324,7 +342,7 @@ function updateHUD(dt) {
         ammo: 'LMB — REFILL RESERVES',
         stim: 'LMB — SPEED BOOST'
       };
-      $('gHint').textContent = hints[w.kind] || 'LMB TO USE';
+      $('gHint').textContent = hintFor(hints[w.kind] || 'LMB TO USE');
       $('gHint').classList.toggle('warn', w.kind === 'aid' && p.hp < p.maxHp * 0.5);
     } else if (w.melee) {
       $('gMag').textContent = '∞'; $('gRes').textContent = '';
@@ -339,12 +357,13 @@ function updateHUD(dt) {
       } else if (w.scope) {
         /* the breath hold is shown on the lens itself now, so the corner hint
            keeps to reload state once you are actually looking through it */
-        if (!VM.adsOn) $('gHint').textContent = 'E — SCOPE';
+        if (!VM.adsOn) $('gHint').textContent = hintFor('E — SCOPE');
         else $('gHint').textContent = p.reloadT > 0 ? 'RELOADING…'
-          : (st.mag === 0 ? 'PRESS R TO RELOAD' : 'R RELOAD');
+          : hintFor(st.mag === 0 ? 'PRESS R TO RELOAD' : 'R RELOAD');
         $('gHint').classList.remove('warn');
       } else {
-        $('gHint').textContent = p.reloadT > 0 ? 'RELOADING…' : (st.mag === 0 ? 'PRESS R TO RELOAD' : (st.mag / w.mag < 0.3 ? 'LOW AMMO — R' : 'R RELOAD'));
+        $('gHint').textContent = p.reloadT > 0 ? 'RELOADING…'
+          : hintFor(st.mag === 0 ? 'PRESS R TO RELOAD' : (st.mag / w.mag < 0.3 ? 'LOW AMMO — R' : 'R RELOAD'));
       }
       $('gHint').classList.toggle('warn', st.mag === 0 || p.reloadT > 0);
     }
@@ -413,6 +432,7 @@ function updateHUD(dt) {
   }
 
   if (G.tutorial.active) updateTutorialTasks();
+  if (typeof touchTick === 'function') touchTick();
 }
 
 /* ------------------------------------------------------------
