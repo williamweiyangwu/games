@@ -2979,6 +2979,7 @@ function tick(){
       var mv=u.moving;
       u.moving.t--;
       if(u.moving.t<=0){
+        if(isSea(u.moving.to) && !isShip(u)){ u.moving=null; return; } /* armies never land on water */
         u.cameFrom=(u.moving.from!==undefined)?u.moving.from:u.loc;
         u.assault=!!u.moving.assault;
         u.attackOwner=S.prov[u.moving.to].owner;   /* the enemy holding it when we arrived */
@@ -5077,6 +5078,7 @@ function netApplyCmd(nat,msg){
       var u=byId(Number(ids[i]));
       if(!u || u.owner!==nat || u.hp<=0) continue;
       if((NBY[u.loc].snb||[]).indexOf(dst)<0) continue;
+      if(isSea(dst) && !isShip(u)) continue;                  /* only fleets enter open water */
       if(U(u.owner,u.type).air && S.prov[dst].owner!==nat) u.air=dst;
       else u.moving={to:dst,t:1,from:u.loc,assault:(S.prov[dst].owner!==nat)};
       n++;
