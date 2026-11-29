@@ -6405,6 +6405,17 @@ bindBtn('#tswap',()=>{
    ══════════════════════════════════════════════════════════════ */
 const keys={};
 let dragging=false,lastMX=0,lastMY=0;
+/* Co-op has no pause screen. The browser still takes the cursor away when
+   ESC is pressed, so the loss of pointer lock is answered with a hint rather
+   than a frozen world. Throttle it so a fast alt-tab does not spam toasts. */
+let lastNoPauseToast=0;
+function coopNoPause(){
+  const now=performance.now();
+  if(now-lastNoPauseToast>1600){
+    lastNoPauseToast=now;
+    toast('CO-OP NEVER PAUSES — CLICK TO LOOK',2200);
+  }
+}
 
 addEventListener('keydown',e=>{
   keys[e.code]=true;
@@ -6443,6 +6454,9 @@ addEventListener('keydown',e=>{
   }
   if(state==='dead'&&e.code==='KeyR')location.reload();
   if(state==='playing'&&e.code==='Escape'){
+    // in co-op the world must keep running for everyone: ESC only frees the
+    // cursor (the browser does that itself); it never opens the pause screen
+    if(NET.active()){coopNoPause();return;}
     setState('paused');
     if(document.exitPointerLock)document.exitPointerLock();
   }
@@ -6457,7 +6471,16 @@ canvas.addEventListener('mousedown',e=>{
   if(state!=='playing')return;
   if(touchMode)return;          // touch owns its own buttons and drag-look
   if(invOpen||noteOpen)return; // an overlay owns the cursor
-  if(e.button===0)attack();
+  if(e.button===0){
+    // co-op after ESC: the first click takes the mouse back instead of
+    // firing a shot into the dark; dragging still works if the lock is refused
+    if(!document.pointerLockElement&&NET.active()){
+      requestLock();
+      dragging=true;lastMX=e.clientX;lastMY=e.clientY;
+      return;
+    }
+    attack();
+  }
   if(e.button===2&&chestTarget)openChest(chestTarget);
   if(document.pointerLockElement!==canvas){dragging=true;lastMX=e.clientX;lastMY=e.clientY;}
 });
@@ -6489,6 +6512,10 @@ addEventListener('contextmenu',e=>e.preventDefault());
 
 document.addEventListener('pointerlockchange',()=>{
   if(document.pointerLockElement!==canvas&&state==='playing'&&!invOpen&&!opsOpen&&!pwOpen&&!noteOpen){
+    // alt-tab, ESC or a stray click can drop the lock. In a room that must
+    // not stop the simulation for everybody else, so keep playing and tell
+    // the player how to get the mouse back.
+    if(NET.active()){coopNoPause();return;}
     setState('paused');
   }
 });
