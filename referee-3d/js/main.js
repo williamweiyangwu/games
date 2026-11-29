@@ -21,6 +21,8 @@ window.REF = window.REF || {};
       supported: typeof document !== 'undefined' && 'pointerLockElement' in document,
 
       lock: function () {
+        /* a touchscreen has no mouse to capture */
+        if (REF.Touch && REF.Touch.on) return;
         var d = dom();
         if (!d || !api.supported) return;
         if (document.pointerLockElement === d) return;
@@ -50,6 +52,7 @@ window.REF = window.REF || {};
       refresh: function () {
         var h = document.getElementById('lockhint');
         if (!h) return;
+        if (REF.Touch && REF.Touch.on) { h.classList.remove('on'); return; }
         var on = !locked && !!REF.Game.match && !REF.Game.match.ended &&
           !REF.Game.match.frozen && !REF.Game.match.decision && !REF.Game.match.replay &&
           !REF.Game.paused && !REF.UI.currentScreen() && !REF.UI.isDialogueOpen();
@@ -69,6 +72,188 @@ window.REF = window.REF || {};
       document.body.classList.remove('locked');
       api.refresh();
     });
+
+    return api;
+  })();
+
+  /* ------------------------------------------------------------ touchscreen */
+  /* On a phone the mouse lock does not exist, so the same verbs are mapped to
+     thumbs: a stick walks, a drag looks, and the buttons do what the keys do.
+     `?touch=1` forces the mode (handy for testing on a desktop). */
+  REF.Touch = (function () {
+    var search = (typeof location !== 'undefined' && location.search) || '';
+    var forced = /(?:^|[?&])touch=1/.test(search) ? true
+      : (/(?:^|[?&])touch=0/.test(search) ? false : null);
+    var coarse = false;
+    try { coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { }
+    var on = forced !== null ? forced
+      : (('ontouchstart' in window) || (navigator.maxTouchPoints > 0 && coarse));
+
+    var api = {
+      on: on,
+      move: { x: 0, y: 0 },   /* x = strafe, y = forward, each -1..1 */
+      run: false,
+      tap: null,              /* wired in boot: tap(x, y) */
+
+      active: function () {
+        return on && !!REF.Game.match && !REF.Game.paused &&
+          !REF.UI.currentScreen() && !REF.Game.match.ended &&
+          !REF.Game.match.decision && !REF.Game.match.replay;
+      },
+
+      sprinting: function () {
+        if (!on) return false;
+        var m = Math.sqrt(api.move.x * api.move.x + api.move.y * api.move.y);
+        return api.run || m > 0.92;
+      },
+
+      /* show the thumbs only while the ball is actually in front of you */
+      sync: function () {
+        if (!on) return;
+        var el = document.getElementById('touch');
+        if (!el) return;
+        var m = REF.Game.match;
+        var live = !!m && !m.ended && !REF.Game.paused && !REF.UI.currentScreen() &&
+          !m.decision && !m.replay;
+        el.classList.toggle('on', live);
+        if (!live) {
+          api.move.x = 0;
+          api.move.y = 0;
+        }
+      },
+
+      init: function () {
+        if (!on) return;
+        document.body.classList.add('touch');
+        bindStick();
+        bindButtons();
+        bindLook();
+      }
+    };
+
+    if (!on) return api;
+
+    var joy = null, knob = null, joyId = null;
+
+    function bindStick() {
+      joy = document.getElementById('joy');
+      knob = document.getElementById('joy-knob');
+      if (!joy) return;
+
+      function place(e) {
+        var r = joy.getBoundingClientRect();
+        var lim = r.width * 0.30;
+        if (lim < 8) lim = 44;
+        var dx = e.clientX - (r.left + r.width / 2);
+        var dy = e.clientY - (r.top + r.height / 2);
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if (d > lim) { dx = dx / d * lim; dy = dy / d * lim; }
+        if (knob) knob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+        api.move.x = dx / lim;
+        api.move.y = -dy / lim;
+      }
+
+      function release() {
+        joyId = null;
+        api.move.x = 0;
+        api.move.y = 0;
+        if (knob) knob.style.transform = '';
+      }
+
+      joy.addEventListener('pointerdown', function (e) {
+        if (joyId !== null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        REF.Audio.resume();
+        joyId = e.pointerId;
+        try { joy.setPointerCapture(joyId); } catch (err) { }
+        place(e);
+      });
+      joy.addEventListener('pointermove', function (e) {
+        if (e.pointerId !== joyId) return;
+        e.preventDefault();
+        place(e);
+      });
+      joy.addEventListener('pointerup', function (e) { if (e.pointerId === joyId) release(); });
+      joy.addEventListener('pointercancel', function (e) { if (e.pointerId === joyId) release(); });
+      joy.addEventListener('lostpointercapture', function (e) { if (e.pointerId === joyId) release(); });
+    }
+
+    function bindButtons() {
+      function btn(id, fn) {
+        var b = document.getElementById(id);
+        if (!b) return;
+        b.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          REF.Audio.resume();
+          b.classList.add('dn');
+          fn(b);
+        });
+        function up() { b.classList.remove('dn'); }
+        b.addEventListener('pointerup', up);
+        b.addEventListener('pointercancel', up);
+        b.addEventListener('pointerleave', up);
+      }
+
+      btn('t-whistle', function () { REF.Ref.doWhistle(); });
+      btn('t-jump', function () { REF.Ref.jump(); });
+      btn('t-tools', function () {
+        var open = !document.getElementById('toolbox').classList.contains('on');
+        REF.UI.openToolbox(open);
+      });
+      btn('t-var', function () { REF.Game.varReview(); });
+      btn('t-talk', function () {
+        var p = REF.Game.nearPlayer();
+        if (p) REF.Game.talk(p);
+        else REF.UI.flash('No player close enough to talk to');
+      });
+      btn('t-run', function (b) {
+        api.run = !api.run;
+        b.classList.toggle('on', api.run);
+      });
+    }
+
+    function bindLook() {
+      var dom = REF.Engine.renderer && REF.Engine.renderer.domElement;
+      if (!dom) return;
+      var id = null, lx = 0, ly = 0, moved = 0, t0 = 0, sx = 0, sy = 0;
+
+      dom.addEventListener('pointerdown', function (e) {
+        if (e.pointerType !== 'touch' || id !== null) return;
+        if (REF.UI.currentScreen() || REF.Game.paused || REF.UI.decisionOpen()) return;
+        if (!REF.Game.match || REF.Game.match.replay) return;
+        REF.Audio.resume();
+        id = e.pointerId;
+        lx = sx = e.clientX;
+        ly = sy = e.clientY;
+        moved = 0;
+        t0 = performance.now();
+        try { dom.setPointerCapture(id); } catch (err) { }
+      });
+
+      dom.addEventListener('pointermove', function (e) {
+        if (e.pointerId !== id) return;
+        var dx = e.clientX - lx;
+        var dy = e.clientY - ly;
+        lx = e.clientX;
+        ly = e.clientY;
+        moved += Math.abs(dx) + Math.abs(dy);
+        if (moved < 8) return;
+        REF.Game.cam.yaw -= dx * 0.005;
+        REF.Game.cam.pitch = U.clamp(REF.Game.cam.pitch + dy * 0.004, 0.04, 1.15);
+        REF.Game.cam.dragT = 1.6;
+      });
+
+      function end(e) {
+        if (e.pointerId !== id) return;
+        id = null;
+        if (moved < 12 && performance.now() - t0 < 400 && api.tap) api.tap(sx, sy);
+      }
+      dom.addEventListener('pointerup', end);
+      dom.addEventListener('pointercancel', end);
+      dom.addEventListener('lostpointercapture', end);
+    }
 
     return api;
   })();
@@ -273,18 +458,27 @@ window.REF = window.REF || {};
       if (keys['d'] || keys['arrowright']) ix += 1;
       if (keys['a'] || keys['arrowleft']) ix -= 1;
 
+      /* the thumb stick is analog: it overrides the keys and keeps its push */
+      var throttle = 1;
+      if (REF.Touch && REF.Touch.active() && (REF.Touch.move.x || REF.Touch.move.y)) {
+        ix = REF.Touch.move.x;
+        iz = REF.Touch.move.y;
+        throttle = Math.min(1, Math.sqrt(ix * ix + iz * iz));
+      }
+
       var mx = fx * iz + rx * ix;
       var mz = fz * iz + rz * ix;
       var mag = Math.sqrt(mx * mx + mz * mz);
       if (mag > 0.001) { mx /= mag; mz /= mag; }
 
-      var wantSprint = (keys['shift'] === true) && mag > 0.1 && this.stamina > 1;
+      var wantSprint = ((keys['shift'] === true) || (REF.Touch && REF.Touch.on && REF.Touch.sprinting())) &&
+        mag > 0.1 && this.stamina > 1;
       this.sprinting = wantSprint;
 
       var baseSpeed = wantSprint ? 6.9 : 3.4;
       var accel = this.onGround ? 11 : 3;
-      var tvx = mx * baseSpeed * (mag > 0 ? 1 : 0);
-      var tvz = mz * baseSpeed * (mag > 0 ? 1 : 0);
+      var tvx = mx * baseSpeed * throttle;
+      var tvz = mz * baseSpeed * throttle;
 
       this.vel.x = U.damp(this.vel.x, tvx, accel, dt);
       this.vel.z = U.damp(this.vel.z, tvz, accel, dt);
@@ -639,7 +833,16 @@ window.REF = window.REF || {};
     /* ---------------------------------------------------------- tutorial */
     renderTutorial: function () {
       var box = document.getElementById('objectives');
-      var STEPS = [
+      var touch = !!(REF.Touch && REF.Touch.on);
+      var STEPS = touch ? [
+        ['move', 'Push the left stick to walk'],
+        ['sprint', 'Push it all the way to run'],
+        ['jump', 'Tap JUMP'],
+        ['whistle', 'Tap the WHISTLE'],
+        ['toolbox', 'Tap TOOLS'],
+        ['card', 'Pick a card, then tap a player'],
+        ['talk', 'Tap TALK near a player']
+      ] : [
         ['move', 'Move with W A S D'],
         ['sprint', 'Hold SHIFT to sprint'],
         ['jump', 'Press SPACE to jump'],
@@ -821,38 +1024,14 @@ window.REF = window.REF || {};
     return hit;
   }
 
-  function onPointerDown(e) {
-    if (e.target !== REF.Engine.renderer.domElement) return;
-    REF.Audio.resume();
-    if (REF.UI.currentScreen() || REF.Game.paused || REF.UI.decisionOpen()) return;
-
-    var locked = REF.Pointer.isLocked();
-
-    if (e.button === 2) {
-      if (locked) return;
-      dragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      return;
-    }
-    if (e.button !== 0) return;
-
+  /* what a click/tap does at a point on the pitch — shared by the mouse
+     (locked, aim from the centre) and the touchscreen (aim where you tap) */
+  function actAt(px, py, locked) {
     var m = REF.Game.match;
     var frozen = !!(m && m.frozen);
     /* a free kick waiting on the whistle is the referee's to mark: the cursor
        has to stay free so he can spray the spot and walk the wall out */
     var markable = !!(m && m.awaiting && m.restart && m.restart.kind === 'free-kick');
-    var painting = REF.UI.tool() === 'paint' && (frozen || markable);
-
-    /* the first click just takes the mouse back — unless play is stopped,
-       where the free cursor is the whole point */
-    if (!locked && !REF.Pointer.failed && !painting) {
-      REF.Pointer.lock();
-      return;
-    }
-
-    var px = locked ? window.innerWidth / 2 : e.clientX;
-    var py = locked ? window.innerHeight / 2 : e.clientY;
 
     var tool = REF.UI.tool();
     if (tool === 'paint') {
@@ -894,6 +1073,41 @@ window.REF = window.REF || {};
     /* a second whistle while play is stopped would do nothing */
     if (frozen) return;
     REF.Ref.doWhistle();
+  }
+
+  function onPointerDown(e) {
+    if (e.target !== REF.Engine.renderer.domElement) return;
+    /* the touchscreen owns its own gestures */
+    if (REF.Touch && REF.Touch.active()) return;
+    REF.Audio.resume();
+    if (REF.UI.currentScreen() || REF.Game.paused || REF.UI.decisionOpen()) return;
+
+    var locked = REF.Pointer.isLocked();
+
+    if (e.button === 2) {
+      if (locked) return;
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      return;
+    }
+    if (e.button !== 0) return;
+
+    var m = REF.Game.match;
+    var frozen = !!(m && m.frozen);
+    var markable = !!(m && m.awaiting && m.restart && m.restart.kind === 'free-kick');
+    var painting = REF.UI.tool() === 'paint' && (frozen || markable);
+
+    /* the first click just takes the mouse back — unless play is stopped,
+       where the free cursor is the whole point */
+    if (!locked && !REF.Pointer.failed && !painting) {
+      REF.Pointer.lock();
+      return;
+    }
+
+    var px = locked ? window.innerWidth / 2 : e.clientX;
+    var py = locked ? window.innerHeight / 2 : e.clientY;
+    actAt(px, py, locked);
   }
 
   function onPointerMove(e) {
@@ -1006,6 +1220,13 @@ window.REF = window.REF || {};
   function updateAim() {
     var cross = document.getElementById('crosshair');
     if (!cross) return;
+    /* no crosshair on a touchscreen: you aim by tapping the man himself */
+    if (REF.Touch && REF.Touch.on) {
+      cross.classList.remove('on');
+      cross.classList.remove('hot');
+      REF.Game.aimPlayer = null;
+      return;
+    }
     var tool = REF.UI.tool();
     var armed = tool === 'yellow' || tool === 'red';
     var live = REF.Pointer.isLocked() && !!REF.Game.match && !REF.Game.paused &&
@@ -1055,6 +1276,7 @@ window.REF = window.REF || {};
       aimTick = now;
       updateAim();
       REF.Pointer.refresh();
+      if (REF.Touch) REF.Touch.sync();
     }
 
     REF.Engine.renderer.render(REF.Engine.scene, REF.Engine.camera);
@@ -1070,6 +1292,10 @@ window.REF = window.REF || {};
     REF.Save.load();
     REF.Engine.init();
     REF.Game.scene = REF.Engine.scene;
+
+    /* the touchscreen: no pointer lock, its own stick/buttons/drag-look */
+    REF.Touch.init();
+    REF.Touch.tap = function (x, y) { actAt(x, y, false); };
 
     var assets = REF.World.build(REF.Engine.scene);
     REF.Game.ballMesh = assets.ball;

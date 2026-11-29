@@ -45,6 +45,7 @@ REF.UI = (function () {
     }
     if (name && REF.Pointer) REF.Pointer.unlock();
     if (REF.Pointer) REF.Pointer.refresh();
+    if (REF.Touch && REF.Touch.sync) REF.Touch.sync();
   }
 
   /* --------------------------------------------------------------- toasts */
@@ -408,6 +409,9 @@ REF.UI = (function () {
     });
   }
 
+  /* the same game, two sets of hands: say "tap" on a touchscreen */
+  function isTouch() { return document.body.classList.contains('touch'); }
+
   function selectTool(id) {
     tool = id;
     var buttons = document.querySelectorAll('#toolbox .tool');
@@ -418,13 +422,16 @@ REF.UI = (function () {
     document.body.classList.toggle('painting', id === 'paint');
     if (id === 'yellow' || id === 'red') {
       $('toolbox').classList.remove('on');
-      setPrompt(id === 'yellow' ? 'Click a player to show the YELLOW card  ·  ESC to cancel' : 'Click a player to show the RED card  ·  ESC to cancel');
+      var cardVerb = isTouch() ? 'Tap a player' : 'Click a player';
+      setPrompt(cardVerb + (id === 'yellow' ? ' to show the YELLOW card' : ' to show the RED card') +
+        (isTouch() ? '' : '  ·  ESC to cancel'));
     } else if (id === 'paint') {
       $('toolbox').classList.remove('on');
       if (REF.Pointer) REF.Pointer.unlock();
       var m = REF.Game.match;
-      if (m && m.wallPlacing) setPrompt('Click where the wall should stand  ·  ESC to cancel');
-      else if (m && m.restart && m.restart.kind === 'free-kick') setPrompt('Click the pitch to spray the free-kick spot  ·  ESC to cancel');
+      var spotVerb = isTouch() ? 'Tap' : 'Click';
+      if (m && m.wallPlacing) setPrompt(spotVerb + ' where the wall should stand' + (isTouch() ? '' : '  ·  ESC to cancel'));
+      else if (m && m.restart && m.restart.kind === 'free-kick') setPrompt(spotVerb + ' the pitch to spray the free-kick spot' + (isTouch() ? '' : '  ·  ESC to cancel'));
       else setPrompt('Paint can — stop play for a free kick first, then mark it');
     } else if (id === 'book') {
       openBook();
@@ -591,11 +598,13 @@ REF.UI = (function () {
     hideContinue();
     cancelFlash();
     if (REF.Pointer) { REF.Pointer.unlock(); REF.Pointer.refresh(); }
+    if (REF.Touch && REF.Touch.sync) REF.Touch.sync();
     updatePromptNow();
   }
 
   function hideDecision() {
     $('decision').classList.remove('on');
+    if (REF.Touch && REF.Touch.sync) REF.Touch.sync();
   }
 
   function decisionOpen() { return $('decision').classList.contains('on'); }
@@ -613,11 +622,13 @@ REF.UI = (function () {
     hideContinue();
     cancelFlash();
     if (REF.Pointer) { REF.Pointer.unlock(); REF.Pointer.refresh(); }
+    if (REF.Touch && REF.Touch.sync) REF.Touch.sync();
     updatePromptNow();
   }
 
   function hideReplay() {
     $('replay').classList.remove('on');
+    if (REF.Touch && REF.Touch.sync) REF.Touch.sync();
   }
 
   function setReplayAngle(a) {
@@ -632,7 +643,12 @@ REF.UI = (function () {
   }
 
   /* --------------------------------------------------------- continue bar */
-  function showContinue() { $('continuebar').classList.add('on'); }
+  function showContinue() {
+    var bar = $('continuebar');
+    var hint = bar.querySelector('.cb-btn em');
+    if (hint && isTouch()) hint.textContent = 'Tap here';
+    bar.classList.add('on');
+  }
   function hideContinue() { $('continuebar').classList.remove('on'); }
 
   /* ------------------------------------------------------------ save panel */
@@ -747,12 +763,16 @@ REF.UI = (function () {
     if (tool === 'yellow' || tool === 'red') return;
     if (m.replay) { setPrompt(''); return; }
     if (m.decision) { setPrompt(''); return; }
-    if (m.wallPlacing) { setPrompt('Click where the wall should stand  ·  ENTER skips it'); return; }
+    if (m.wallPlacing) {
+      setPrompt(isTouch() ? 'Tap where the wall should stand'
+        : 'Click where the wall should stand  ·  ENTER skips it');
+      return;
+    }
     if (m.awaiting) {
       var k = m.awaiting.kind;
       /* a free kick is the referee's to mark before he restarts it */
       if (tool === 'paint' && k === 'free-kick') {
-        setPrompt('Click the pitch to spray the free-kick spot');
+        setPrompt(isTouch() ? 'Tap the pitch to spray the free-kick spot' : 'Click the pitch to spray the free-kick spot');
         return;
       }
       var line = k === 'kick-off' ? 'Blow the whistle to start the match'
@@ -761,16 +781,16 @@ REF.UI = (function () {
             : k === 'goal-kick' ? 'Goal kick — blow the whistle to restart'
               : k === 'throw-in' ? 'Throw-in — blow the whistle to restart'
                 : 'Free kick — blow the whistle to restart';
-      setPrompt(line + '  [LMB]');
+      setPrompt(line + (isTouch() ? '' : '  [LMB]'));
       return;
     }
     if (m.frozen) {
-      if (tool === 'paint') { setPrompt('Click the pitch to spray the free-kick spot'); return; }
-      if (m.wall) { setPrompt('Wall set — press ENTER to continue'); return; }
-      setPrompt('PLAY STOPPED — press ENTER to continue');
+      if (tool === 'paint') { setPrompt(isTouch() ? 'Tap the pitch to spray the free-kick spot' : 'Click the pitch to spray the free-kick spot'); return; }
+      if (m.wall) { setPrompt('Wall set — ' + (isTouch() ? 'tap Continue' : 'press ENTER to continue')); return; }
+      setPrompt('PLAY STOPPED — ' + (isTouch() ? 'tap Continue' : 'press ENTER to continue'));
       return;
     }
-    if (m.pendingOffside && m.pendingOffside.t > 0) { setPrompt('FLAG IS UP — blow the whistle  [LMB]'); return; }
+    if (m.pendingOffside && m.pendingOffside.t > 0) { setPrompt('FLAG IS UP — blow the whistle' + (isTouch() ? '' : '  [LMB]')); return; }
     if (REF.Game.nearPlayer()) { setPrompt('Press T to talk to ' + REF.Game.nearPlayer().name); return; }
     setPrompt('');
   }
