@@ -30,14 +30,11 @@ function initInput() {
     if (G.state !== 'playing' || !G.player || !G.player.alive) return;
 
     if (k === 'r') startReload(G.player);
-    if (k === 'e') { VM.adsOn = !VM.adsOn; Snd.tone(VM.adsOn ? 520 : 380, VM.adsOn ? 520 : 380, 0.04, 0.05, 'square'); }
+    if (k === 'e') toggleAim();
     /* Q toggles the breath hold: one press steadies the lens, the next lets go.
        Ignore auto-repeat, otherwise holding the key down would flip it every
        frame. Leaving the scope, pausing, death and window blur still clear it. */
-    if (k === 'q' && !e.repeat) {
-      VM.holdBreath = !VM.holdBreath;
-      Snd.tone(VM.holdBreath ? 660 : 440, VM.holdBreath ? 660 : 440, 0.04, 0.05, 'square');
-    }
+    if (k === 'q' && !e.repeat) toggleBreath();
     /* step the AWP through 2x / 4x / 8x (no-op for every other weapon) */
     if (k === 'z') cycleZoom(1);
     if (k === '1' || k === '2' || k === '3' || k === '4' || k === '5') selectSlot(parseInt(k, 10) - 1);
@@ -52,6 +49,7 @@ function initInput() {
   });
 
   renderer.domElement.addEventListener('mousedown', e => {
+    if (TOUCH.on) return;                 // the touch layer owns the screen
     if (G.state !== 'playing') return;
     if (!document.pointerLockElement) requestLock();
     if (e.button === 0) {
@@ -79,6 +77,7 @@ function initInput() {
      the Z key's job alone, so a notch while you are lining up a shot can
      never move the ring under you. */
   window.addEventListener('wheel', e => {
+    if (TOUCH.on) return;
     if (G.state !== 'playing') return;
     if (!G.player || !G.player.alive) return;
     e.preventDefault();
@@ -95,6 +94,7 @@ function initInput() {
      untouched. `preventDefault` stops the browser starting an autoscroll. */
   let midDown = 0, midAux = 0;
   window.addEventListener('mousedown', e => {
+    if (TOUCH.on) return;
     if (e.button !== 1) return;
     midDown++;
     e.preventDefault();
@@ -104,6 +104,7 @@ function initInput() {
      only acting on the extra ones means a setup that reports the button as
      auxclick alone still cycles — and a normal click never cycles twice. */
   window.addEventListener('auxclick', e => {
+    if (TOUCH.on) return;
     if (e.button !== 1) return;
     e.preventDefault();
     midAux++;
@@ -120,6 +121,7 @@ function initInput() {
   });
 
   document.addEventListener('mousemove', e => {
+    if (TOUCH.on) return;                 // drag-to-look lives in 92-touch.js
     if (G.state !== 'playing' || !G.player) return;
     if (!G.player.alive) return;               // the bystander camera owns the view
     if (!document.pointerLockElement && !e.buttons) return;
@@ -162,6 +164,7 @@ function initInput() {
   });
 
   renderer.domElement.addEventListener('click', () => {
+    if (TOUCH.on) return;
     if (G.state === 'playing' && !document.pointerLockElement) requestLock();
   });
 
@@ -172,7 +175,20 @@ function initInput() {
   window.addEventListener('contextmenu', e => e.preventDefault());
 }
 
+/* Shared by the E/Q keys and by the touch buttons, so both paths stay in sync
+   about the sound cue and the exact toggle rule. */
+function toggleAim() {
+  VM.adsOn = !VM.adsOn;
+  Snd.tone(VM.adsOn ? 520 : 380, VM.adsOn ? 520 : 380, 0.04, 0.05, 'square');
+}
+
+function toggleBreath() {
+  VM.holdBreath = !VM.holdBreath;
+  Snd.tone(VM.holdBreath ? 660 : 440, VM.holdBreath ? 660 : 440, 0.04, 0.05, 'square');
+}
+
 function requestLock() {
+  if (TOUCH.on) return;                   // there is no mouse to capture
   if (!renderer.domElement.requestPointerLock) return;
   try {
     /* Newer browsers return a promise and reject it when the document is not
@@ -193,6 +209,11 @@ let lockWait = 0;
 function syncLockHint(dt) {
   const el = $('lockHint');
   if (!el) return;
+  if (TOUCH.on) {
+    lockWait = 0;
+    if (el.classList.contains('show')) el.classList.remove('show');
+    return;
+  }
   if (G.state !== 'playing' || document.pointerLockElement) {
     lockWait = 0;
     if (el.classList.contains('show')) el.classList.remove('show');
