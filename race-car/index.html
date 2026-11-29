@@ -187,7 +187,7 @@
 <div id="standings" class="hidden"></div>
 <div id="banner" class="hidden"></div>
 <div id="lights" class="hidden"><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div></div>
-  <div id="verTag">v2.62</div>
+  <div id="verTag">v2.63</div>
   <button id="achBtn" class="ghost">ACHIEVEMENTS</button>
   <div id="achPanel"><b style="letter-spacing:.12em">ACHIEVEMENTS</b><div id="achList" style="margin-top:8px"></div></div>
   <div id="pitMsg"></div>
@@ -237,13 +237,13 @@
 <div class="keys">
     <b>W</b>/<b>↑</b> throttle &nbsp;·&nbsp; <b>S</b>/<b>↓</b> brake / reverse &nbsp;·&nbsp; 
     <b>A</b><b>D</b>/<b>←</b><b>→</b> steer<br>
-    <b>SPACE</b> ERS deploy &nbsp;·&nbsp; <b>C</b> camera &nbsp;·&nbsp; <b>R</b> restart &nbsp;·&nbsp; <b>M</b> sound &nbsp;·&nbsp; <b>P</b> automatic pit stop &nbsp;·&nbsp; <b>ESC</b> pause<br>
+    <b>SPACE</b> ERS deploy &nbsp;·&nbsp; <b>C</b> camera &nbsp;·&nbsp; <b>R</b> back to road &nbsp;·&nbsp; <b>M</b> sound &nbsp;·&nbsp; <b>P</b> automatic pit stop &nbsp;·&nbsp; <b>ESC</b> pause<br>
     22-DRIVER F1 GRID &nbsp;·&nbsp; REAL GPS CIRCUITS &nbsp;·&nbsp; 5 RED LIGHTS &nbsp;·&nbsp; REAL PIT STOPS &amp; 80 KM/H LIMIT &nbsp;·&nbsp; RAIN &amp; WEAR
   </div>
 </div>
 
 <div id="pause" class="overlay hidden">
-  <h1>PAUSED</h1>
+  <h1 id="pauseTitle">PAUSED</h1>
   <div class="btnRow">
     <button id="resumeBtn">RESUME</button>
     <button id="pauseRestartBtn" class="ghost">RESTART</button>
@@ -276,6 +276,7 @@
       <span id="netStatus" class="netStatus"></span>
       <button id="onlineClose" class="netX" title="Close">&#215;</button>
     </div>
+    <div class="pitNote" style="margin-bottom:10px;opacity:.78">Human drivers only — no AI cars. ESC pauses your race locally.</div>
     <div id="netError" class="netError hidden"></div>
 
     <div id="netEntry">
@@ -2613,7 +2614,7 @@ ctrl: [
     if (BLOCK[e.code]) e.preventDefault();
     keys[e.code] = true;
     if (e.code === 'KeyC') camMode = (camMode + 1) % 2;
-    if (e.code === 'KeyR') resetRace();
+    if (e.code === 'KeyR') { if (started && !paused && !raceOver) recoverPlayer(); }
     if (e.code === 'KeyM') { audio.on = !audio.on; flash(audio.on ? 'SOUND ON' : 'SOUND OFF'); }
     if (e.code === 'KeyP' && started && lightsOut && !raceOver && !paused && !pitAuto) {
       if (player && nearPitApproach(player)) beginPit();
@@ -2894,9 +2895,21 @@ ctrl: [
   document.getElementById('gameOverRestartBtn').addEventListener('click', restartRace);
   document.getElementById('gameOverLobbyBtn').addEventListener('click', backToLobby);
 
+  function syncPauseButtons() {
+    var pr = document.getElementById('pauseRestartBtn');
+    var pl = document.getElementById('pauseLobbyBtn');
+    // A rematch in an online room affects everyone, so only the local pause
+    // and Leave Race controls belong on the online pause screen.
+    if (pr) pr.classList.toggle('hidden', !!netRace);
+    if (pl) pl.textContent = netRace ? 'LEAVE ONLINE RACE' : 'BACK TO LOBBY';
+    var pt = document.getElementById('pauseTitle');
+    if (pt) pt.textContent = netRace ? 'PAUSED — ONLINE' : 'PAUSED';
+  }
   function togglePause() {
+    if (!started || raceOver) return;
     paused = !paused;
     pauseScreen.classList.toggle('hidden', !paused);
+    syncPauseButtons();
   }
 
   function flash(text) {
@@ -3655,6 +3668,21 @@ var pr = projectTrack(c.x, c.z, c.i);
   var NET_SEND_HZ = 0.066;              // ~15 state updates a second
   var netRace = false;
 
+  // Online is humans-only: hide every roster car unless it belongs to a
+  // connected driver. Offline keeps the full 22-car AI field.
+  function netHideAICars() {
+    cars.forEach(function (c) {
+      c.hidden = true; c.remote = false; c.isPlayer = false; c.id = null;
+      c.mesh.visible = false;
+    });
+  }
+  function netShowAllCars() {
+    cars.forEach(function (c) {
+      c.hidden = false; c.remote = false; c.isPlayer = false; c.id = null;
+      c.mesh.visible = true;
+    });
+  }
+
   var net = {
     view: 'entry',          // entry | lobby
     tab: 'join',            // join | create
@@ -3990,8 +4018,9 @@ var pr = projectTrack(c.x, c.z, c.i);
     netRace = false;
     started = false; paused = false; raceOver = false;
     net.selfCar = -1;
-    player = cars[0];
-    cars.forEach(function (c) { c.hidden = false; c.remote = false; c.isPlayer = false; c.id = null; });
+    player = cars[selectedCar] || cars[0];
+    netShowAllCars();
+    syncPauseButtons();
     banner.classList.add('hidden');
     menu.classList.remove('hidden');
     hud.classList.add('hidden');
@@ -4070,6 +4099,7 @@ var pr = projectTrack(c.x, c.z, c.i);
     standingsEl.classList.remove('hidden');
     resultsScreen.classList.add('hidden');
     paused = false; pauseScreen.classList.add('hidden');
+    syncPauseButtons();
     clock = 0; countdown = 3.9; goTimer = -1;
     clearSmoke();
     banner.classList.remove('hidden');
@@ -4286,6 +4316,7 @@ var pr = projectTrack(c.x, c.z, c.i);
 
   /* ---- open / close dialog ---- */
   function netOpen() {
+    netHideAICars();   // online lobby/race never shows AI-controlled cars
     netDialog.classList.remove('hidden');
     if (!netNameEl.value) netNameEl.value = netSeedName();
     net.view = net.room ? 'lobby' : 'entry';
@@ -4296,6 +4327,12 @@ var pr = projectTrack(c.x, c.z, c.i);
   }
   function netClose() {
     netDialog.classList.add('hidden');
+    if (!netRace && !net.room) {
+      netShowAllCars();
+      player = cars[selectedCar] || cars[0];
+      placeOnGrid();
+      syncPauseButtons();
+    }
   }
 
   function netRematch() {
@@ -4304,11 +4341,9 @@ var pr = projectTrack(c.x, c.z, c.i);
   }
   function netReturnToRoom() {
     netRace = false; started = false; paused = false; raceOver = false; net.selfCar = -1;
-    player = cars[0];
-    cars.forEach(function (c) {
-      c.hidden = false; c.remote = false; c.isPlayer = false; c.id = null; c.mesh.visible = true;
-    });
-    placeOnGrid();
+    player = cars[selectedCar] || cars[0];
+    netHideAICars();
+    syncPauseButtons();
     banner.classList.add('hidden');
     hud.classList.add('hidden');
     standingsEl.classList.add('hidden');
@@ -5021,8 +5056,9 @@ var pr = projectTrack(c.x, c.z, c.i);
       <b>CONTROLS:</b><br>
       W / ↑ — Throttle &nbsp;|&nbsp; S / ↓ — Brake/Reverse<br>
       A/D / ←/→ — Steering<br>
-      SPACE — ERS Deploy &nbsp;|&nbsp; C — Camera &nbsp;|&nbsp; R — Restart<br>
-      M — Mute &nbsp;|&nbsp; ESC — Pause &nbsp;|&nbsp; Touch buttons on mobile
+      SPACE — ERS Deploy &nbsp;|&nbsp; C — Camera &nbsp;|&nbsp; R — Back to road<br>
+      M — Mute &nbsp;|&nbsp; ESC — Pause &nbsp;|&nbsp; Touch buttons on mobile<br>
+      ONLINE — human drivers only, no AI cars; ESC pauses locally.
     </p>
     <p style="line-height:1.7;opacity:0.9;margin-top:10px">
       <b>GREEN GUIDE ARROWS:</b> Show the ideal path. Enter wide, hit the <b>apex</b> (inside of the turn), exit wide for maximum speed.<br>
