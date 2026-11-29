@@ -223,7 +223,7 @@
 <div id="standings" class="hidden"></div>
 <div id="banner" class="hidden"></div>
 <div id="lights" class="hidden"><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div></div>
-  <div id="verTag">v3.30</div>
+  <div id="verTag">v3.31</div>
   <button id="achBtn" class="ghost">ACHIEVEMENTS</button>
   <div id="achPanel"><b style="letter-spacing:.12em">ACHIEVEMENTS</b><div id="achList" style="margin-top:8px"></div></div>
   <div id="pitMsg"></div>
@@ -5110,7 +5110,11 @@ var pr = projectTrack(c.x, c.z, c.i);
             // AI pit strategy: every car carries its own wear threshold and
             // only dives in when its team box is clear, so the field does not
             // all stop on the same lap and queue up in the pit lane.
+            // AI commits later than the player can: it needs the runway to get
+            // in and stop, but not so much that its give-up timer expires
+            // before it reaches the box.
             if (!c.aiPit && !c.wrecked && !c.retired && c.lap >= 1 && nearPitApproach(c) &&
+                aheadDist(wrapS(c.s), pitEntryStart()) < 320 &&
                 c.lap !== c.lastPitLap && pitBoxFree(c) &&
                 ((c.tyreWear || 0) > (c.pitThreshold || 0.62) || (c.damage || 0) > 55)) {
               c.aiPit = 1; c.aiPitT = 0; c.aiPitTyre = aiTyreChoice();
@@ -5376,9 +5380,11 @@ var pr = projectTrack(c.x, c.z, c.i);
     return s >= pitRoadStart() && s <= pitRoadEnd() &&
            c.lat < PIT_LAT_MAX && c.lat > PIT_LAT_MIN;
   }
+  // The whole run down the main straight counts as the approach. A 70 m slot
+  // was impossible to hit at racing speed, so P almost always got rejected.
   function nearPitApproach(c) {
     var s = wrapS(c.s);
-    return s > wrapS(LEN - 200) && s < pitEntryEnd();
+    return s > wrapS(LEN - 620) && s < pitEntryEnd();
   }
 
   /* ---- entry / exit paths -------------------------------------------- */
@@ -5433,7 +5439,11 @@ var pr = projectTrack(c.x, c.z, c.i);
 
   /* ---- pure-pursuit follower shared by the player and the AI --------- */
   function pitFollow(c, targetLat, targetSpeed) {
-    var aim = offsetPos(c.s + (Math.abs(targetLat) < 0.3 ? 12 : 7), targetLat);
+    // Look further ahead the faster the car is going. A fixed 7 m aim point is
+    // stable at 70 km/h but makes pure-pursuit weave across the whole straight
+    // at 200, which is what the car did on the long run-up to the entry.
+    var look = Math.max(7, Math.min(34, Math.abs(c.speed) * 0.55));
+    var aim = offsetPos(c.s + (Math.abs(targetLat) < 0.3 ? look * 1.6 : look), targetLat);
     var desired = Math.atan2(aim.x - c.x, aim.z - c.z);
     var err = wrapPi(desired - c.yaw);
     var steer = Math.max(-1, Math.min(1, err * 4.5));
@@ -5447,13 +5457,15 @@ var pr = projectTrack(c.x, c.z, c.i);
   // the pit road is well outside the racing surface.
   function pitApproachSpeed(c) {
     var d = aheadDist(wrapS(c.s), carBoxS(c));
-    var sp = PIT_SPEED;
-    if (d < 24) sp = Math.max(0, (d - 0.7) * 1.5);
     var s = wrapS(c.s);
-    // Ease down to the limit on the run-up to the entry rather than standing
-    // on the brakes at the last metre.
     var toEntry = aheadDist(s, pitEntryStart());
-    if (toEntry > 0 && toEntry < 160) sp = Math.min(sp, 20 + toEntry * 0.45);
+    // Well before the entry the car is still on the straight, so let it run at
+    // racing speed. Capping it at the pit limit here made the autopilot crawl
+    // the entire straight the moment a stop was called.
+    if (toEntry > 150) return 120;
+    // Target falls from racing speed at 150 m out to the limit at the line.
+    var sp = PIT_SPEED + Math.max(0, toEntry) * 0.32;
+    if (d < 24) sp = Math.min(sp, Math.max(0, (d - 0.7) * 1.5));
     if (s > pitEntryStart() && s < pitEntryEnd()) sp = Math.min(sp, 12);
     return sp;
   }
@@ -5590,12 +5602,6 @@ var pr = projectTrack(c.x, c.z, c.i);
       pitFlash('CALL THE STOP ON THE MAIN STRAIGHT BEFORE PIT ENTRY');
       return;
     }
-    // Handing the car to the pit crew from racing speed would just crash it,
-    // so a stop can only be called once the car is slowed to a sane speed.
-    if (Math.abs(player.speed) > 30) {
-      pitFlash('TOO FAST FOR THE PIT ENTRY — SLOW DOWN AND CALL AGAIN');
-      return;
-    }
     pitReq = true;
     pitMenuConfirmed = false;
     pitChosenTyre = aiTyreChoice();
@@ -5725,9 +5731,16 @@ var pr = projectTrack(c.x, c.z, c.i);
       if (footEl) footEl.textContent = 'REJOIN THE CIRCUIT AFTER THE EXIT';
     } else {
       var d = Math.max(0, Math.round(aheadDist(s, carBoxS(player))));
-      if (boxEl) boxEl.textContent = 'BOX ' + ((player.pitBox || 0) + 1) + ' · ' + d + ' m';
-      if (barEl) barEl.classList.remove('on');
-      if (footEl) footEl.textContent = speeding ? 'SLOW TO 80 KM/H' : 'PIT LANE SPEED LIMIT 80';
+      if (!inLane && !pitAuto) {
+        // On the approach, not yet committed: tell the player how to call it.
+        if (boxEl) boxEl.textContent = 'BOX ' + ((player.pitBox || 0) + 1) + ' · ' + d + ' m';
+        if (barEl) barEl.classList.remove('on');
+        if (footEl) footEl.textContent = 'PRESS P TO CALL THE STOP';
+      } else {
+        if (boxEl) boxEl.textContent = 'BOX ' + ((player.pitBox || 0) + 1) + ' · ' + d + ' m';
+        if (barEl) barEl.classList.remove('on');
+        if (footEl) footEl.textContent = speeding ? 'SLOW TO 80 KM/H' : 'PIT LANE SPEED LIMIT 80';
+      }
     }
   }
   function hidePitUI() {
@@ -5781,7 +5794,7 @@ var pr = projectTrack(c.x, c.z, c.i);
       pitStage = 0; pitReq = false;
     }
 
-    var show = inLane || pitAuto || (pitReq && nearPitApproach(player));
+    var show = inLane || pitAuto || nearPitApproach(player);
     if (show) renderPitPanel(s, inLane); else hidePitUI();
   }
 
