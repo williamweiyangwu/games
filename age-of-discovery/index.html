@@ -12,8 +12,11 @@
     background: #0a1622; color: #e8dcc0;
     font-family: Georgia, 'Times New Roman', serif;
     user-select: none; -webkit-user-select: none;
+    overscroll-behavior: none; touch-action: none;
+    -webkit-tap-highlight-color: transparent;
   }
-  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair;
+       touch-action: none; }
   .hidden { display: none !important; }
 
   .panel {
@@ -228,12 +231,13 @@
   }
   #deathFlash.on { opacity: 1; }
 
-  #touchControls { position: fixed; inset: 0; z-index: 30; pointer-events: none; display: none; }
+  #touchControls { position: fixed; inset: 0; z-index: 30; pointer-events: none; display: none;
+                   touch-action: none; }
   #touchControls.on { display: block; }
   #stickBase {
     position: absolute; left: 26px; bottom: 26px; width: 118px; height: 118px;
     border-radius: 50%; border: 2px solid rgba(200,170,80,0.35);
-    background: rgba(20,16,10,0.35); pointer-events: auto;
+    background: rgba(20,16,10,0.32); pointer-events: auto; touch-action: none;
   }
   #stickKnob {
     position: absolute; left: 50%; top: 50%; width: 48px; height: 48px;
@@ -245,16 +249,70 @@
     background: rgba(20,16,10,0.5); border: 2px solid rgba(200,170,80,0.4);
     color: #ffe9a8; font-family: Georgia, serif; font-size: 17px;
     display: flex; align-items: center; justify-content: center;
+    touch-action: none; -webkit-tap-highlight-color: transparent;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.4);
   }
-  #btnE { right: 26px; bottom: 96px; width: 66px; height: 66px; }
-  #btnSpace { right: 100px; bottom: 40px; width: 56px; height: 56px; font-size: 12px; }
-  #btnSpace.on { background: rgba(216,168,64,0.85); border-color: #f0d090; color: #2a2010; }
+  .touch-btn:active, .touch-btn.on {
+    background: rgba(216,168,64,0.85); border-color: #f0d090; color: #2a2010;
+  }
+  #btnE { right: 26px; bottom: 104px; width: 72px; height: 72px; font-size: 20px; }
+  #btnSpace { right: 116px; bottom: 34px; width: 62px; height: 62px; font-size: 11px; letter-spacing: 0.5px; }
+  #btnRun { right: 116px; bottom: 112px; width: 62px; height: 62px; font-size: 11px; letter-spacing: 0.5px; }
+  #btnMenu { right: 120px; top: 10px; width: 44px; height: 44px; font-size: 19px; }
+  /* On a phone the stick owns the bottom-left corner, so the log sits just
+     above it; in portrait the menu drops below the minimap to clear the clock. */
+  body.touch #logPanel {
+    left: 14px; bottom: 158px; width: 46vw; max-height: 46px;
+    font-size: 9.5px; padding: 5px 8px; opacity: 0.85;
+  }
+  @media (orientation: portrait) {
+    body.touch #btnMenu { right: 14px; top: 130px; }
+  }
+  #touchHint {
+    position: absolute; left: 50%; bottom: 31%; transform: translateX(-50%);
+    padding: 7px 16px; border-radius: 20px; font-size: 12.5px; color: #ffe9a8;
+    background: rgba(20,16,10,0.6); border: 1px solid rgba(200,170,80,0.35);
+    opacity: 0; transition: opacity .5s; white-space: nowrap; pointer-events: none;
+  }
+  #touchHint.show { opacity: 1; }
 
   @media (max-width: 720px) {
     #logPanel { width: 200px; max-height: 90px; font-size: 11px; }
     #cargoBox { display: none; }
     #stats { font-size: 12px; min-width: 150px; }
     .screen h1 { font-size: 32px; }
+  }
+
+  /* ---- phones and tablets: give the world room, shrink the chrome ---- */
+  @media (pointer: coarse), (max-width: 900px) {
+    #stats { font-size: 11px; min-width: 0; padding: 6px 9px; max-width: 44vw; }
+    #stats .row { line-height: 1.45; gap: 8px; }
+    #stats .title-line { font-size: 10px; }
+    #vitals { margin-top: 4px; padding-top: 4px; }
+    .vbar .vk { width: 32px; font-size: 8px; }
+    .vn { font-size: 9px; width: 18px; }
+    #minimapWrap { padding: 4px; }
+    #minimapCanvas { width: 92px; height: 92px; }
+    #minimapLabel { font-size: 8px; letter-spacing: 1px; margin-top: 2px; }
+    #logPanel { width: 44vw; max-height: 72px; font-size: 10px; padding: 6px 8px; }
+    #cargoBox { display: none; }
+    #speedo { width: 76px; padding: 6px 8px; }
+    #speedBarBg { height: 50px; }
+    #trimWrap, #shiftLine, #helmHint { display: none; }
+    #prompt { font-size: 13px; bottom: 24%; padding: 6px 12px; }
+    #dialog { padding: 12px 14px 10px; bottom: 3%; width: calc(100% - 14px); }
+    #dlgPortrait { width: 38px; height: 38px; font-size: 21px; }
+    #dlgName { font-size: 15px; }
+    #dlgRole { font-size: 10px; }
+    #dlgText { font-size: 13px; line-height: 1.5; margin-bottom: 9px; }
+    #dlgOptions { max-height: 38vh; gap: 5px; }
+    #dlgOptions .dlg-opt { font-size: 13.5px; padding: 9px 11px; }
+    .screen { padding: 14px; gap: 9px; }
+    .screen h1 { font-size: 26px; letter-spacing: 3px; }
+    .screen .subtitle { font-size: 13px; }
+    .screen .desc { font-size: 11.5px; line-height: 1.5; max-height: 46vh; overflow-y: auto; }
+    .screen .controls-info { font-size: 11px; gap: 6px 14px; }
+    .bigbtn { font-size: 15px; padding: 10px 24px; }
   }
 </style>
 
@@ -407,7 +465,10 @@
 <div id="touchControls">
   <div id="stickBase"><div id="stickKnob"></div></div>
   <div id="btnE" class="touch-btn">E</div>
-  <div id="btnSpace" class="touch-btn">JUMP&middot;&#9873;</div>
+  <div id="btnSpace" class="touch-btn">JUMP</div>
+  <div id="btnRun" class="touch-btn">RUN</div>
+  <div id="btnMenu" class="touch-btn">&#9776;</div>
+  <div id="touchHint">Left thumb: move &middot; Right thumb: look</div>
 </div>
 
 <script type="module">
@@ -4385,9 +4446,9 @@ function tickVitals(h) {
   let drain = 0;
   if (Player.mode === 'foot') {
     if (Player.inWater) drain += VITALS.swim * (moving ? 1 : 0.5);
-    // holding Shift spends wind whether or not there is any left, so a spent
-    // man stays spent until he lets go and gets his breath back
-    else if (keys['shift'] && moving) drain += VITALS.sprint;
+    // running spends wind whether or not there is any left, so a spent man
+    // stays spent until he stops and gets his breath back
+    else if (isRunning() && moving) drain += VITALS.sprint;
   }
   if (Player.carry > 0 && moving) drain += VITALS.carry * Player.carry;
 
@@ -4408,7 +4469,7 @@ function tickVitals(h) {
   // Work makes a man hungry, and a captain with a full hold never starves: he
   // eats out of the stores. Hunger only becomes a real problem when the hold
   // is empty and there is no cookshop within a mile.
-  const working = Player.carry > 0 || (keys['shift'] && moving) || Player.mode === 'crew';
+  const working = Player.carry > 0 || (isRunning() && moving) || Player.mode === 'crew';
   Player.hunger = Math.max(0, Player.hunger - (VITALS.hunger + (working ? VITALS.hungerWork : 0)) * h);
   if (Player.hunger < VITALS.ration && Game.food >= 1) {
     Game.food -= 1;
@@ -5269,7 +5330,50 @@ function spawnShipInLisbon(cls) {
 //  INPUT
 // ============================================================
 const keys = {};
-const touch = { active: false, x: 0, y: 0 };
+// touch.active/x/y feed moveInput(); run is the touch RUN toggle, kept apart
+// from the keyboard's held Shift so a phone player can sprint without a
+// second thumb parked on a button.
+const touch = { active: false, x: 0, y: 0, run: false };
+
+function isRunning() { return !!keys['shift'] || !!touch.run; }
+
+// Space is contextual on every input device: jump or climb out on foot,
+// weigh or drop the anchor afloat. Keyboard and the touch JUMP button both
+// come through here so the two can never drift apart.
+function doSpaceAction() {
+  if (Game.phase !== 'play') return;
+  if (Player.mode === 'foot') {
+    if (Player.inWater) climbOutOfWater();
+    else if (Player.onGround) {
+      // 7.4 m/s against gravity 22 clears about 1.24 m -- a man's hop, high
+      // enough to mount the 0.62 m steps and the market tables
+      Player.vy = 7.4;
+      Player.onGround = false;
+      Player.stamina = Math.max(0, Player.stamina - 1.5);
+    }
+  } else {
+    toggleAnchor();
+  }
+}
+
+// One place for look sensitivity and clamping, shared by the mouse and by a
+// dragging thumb. A phone has no pointer lock, so touch look is pure delta.
+function applyLook(dx, dy, sens) {
+  if (Game.phase !== 'play') return;
+  Player.lookYaw -= dx * sens;
+  Player.lookPitch -= dy * sens;
+  if (Player.mode === 'foot') {
+    // on foot the look IS your facing: turn all the way round, and wrap the
+    // angle so it never loses precision after a long spin
+    Player.lookYaw = ((Player.lookYaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+    Player.lookPitch = Math.max(-1.35, Math.min(1.35, Player.lookPitch));
+  } else {
+    // at the helm or on deck the yaw is only a look-around offset from the
+    // ship's heading, so it must stay small
+    Player.lookYaw = Math.max(-1.3, Math.min(1.3, Player.lookYaw));
+    Player.lookPitch = Math.max(-0.85, Math.min(0.85, Player.lookPitch));
+  }
+}
 
 function normKey(e) {
   if (e.key === 'ArrowUp') return 'w';
@@ -5294,18 +5398,7 @@ window.addEventListener('keydown', (e) => {
   // that did nothing at all, because Ship.anchored was never read by physics.
   if (k === ' ' && Game.phase === 'play' && !spaceLatch) {
     spaceLatch = true;
-    if (Player.mode === 'foot') {
-      if (Player.inWater) climbOutOfWater();
-      else if (Player.onGround) {
-        // 7.4 m/s against gravity 22 clears about 1.24 m -- a man's hop, high
-        // enough to mount the 0.62 m steps and the market tables
-        Player.vy = 7.4;
-        Player.onGround = false;
-        Player.stamina = Math.max(0, Player.stamina - 1.5);
-      }
-    } else {
-      toggleAnchor();
-    }
+    doSpaceAction();
   }
   if (k === 'e' && Game.phase === 'play') {
     e.preventDefault();
@@ -5328,71 +5421,142 @@ window.addEventListener('blur', () => { Object.keys(keys).forEach(k => keys[k] =
 
 // Pointer lock mouse look
 canvas.addEventListener('click', () => {
-  if (Game.phase === 'play' && document.pointerLockElement !== canvas) {
-    canvas.requestPointerLock();
-  }
+  if (Game.phase === 'play' && document.pointerLockElement !== canvas) lockPointer();
 });
 document.addEventListener('mousemove', (e) => {
   if (document.pointerLockElement !== canvas || Game.phase !== 'play') return;
-  const sens = 0.0022;
-  Player.lookYaw -= e.movementX * sens;
-  Player.lookPitch -= e.movementY * sens;
-  if (Player.mode === 'foot') {
-    // on foot the look IS your facing: turn all the way round, and wrap the
-    // angle so it never loses precision after a long spin
-    Player.lookYaw = ((Player.lookYaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
-    Player.lookPitch = Math.max(-1.35, Math.min(1.35, Player.lookPitch));
-  } else {
-    // at the helm or on deck the yaw is only a look-around offset from the
-    // ship's heading, so it must stay small
-    Player.lookYaw = Math.max(-1.3, Math.min(1.3, Player.lookYaw));
-    Player.lookPitch = Math.max(-0.85, Math.min(0.85, Player.lookPitch));
-  }
+  applyLook(e.movementX, e.movementY, 0.0022);
 });
 
 // ---- touch controls ----
-const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+// A phone has no pointer lock and no keyboard. The left thumb drives a stick
+// that appears wherever it lands; the right thumb drags the view; four
+// buttons cover talk, jump/anchor, run and the menu. None of this runs unless
+// a coarse pointer (or a real touch screen) is present, so the desktop path
+// is untouched.
+// A coarse primary pointer means a phone or tablet. `hover: none` catches
+// tablets that report a fine pointer because a stylus or trackpad is paired.
+// A touch-screen laptop with a mouse reports fine + hover, so it keeps the
+// keyboard layout and never gets a thumb pad over its log.
+const mq = (q) => !!(window.matchMedia && window.matchMedia(q).matches);
+const isTouch = mq('(pointer: coarse)') ||
+                (mq('(hover: none)') && navigator.maxTouchPoints > 0) ||
+                ('ontouchstart' in window && navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
 if (isTouch) {
   document.getElementById('touchControls').classList.add('on');
+  document.body.classList.add('touch');
+
+  // the start screen should teach thumbs, not keys
+  const info = document.querySelector('.controls-info');
+  if (info) info.innerHTML =
+    '<div><b>Left thumb</b><span> Walk / Sail</span></div>' +
+    '<div><b>Right thumb</b><span> Look around</span></div>' +
+    '<div><b>E</b><span> Talk / Interact / Helm</span></div>' +
+    '<div><b>JUMP</b><span> Jump / Climb / Anchor</span></div>' +
+    '<div><b>RUN</b><span> Toggle running</span></div>' +
+    '<div><b>&#9776;</b><span> Menu &amp; Save</span></div>';
+
   const base = document.getElementById('stickBase');
   const knob = document.getElementById('stickKnob');
-  let stickId = null;
-  base.addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    stickId = e.changedTouches[0].identifier;
+  const STICK_R = 44;                 // pixels of travel for a full push
+  let stickId = null, stickCX = 0, stickCY = 0;
+
+  function beginStick(x, y, id) {
+    stickId = id;
     touch.active = true;
-  }, { passive: false });
-  window.addEventListener('touchmove', (e) => {
-    if (stickId === null) return;
-    for (const t of e.changedTouches) {
-      if (t.identifier !== stickId) continue;
-      const r = base.getBoundingClientRect();
-      let dx = (t.clientX - (r.left + r.width / 2)) / (r.width / 2);
-      let dy = (t.clientY - (r.top + r.height / 2)) / (r.height / 2);
-      const m = Math.hypot(dx, dy);
-      if (m > 1) { dx /= m; dy /= m; }
-      touch.x = dx; touch.y = dy;
-      knob.style.transform = `translate(${dx * 34}px, ${dy * 34}px)`;
+    // centre the pad under the thumb, then remember its centre
+    base.style.left = (x - 59) + 'px';
+    base.style.top = (y - 59) + 'px';
+    base.style.bottom = 'auto';
+    const r = base.getBoundingClientRect();
+    stickCX = r.left + r.width / 2;
+    stickCY = r.top + r.height / 2;
+    knob.style.transform = '';
+  }
+  function moveStick(x, y) {
+    let dx = (x - stickCX) / STICK_R;
+    let dy = (y - stickCY) / STICK_R;
+    const m = Math.hypot(dx, dy);
+    if (m > 1) { dx /= m; dy /= m; }
+    touch.x = dx; touch.y = dy;
+    knob.style.transform = `translate(${dx * 34}px, ${dy * 34}px)`;
+  }
+  function endStick() {
+    stickId = null; touch.active = false; touch.x = touch.y = 0;
+    knob.style.transform = '';
+    base.style.cssText = '';
+  }
+
+  // the idle pad is an affordance; touching it (or anywhere on the left)
+  // starts a fresh stick under the thumb
+  base.addEventListener('touchstart', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (stickId === null) {
+      const t = e.changedTouches[0];
+      beginStick(t.clientX, t.clientY, t.identifier);
     }
   }, { passive: false });
-  const endStick = (e) => {
+
+  // ---- right thumb: look ----
+  const look = { id: null, x: 0, y: 0 };
+  canvas.addEventListener('touchstart', (e) => {
+    if (Game.phase !== 'play') return;
     for (const t of e.changedTouches) {
-      if (t.identifier === stickId) {
-        stickId = null; touch.active = false; touch.x = touch.y = 0;
-        knob.style.transform = '';
+      if (t.clientX < window.innerWidth * 0.44 && stickId === null) {
+        beginStick(t.clientX, t.clientY, t.identifier);
+      } else if (look.id === null) {
+        look.id = t.identifier; look.x = t.clientX; look.y = t.clientY;
       }
     }
-  };
-  window.addEventListener('touchend', endStick);
-  window.addEventListener('touchcancel', endStick);
+    e.preventDefault();
+  }, { passive: false });
 
-  document.getElementById('btnE').addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    if (Game.phase === 'play') tryInteract();
+  window.addEventListener('touchmove', (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === stickId) moveStick(t.clientX, t.clientY);
+      else if (t.identifier === look.id) {
+        applyLook(t.clientX - look.x, t.clientY - look.y, 0.0045);
+        look.x = t.clientX; look.y = t.clientY;
+      }
+    }
+    if (stickId !== null || look.id !== null) e.preventDefault();
+  }, { passive: false });
+
+  const endTouches = (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === stickId) endStick();
+      if (t.identifier === look.id) look.id = null;
+    }
+  };
+  window.addEventListener('touchend', endTouches);
+  window.addEventListener('touchcancel', endTouches);
+  window.addEventListener('blur', () => { endStick(); look.id = null; });
+
+  const tap = (id, fn) => {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart', (e) => {
+      e.preventDefault(); e.stopPropagation(); fn(el);
+    }, { passive: false });
+    return el;
+  };
+
+  tap('btnE', () => { if (Game.phase === 'play') tryInteract(); });
+  tap('btnSpace', () => doSpaceAction());
+  tap('btnRun', (el) => {
+    touch.run = !touch.run;
+    el.classList.toggle('on', touch.run);
   });
-  document.getElementById('btnSpace').addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    if (Game.phase === 'play' && Player.mode !== 'foot') toggleAnchor();
+  tap('btnMenu', () => {
+    if (Game.phase === 'play') openMenu();
+    else if (Game.phase === 'menu' || Game.phase === 'save') closeMenu();
+  });
+
+  // a one-off hint so the first minute is not a guessing game
+  const hint = document.getElementById('touchHint');
+  const beginBtn = document.getElementById('beginBtn');
+  if (beginBtn) beginBtn.addEventListener('click', () => {
+    hint.classList.add('show');
+    setTimeout(() => hint.classList.remove('show'), 6500);
   });
 }
 // ============================================================
@@ -5709,7 +5873,7 @@ function clearDialogUI() {
 function closeDialog() {
   clearDialogUI();
   if (Game.phase === 'dialog') Game.phase = 'play';
-  if (Game.phase === 'play' && !isTouch) canvas.requestPointerLock();
+  if (Game.phase === 'play') lockPointer();
 }
 
 // ---------- effects helpers used by dialogs ----------
@@ -7958,7 +8122,7 @@ function updateFoot(dt) {
   // empty tank leaves you at a plod, and a shouldered crate keeps you honest —
   // the quay is meant to feel like a day's work, not a stroll.
   let runSpeed = 4.4;
-  if (keys['shift'] && Player.stamina > 6) runSpeed = 7.2;
+  if (isRunning() && Player.stamina > 6) runSpeed = 7.2;
   if (Player.stamina <= 1.5) runSpeed = Math.min(runSpeed, 3.4);
   if (Player.carry > 0) runSpeed = Math.min(runSpeed, 3.05 - 0.30 * Player.carry);
   const support = supportY(Player.x, Player.z, Player.y);
@@ -9040,6 +9204,10 @@ function renderSaveSlots(mode) {
 //  MENUS
 // ============================================================
 function lockPointer() {
+  // A phone has no pointer to lock, and a lock requested outside a gesture
+  // rejects its promise. Swallow that: the game stays playable with the
+  // cursor free, and a failed lock must never surface as a page error.
+  if (isTouch) return;
   try {
     const p = canvas.requestPointerLock();
     if (p && p.catch) p.catch(() => {});
@@ -9369,6 +9537,7 @@ window.__voyage = {
   makeHouse, mergeParts, facadeGeo, gableRoofGeo, buildShipModel,
   toggleAnchor, spaceLatch: () => spaceLatch,
   climbOutOfWater, resolvePeople, resolveShipHull,
+  get isTouch() { return isTouch; }, touch, isRunning, doSpaceAction, applyLook,
   talkToCitizen, pickRiddle, diceChance, RIDDLES, endStats, lifeVerdict,
   endConversation, tickDialog, renderDialogFoot, TALK_EXCHANGES,
   get dlgSocial() { return dlgSocial; },
