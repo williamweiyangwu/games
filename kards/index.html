@@ -642,6 +642,7 @@
   header { padding: 2px 0 1px; }
   header h1 { font-size: 12px; letter-spacing: 3px; color: #a8ac8c; text-shadow: 1px 1px 0 #000; }
   #turnbar { margin-top: 2px; padding: 2px 14px; font-size: 11px; letter-spacing: 2px; background: rgba(10,14,8,.78); border-color: #9a8a5a; }
+  #turnbar.urgent { color: #ffb199; border-color: #b25b43; background: rgba(70,18,12,.82); }
   #log { margin: 2px auto; min-height: 22px; padding: 2px 10px; font-size: 10px; color: #b6c2a6; }
   #menu { gap: 4px; padding: 3px 0 2px; }
   #menu .mgroup { gap: 5px; }
@@ -772,7 +773,7 @@
   <div id="fit">
     <div id="stage">
       <header>
-        <h1>KARDS LITE<span style="font-size:9px;color:#7d865f;vertical-align:top;margin-left:6px;">v43</span></h1>
+        <h1>KARDS LITE<span style="font-size:9px;color:#7d865f;vertical-align:top;margin-left:6px;">v44</span></h1>
         <div id="turnbar">Player 1's Turn</div>
       </header>
 
@@ -1819,6 +1820,7 @@ var MAX_FRONT = 5;   // shared frontline capacity
 var MAX_RES = 12;
 var DECK_SIZE = 40;
 var MAX_COPIES = 3;
+var ONLINE_TURN_SEC = 40;   // per-turn clock in ONLINE mode only
 
 function fxOf(key) { return (DEFS[key] || {}).fx || null; }
 function orderNeedsTarget(key) { var fx = fxOf(key); return !!(fx && fx.k === "target"); }
@@ -1950,8 +1952,11 @@ function flipPOV(s) {
   });
 }
 
-function setTurnBar(name) {
-  document.getElementById("turnbar").textContent = name + "'s Turn";
+function setTurnBar(name, tail) {
+  var el = document.getElementById("turnbar");
+  if (!el) return;
+  el.textContent = name + "'s Turn" + (tail || "");
+  el.classList.remove("urgent");
 }
 
 // ---------------- Sound & effects ----------------
@@ -2873,6 +2878,7 @@ function buildPublic() {
   return {
     from: NET.id,
     turn: S.turn,
+    turnDeadline: S.turnDeadline || 0,
     over: !!S.over,
     winner: S.winner || 0,
     reset: 0,
@@ -2900,6 +2906,7 @@ function applyPublic(snap) {
   if (!snap || snap.from === NET.id) return;
   if (S.over && !snap.reset) return;
   S.turn = snap.turn;
+  S.turnDeadline = Number(snap.turnDeadline) || 0;
   for (var i = 0; i < 2; i++) {
     S.players[i].hq = snap.hq[i];
     S.players[i].res = snap.res[i];
@@ -2919,7 +2926,7 @@ function applyPublic(snap) {
   remoteOrderCard(snap);
   render();
   if (!S.over && snap.turn === NET.id) {
-    onlineBeginMyTurn();
+    onlineBeginMyTurn(S.turnDeadline);
   } else if (S.over && !S.overShown) {
     S.overShown = true;
     awardVictory(S.winner);
@@ -2933,7 +2940,7 @@ function onlineInit() {
   cancelOrderFx();
   hideLobby();
   status("");
-  S = { cur: NET.id, turn: NET.id, over: false, winner: 0, attackSel: null, readyOrder: null,
+  S = { cur: NET.id, turn: NET.id, turnDeadline: 0, over: false, winner: 0, attackSel: null, readyOrder: null,
         started: true, overShown: false, pub: { hand: [0, 0], deck: [0, 0] } };
   var myF = NET.f || FACTION, foeF = NET.foeF || FACTION2;
   var pa = freshPlayer(myF), pb = freshPlayer(foeF);
@@ -2947,7 +2954,39 @@ function onlineInit() {
   else { S.turn = 0; render(); }
 }
 
-function onlineBeginMyTurn() {
+function onlineTurnRemaining() {
+  if (MODE !== "online" || !NET || !S || !S.started || S.over || !S.turnDeadline) return null;
+  return Math.max(0, Math.ceil((S.turnDeadline - Date.now()) / 1000));
+}
+
+function onlineTurnBar() {
+  if (MODE !== "online" || !NET) return;
+  var bar = document.getElementById("turnbar");
+  if (!S.started) {
+    setTurnBar("Waiting for opponent");
+    if (bar) bar.classList.remove("urgent");
+    return;
+  }
+  var remain = onlineTurnRemaining();
+  setTurnBar(pName(S.turn) + (S.turn === NET.id ? "  (you)" : ""),
+             remain === null ? "" : "  · " + remain + "s");
+  if (bar) bar.classList.toggle("urgent", remain !== null && remain <= 10);
+}
+
+function onlineTurnTimeout() {
+  if (!myTurn() || ORDER_BUSY || !S.turnDeadline || Date.now() < S.turnDeadline) return;
+  S.turnDeadline = 0;
+  say("Time expired — turn passed.");
+  onlineEndTurn();
+}
+
+function onlineClockTick() {
+  if (MODE !== "online" || !NET || !S || !S.started || S.over) return;
+  onlineTurnBar();
+  onlineTurnTimeout();
+}
+
+function onlineBeginMyTurn(deadline) {
   if (S.over) return;
   var p = NET.id;
   var pl = S.players[p];
@@ -2956,6 +2995,8 @@ function onlineBeginMyTurn() {
   pl.board.forEach(function (u) { u.canAttack = true; u.acted = false; });
   if (p !== 0 || pl.turnNum > 1) draw(pl, 1);
   S.turn = p;
+  var now = Date.now(), ddl = Number(deadline) || 0;
+  S.turnDeadline = ddl > now ? ddl : now + ONLINE_TURN_SEC * 1000;
   render();
   publish();
 }
@@ -2965,6 +3006,7 @@ function onlineEndTurn() {
   S.readyOrder = null;
   S.attackSel = null;
   S.turn = other(NET.id);
+  S.turnDeadline = Date.now() + ONLINE_TURN_SEC * 1000;
   render();
   publish();
 }
@@ -2979,6 +3021,7 @@ function resetOnline() {
   snap.over = false;
   snap.winner = 0;
   snap.turn = 0;
+  snap.turnDeadline = Date.now() + ONLINE_TURN_SEC * 1000;
   snap.hq = [20, 20];
   snap.res = [0, 0];
   // Match onlineInit(): player 0 draws 4, player 1 draws 5.
@@ -3558,8 +3601,7 @@ function render() {
   var hqOnt = canTargetHq ? ' onclick="doAttack(' + S.attackSel + ',&quot;hq&quot;)"' : '';
 
   if (MODE === "online" && NET) {
-    if (!S.started) setTurnBar("Waiting for opponent");
-    else setTurnBar(pName(S.turn) + (S.turn === NET.id ? "  (you)" : ""));
+    onlineTurnBar();
   } else if (MODE === "ai") {
     setTurnBar(S.cur === 0 ? "Player 1" : "Computer");
   } else {
@@ -3643,7 +3685,7 @@ document.getElementById("newBtn").onclick = function () { newGame(); };
 // ---------------- Tutorial ----------------
 var TUT_STEPS = [
   { t: "1. THE GOAL", h: "<p>The battlefield has <b>three lines</b> like KARDS: your <b>SUPPORT LINE</b> at the bottom, the shared <b>FRONTLINE</b> in the middle, and the enemy <b>SUPPORT LINE</b> at the top. Your <b>HQ</b> sits in your support line; the enemy HQ sits in theirs.</p><p>Each HQ starts with <b>20 defense</b>. Reduce the enemy HQ to <b>0</b> and you win; if yours hits 0 first, you lose. Your <b>KREDITS</b> show on the left, your <b>DECK</b> on the right, and your hand is fanned along the bottom.</p>" },
-  { t: "2. RESOURCES & TURNS", h: "<ul><li>The <b>first player</b> starts with <b>4 cards</b> and does <b>not</b> draw on their first turn; the <b>second player</b> starts with <b>5</b> and draws one on their first turn.</li><li>Your hand can hold up to <b>9 cards</b> \u2014 further draws are discarded. Every turn you gain <b>+1 resource</b> (up to 12), so bigger cards unlock as the game goes on.</li><li>Cards you can afford <b>glow gold</b> \u2014 click one to play it. Cards you can't pay for look dark.</li><li><b>END TURN</b> passes play \u2014 in LOCAL the other player takes the screen, in VS AI the computer acts, in ONLINE you wait for your opponent.</li></ul>" },
+  { t: "2. RESOURCES & TURNS", h: "<ul><li>The <b>first player</b> starts with <b>4 cards</b> and does <b>not</b> draw on their first turn; the <b>second player</b> starts with <b>5</b> and draws one on their first turn.</li><li>Your hand can hold up to <b>9 cards</b> \u2014 further draws are discarded. Every turn you gain <b>+1 resource</b> (up to 12), so bigger cards unlock as the game goes on.</li><li>Cards you can afford <b>glow gold</b> \u2014 click one to play it. Cards you can't pay for look dark.</li><li><b>END TURN</b> passes play \u2014 in LOCAL the other player takes the screen, in VS AI the computer acts, in ONLINE you have <b>40 seconds</b> per turn \u2014 when time runs out, your turn passes automatically.</li></ul>" },
   { t: "3. NATIONS", h: "<p>There are <b>5 nations</b>, each with its own <b>exclusive deck</b> of cards based on its real WW2 weapons. There are <b>no national buffs</b> \u2014 a nation is defined purely by its cards. Pick yours with the <b>NATION</b> button.</p><ul><li><b>USA</b> \u2605 \u2014 industrial might: Shermans, P-51s, B-17s, Marines.</li><li><b>UK</b> \u265b \u2014 Commonwealth: Spitfires, Commandos, radar, steady Guards.</li><li><b>GERMANY</b> \u2720 \u2014 Blitzkrieg: fast Panzers, Stukas, heavy Tigers.</li><li><b>USSR</b> \u262d \u2014 endless numbers: T-34s, Katyusha rockets, human waves.</li><li><b>JAPAN</b> \u2600 \u2014 aggressive air: cheap Zeros, banzai, kamikaze.</li></ul>" },
   { t: "4. UNITS & ACTION COST", h: "<p>Units are deployed into your <b>support line</b> (max 4). The blue circle in hand is the <b>deployment cost</b>. Once on the field the circle turns amber and shows the unit's <b>action cost</b> \u2014 the extra resource you pay every time it <b>moves or attacks</b>.</p><ul><li><b>Blitz</b> \u2014 can attack the turn it is played.</li><li><b>Guard</b> \u2014 enemies must fight it first; it shields your HQ and support line.</li><li><b>Air</b> \u2014 ignores Guard, ignores the frontline and can always strike the HQ.</li><li><b>Battlecries</b> \u2014 many units have an effect on play: healing your HQ, damaging the enemy HQ or their units, drawing cards, or giving your other units +1 attack.</li></ul>" },
   { t: "5. THE FRONTLINE", h: "<p>The battlefield has three zones: <b>your support line</b>, the shared <b>frontline</b>, and the <b>enemy support line</b>. Newly deployed units always arrive in your support line.</p><ul><li>Only <b>one side can hold the frontline</b> at a time (max 5 units). To take it, destroy any enemy frontline units first.</li><li>Click the <b>\u25b2 button</b> on one of your support units (or just click the unit card) to advance it. It costs that unit's <b>action cost</b> and uses its action for the turn. A unit <b>can advance on the very turn it is deployed</b>.</li><li>While you hold the frontline, your enemy cannot advance \u2014 and your frontline units can hit their support line and HQ.</li></ul>" },
@@ -4050,6 +4092,7 @@ try {
 newGame();
 maybeShowTutorial();
 openLobbyPage();
+setInterval(onlineClockTick, 250);
 </script>
 </body>
 </html>
