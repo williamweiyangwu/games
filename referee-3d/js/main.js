@@ -198,6 +198,7 @@ window.REF = window.REF || {};
 
       btn('t-whistle', function () { REF.Ref.doWhistle(); });
       btn('t-jump', function () { REF.Ref.jump(); });
+      btn('t-pause', function () { REF.Game.pause(); });
       btn('t-tools', function () {
         var open = !document.getElementById('toolbox').classList.contains('on');
         REF.UI.openToolbox(open);
