@@ -76,6 +76,18 @@
     opacity:0;transition:opacity .4s
   }
   #toast.on{opacity:1}
+  #achToast{
+    position:fixed;right:18px;top:58px;z-index:7;display:flex;align-items:center;gap:10px;
+    min-width:250px;max-width:320px;padding:10px 14px 10px 10px;
+    background:linear-gradient(180deg,rgba(24,28,38,.96),rgba(12,14,20,.96));
+    border:2px solid #6d9b52;border-radius:4px;box-shadow:0 6px 22px rgba(0,0,0,.65),inset 0 1px rgba(255,255,255,.14);
+    color:#fff;transform:translateX(calc(100% + 28px));opacity:0;transition:transform .35s ease,opacity .35s ease;pointer-events:none
+  }
+  #achToast.on{transform:translateX(0);opacity:1}
+  #achToast canvas{width:38px;height:38px;image-rendering:pixelated;background:#20242c;border:1px solid #454b56;flex:none}
+  #achToast small{display:block;font:700 9px/1.2 system-ui,sans-serif;letter-spacing:2px;color:#b9e78b;text-transform:uppercase}
+  #achToast b{display:block;margin:2px 0;font:800 14px/1.2 system-ui,sans-serif;letter-spacing:1px;color:#fff}
+  #achToast span{display:block;font:11px/1.35 system-ui,sans-serif;color:#d6d6d6}
   #ver{
     position:absolute;right:10px;top:10px;
     font:10px/1 monospace;letter-spacing:1px;color:rgba(255,255,255,.45);
@@ -306,6 +318,23 @@
   .mc-skin.sel{outline:2px solid #ffe08a;border-color:#7fc06d}
   .mc-skin .mc-swatch{display:block;width:100%;height:34px;margin-bottom:5px;border:1px solid rgba(0,0,0,.5);border-radius:2px}
   .mc-skin b{font-size:9px;letter-spacing:.4px;line-height:1.1;text-shadow:1px 1px 2px #000}
+  .ach-tabs{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}
+  .ach-tabs button{flex:1 1 auto;min-width:62px;margin:0;padding:5px 8px;font-size:10px;letter-spacing:1px}
+  .ach-tabs button.sel{background:linear-gradient(180deg,#83bd72,#3f7d38);color:#f4ffe9;border-color:#244c20}
+  .ach-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 5px;font-size:10px;letter-spacing:1px;color:#eee;text-shadow:1px 1px 2px #000}
+  .ach-bar{height:7px;margin:0 0 10px;border:1px solid rgba(255,255,255,.25);border-radius:4px;background:rgba(0,0,0,.5);overflow:hidden}
+  .ach-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5fa44f,#b6dc73);transition:width .2s}
+  .ach-list{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;max-height:290px;overflow:auto;text-align:left}
+  .ach-card{display:grid;grid-template-columns:34px 1fr;gap:9px;align-items:start;padding:7px 9px;border:1px solid rgba(255,255,255,.18);border-radius:4px;background:rgba(10,12,16,.62)}
+  .ach-card.done{border-color:rgba(127,192,109,.8);background:rgba(38,66,34,.55)}
+  .ach-card.locked{opacity:.72}
+  .ach-card canvas{width:32px;height:32px;image-rendering:pixelated;background:rgba(0,0,0,.4);border:1px solid #3a3a3a}
+  .ach-card.locked canvas{filter:grayscale(1) brightness(.72)}
+  .ach-card b{display:block;font-size:11px;letter-spacing:.7px;color:#fff}
+  .ach-card small{display:block;margin:2px 0 4px;font-size:10px;line-height:1.25;color:#ddd}
+  .ach-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font:9px/1 monospace;letter-spacing:1px;color:#a9d987}
+  .ach-track{height:4px;margin-top:4px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden}
+  .ach-track i{display:block;height:100%;background:#7fc06d}
   #load{position:fixed;inset:0;display:grid;place-items:center;background:#0a0e16;z-index:5}
   #load .bar{width:220px;height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:12px}
   #load .bar i{display:block;height:100%;width:0;background:#57c46c;transition:width .1s}
@@ -333,7 +362,8 @@
   <div id="bar"></div>
   <div id="dbg"></div>
   <div id="toast"></div>
-  <div id="ver">v2.7 build 5</div>
+  <div id="achToast" class="hide"></div>
+  <div id="ver">v2.7 build 6</div>
 </div>
 
 <div id="inv" class="hide">
@@ -443,10 +473,11 @@
 
     <div id="lobbyMain" class="lobbypage">
       <div class="mc-logo">BLOCKCRAFT</div>
-      <div class="mc-tag">v2.7 build 5 &middot; survival + creative &middot; offline voxel sandbox</div>
+      <div class="mc-tag">v2.7 build 6 &middot; survival + creative &middot; offline voxel sandbox</div>
       <div class="mc-menu">
         <button id="mcSingle" class="mcbtn primary" type="button">Singleplayer</button>
         <button class="mcbtn" type="button" disabled title="This build is offline only">Multiplayer</button>
+        <button id="mcAchievementsBtn" class="mcbtn" type="button">Achievements</button>
         <button id="mcSkinsBtn" class="mcbtn" type="button">Skins</button>
         <button id="mcOptions" class="mcbtn" type="button">Options</button>
         <button id="mcControlsBtn" class="mcbtn" type="button">Controls</button>
@@ -512,6 +543,16 @@
       <div class="mc-menu"><button id="mcCreditsBack" class="mcbtn" type="button">Back</button></div>
     </div>
 
+    <div id="lobbyAchievements" class="lobbypage hide">
+      <h2 class="mc-title">Achievements</h2>
+      <p class="mc-subtitle" id="achWorld">Current world</p>
+      <div class="ach-summary"><span id="achCount">0 / 0 unlocked</span><span>Minecraft-style milestones</span></div>
+      <div class="ach-bar"><i id="achBar"></i></div>
+      <div id="achTabs" class="ach-tabs"></div>
+      <div id="achList" class="ach-list"></div>
+      <div class="mc-menu"><button id="mcAchBack" class="mcbtn" type="button">Back</button></div>
+    </div>
+
     <div id="lobbySkins" class="lobbypage hide">
       <h2 class="mc-title">Player Skins</h2>
       <p class="mc-subtitle">Pick a look for your third-person character.</p>
@@ -526,6 +567,7 @@
       <div class="mc-menu">
         <button id="mcResume" class="mcbtn primary" type="button">Back to Game</button>
         <button id="savebtn" class="mcbtn" type="button">Save World</button>
+        <button id="mcPauseAchievements" class="mcbtn" type="button">Achievements</button>
         <button id="mcPauseOptions" class="mcbtn" type="button">Options</button>
         <button id="mcSaveQuit" class="mcbtn" type="button">Save &amp; Quit to Title</button>
       </div>
@@ -1460,6 +1502,122 @@ function fillChestLoot(c) {
 }
 function itemName(id) { return id < 100 ? (BLK[id] ? BLK[id].n : '?') : (ITEM[id] ? ITEM[id].n : '?'); }
 function itemFood(id) { return (id >= 100 && ITEM[id]) ? ITEM[id].food : 0; }
+
+/* -------------------------------------------------------- achievements
+   Per-world Minecraft-style milestones. Only ids and counters are saved;
+   the definitions below stay in code so old worlds remain compatible. */
+const ACH_CATS = ['all', 'basics', 'survival', 'adventure', 'magic'];
+const ACH_DEFS = [
+  { id: 'inv',        n: 'Minecraft',            d: 'Open your inventory.',                         cat: 'basics',    icon: IT.WPICK,      stat: 'inv', goal: 1 },
+  { id: 'firstBlock', n: 'Time to Dig!',         d: 'Mine your first block.',                       cat: 'basics',    icon: STONE,         stat: 'blocks', goal: 1 },
+  { id: 'table',      n: 'Benchmark',             d: 'Craft a crafting table.',                      cat: 'basics',    icon: CRAFT_TABLE,   stat: 'tables', goal: 1 },
+  { id: 'woodPick',   n: 'Getting an Upgrade',   d: 'Craft a wooden pickaxe.',                      cat: 'basics',    icon: IT.WPICK,      stat: 'woodPick', goal: 1 },
+  { id: 'torches',    n: 'Light It Up',          d: 'Craft four torches.',                          cat: 'basics',    icon: IT.TORCH,      stat: 'torches', goal: 4 },
+  { id: 'craftMany',  n: 'Crafter',               d: 'Craft 50 items.',                              cat: 'basics',    icon: IT.STICK,      stat: 'craft', goal: 50 },
+  { id: 'placed',     n: 'Builder',               d: 'Place 100 blocks.',                            cat: 'basics',    icon: BRICK,         stat: 'placed', goal: 100 },
+  { id: 'walk',       n: 'A Long Way',           d: 'Walk 1,000 blocks.',                            cat: 'basics',    icon: GRASS,         stat: 'distance', goal: 1000 },
+  { id: 'bed',        n: 'Sweet Dreams',         d: 'Sleep in a bed and set your spawn.',            cat: 'basics',    icon: BED,           stat: 'sleep', goal: 1 },
+  { id: 'eat',        n: 'Well Fed',             d: 'Eat something.',                                cat: 'basics',    icon: IT.BREAD,      stat: 'eat', goal: 1 },
+  { id: 'armor',      n: 'Suit Up',              d: 'Equip helmet, chestplate, leggings and boots.', cat: 'survival',  icon: IT.ICHEST,     stat: 'armor', goal: 4 },
+  { id: 'wheat',      n: 'Farmer',               d: 'Harvest mature wheat.',                         cat: 'survival',  icon: IT.WHEAT,      stat: 'wheat', goal: 1 },
+  { id: 'bread',      n: 'Bake Bread',           d: 'Craft a loaf of bread.',                        cat: 'survival',  icon: IT.BREAD,      stat: 'bread', goal: 1 },
+  { id: 'cow',        n: 'Cow Tipper',           d: 'Defeat a cow.',                                 cat: 'survival',  icon: IT.LEATHER,    stat: 'cow', goal: 1 },
+  { id: 'creeper',    n: 'Sorry, Creeper',       d: 'Defeat a creeper.',                             cat: 'survival',  icon: IT.GUNPOWDER,  stat: 'creeper', goal: 1 },
+  { id: 'mobs',       n: 'Monster Hunter',       d: 'Defeat 20 creatures.',                          cat: 'survival',  icon: IT.BONE,       stat: 'mobs', goal: 20 },
+  { id: 'diamond',    n: 'Diamonds!',            d: 'Mine diamond ore.',                             cat: 'survival',  icon: IT.DIAMOND,    stat: 'diamond', goal: 1 },
+  { id: 'ironPick',   n: 'Iron Age',             d: 'Craft an iron pickaxe.',                        cat: 'survival',  icon: IT.IPICK,      stat: 'ironPick', goal: 1 },
+  { id: 'smeltIron',  n: 'Hot Topic',            d: 'Smelt an iron ingot.',                          cat: 'survival',  icon: IT.IRON,       stat: 'smeltIron', goal: 1 },
+  { id: 'level10',    n: 'Experienced',          d: 'Reach experience level 10.',                    cat: 'survival',  icon: IT.LAPIS,      stat: 'level', goal: 10 },
+  { id: 'chest',      n: 'Treasure Hunter',      d: 'Open a chest.',                                 cat: 'adventure', icon: CHEST,         stat: 'chest', goal: 1 },
+  { id: 'trade',      n: 'What a Deal!',         d: 'Trade with a villager.',                        cat: 'adventure', icon: IT.EMERALD,    stat: 'trade', goal: 1 },
+  { id: 'nether',     n: 'Into the Nether',      d: 'Step through a Nether portal.',                 cat: 'adventure', icon: OBSIDIAN,      stat: 'nether', goal: 1 },
+  { id: 'end',        n: 'The End?',             d: 'Enter the End.',                                cat: 'adventure', icon: END_STONE,     stat: 'end', goal: 1 },
+  { id: 'death',      n: 'R.I.P.',               d: 'Experience the respawn screen.',                cat: 'adventure', icon: IT.ROTTEN,     stat: 'deaths', goal: 1 },
+  { id: 'enchant',    n: 'Enchanter',            d: 'Enchant an item at an enchanting table.',       cat: 'magic',     icon: IT.BOOK,       stat: 'enchant', goal: 1 },
+  { id: 'brew',       n: 'Local Brewery',        d: 'Brew a potion.',                                cat: 'magic',     icon: IT.POTION_HEAL, stat: 'brew', goal: 1 },
+  { id: 'potion',     n: 'Dr. Potion',           d: 'Drink a potion.',                               cat: 'magic',     icon: IT.POTION_SPEED, stat: 'potion', goal: 1 },
+  { id: 'beacon',     n: 'Beaconator',           d: 'Power a beacon to level four.',                 cat: 'magic',     icon: BEACON_BLOCK, stat: 'beacon', goal: 4 },
+  { id: 'wither',     n: 'The Wither',           d: 'Summon the Wither.',                            cat: 'magic',     icon: IT.WITHER_SKULL, stat: 'wither', goal: 1 },
+  { id: 'witherKill', n: 'Bring Home the Beacon',d: 'Defeat the Wither.',                            cat: 'magic',     icon: IT.NETHER_STAR, stat: 'witherKill', goal: 1 }
+];
+const ACH = { done: Object.create(null), stat: Object.create(null) };
+const achToastEl = document.getElementById('achToast');
+let achFilter = 'all', achViewId = null, achQueue = [], achTimer = 0, achWalkAcc = 0;
+function achReset() {
+  ACH.done = Object.create(null);
+  ACH.stat = Object.create(null);
+  ACH.stat.distance = 0;
+  achQueue.length = 0; achTimer = 0; achWalkAcc = 0;
+  if (achToastEl) { achToastEl.classList.remove('on'); achToastEl.innerHTML = ''; }
+}
+function achPack() { return { d: ACH.done, s: ACH.stat }; }
+function achUnpack(o) {
+  achReset();
+  if (!o || typeof o !== 'object') return;
+  if (o.d && typeof o.d === 'object') for (const k in o.d) if (ACH_DEFS.some(d => d.id === k)) ACH.done[k] = +o.d[k] || Date.now();
+  if (o.s && typeof o.s === 'object') for (const k in o.s) {
+    const v = Number(o.s[k]);
+    if (isFinite(v) && v >= 0) ACH.stat[k] = v;
+  }
+}
+function achGet(name) { const v = Number(ACH.stat[name]); return isFinite(v) && v > 0 ? v : 0; }
+function achValue(def) {
+  const v = typeof def.value === 'function' ? def.value() : achGet(def.stat);
+  return isFinite(v) && v > 0 ? v : 0;
+}
+function achGoal(def) { return def.goal > 0 ? def.goal : 1; }
+function achStat(name, n) {
+  const add = Number(n) || 0;
+  if (add <= 0) return achGet(name);
+  const next = Math.round((achGet(name) + add) * 10) / 10;
+  ACH.stat[name] = next; saveDirty = 1;
+  checkAchs(); renderAchievements();
+  return next;
+}
+function achSet(name, n) {
+  const v = Math.max(0, Number(n) || 0);
+  if (v === achGet(name)) return v;
+  ACH.stat[name] = v; saveDirty = 1;
+  checkAchs(); renderAchievements();
+  return v;
+}
+function achMax(name, n) { return achGet(name) >= (Number(n) || 0) ? achGet(name) : achSet(name, n); }
+function achGrant(id) {
+  if (ACH.done[id]) return false;
+  const def = ACH_DEFS.find(d => d.id === id);
+  if (!def) return false;
+  ACH.done[id] = Date.now(); saveDirty = 1;
+  achQueue.push(def); achShowNext(); renderAchievements();
+  return true;
+}
+function checkAchs() {
+  for (const def of ACH_DEFS) if (!ACH.done[def.id] && achValue(def) >= achGoal(def)) achGrant(def.id);
+}
+function achShowNext() {
+  if (achTimer !== 0 || !achQueue.length || !achToastEl) return;
+  const def = achQueue.shift();
+  achToastEl.innerHTML = '';
+  const icon = slotIconEl(def.icon);
+  const text = document.createElement('div');
+  const head = document.createElement('small'); head.textContent = 'Achievement Unlocked!';
+  const name = document.createElement('b'); name.textContent = def.n;
+  const desc = document.createElement('span'); desc.textContent = def.d;
+  text.appendChild(head); text.appendChild(name); text.appendChild(desc);
+  achToastEl.appendChild(icon); achToastEl.appendChild(text);
+  achToastEl.classList.remove('hide'); achToastEl.classList.add('on');
+  achTimer = 3.4;
+  sfxAt(880, 0.18, 'triangle', pl.x, pl.y + 1, pl.z, 10);
+}
+function stepAch(dt) {
+  if (!isFinite(dt) || dt <= 0) return;
+  if (achTimer > 0) {
+    achTimer -= dt;
+    if (achTimer <= 0) { achToastEl.classList.remove('on'); achTimer = -0.4; }
+  } else if (achTimer < 0) {
+    achTimer += dt;
+    if (achTimer >= 0) { achTimer = 0; achShowNext(); }
+  } else achShowNext();
+}
 const RECIPES = [
   { out: [FURNACE, 1], shape: [[COBBLE, COBBLE, COBBLE], [COBBLE, 0, COBBLE], [COBBLE, COBBLE, COBBLE]] },
   { out: [PLANKS, 4], shape: [[0, 0, 0], [0, LOG, 0], [0, 0, 0]] },
@@ -1687,6 +1845,8 @@ function stepFurnaces(sec) {
         if (!f.out) f.out = { id: r[0], n: r[1] };
         else f.out.n += r[1];
         addXP(r[0] === IT.DIAMOND ? 3 : r[0] === IT.GOLD ? 2 : r[0] === IT.IRON ? 1 : 0);
+        achStat('smelt', 1);
+        if (r[0] === IT.IRON) achStat('smeltIron', 1);
         changed = 1;
       }
     }
@@ -3488,6 +3648,7 @@ function addXP(n) {
   xp += n;
   while (xp >= xpForLevel(xpLevel + 1)) xpLevel++;
   saveDirty = 1;
+  achSet('level', xpLevel);
 }
 function spendLevels(n) {
   if (xpLevel <= n) return false;
@@ -3555,6 +3716,7 @@ function inspectBeacon(x, y, z) {
   if (!p) { toast('Beacon offline · build a 3×3 iron, gold, or diamond layer below it'); return false; }
   toast('Beacon online · power ' + p + (p >= 2 ? ' · regeneration' : ' · speed'));
   sfxAt(880, 0.18, 'sine', x + 0.5, y + 1, z + 0.5, 16);
+  achMax('beacon', p);
   return true;
 }
 
@@ -3705,6 +3867,7 @@ function sleepInBed(p) {
     s: 0.08, life: 0.7, r: 248, g: 226, b: 150
   });
   sfx(420, 0.22, 'sine'); toast('good morning · spawn set'); saveDirty = 1;
+  achStat('sleep', 1);
   return true;
 }
 const COMPASS_TARGETS = ['Spawn', 'Village', 'Mineshaft', 'Ruins'];
@@ -3774,6 +3937,7 @@ function useSel() {
       if (food >= MAXFOOD) { toast('not hungry'); return; }
       food = Math.min(MAXFOOD, food + f);
       consumeSel(); sfx(320, 0.12, 'sine'); saveDirty = 1;
+      achStat('eat', 1);
       return;
     }
     if (id && id < 100) edit(hit, false);
@@ -3812,6 +3976,10 @@ function killMob(e) {
   const i = animals.indexOf(e); if (i >= 0) animals.splice(i, 1);
   const j = hostiles.indexOf(e); if (j >= 0) hostiles.splice(j, 1);
   const M = MOBS[e.kind], loot = LOOT[M.n] || [];
+  achStat('mobs', 1);
+  if (e.kind === 0) achStat('cow', 1);
+  if (e.kind === 6) achStat('creeper', 1);
+  if (e.kind === 14) achStat('witherKill', 1);
   if (mode === 'survival') addXP(M.n === 'wither' ? 50 : M.n === 'dragon' ? 40 : M.hostile ? 5 : 2);
   if (M.n === 'skeleton' && Math.random() < 0.08) addItem(IT.WITHER_SKULL, 1);
   for (const L of loot) {
@@ -4136,6 +4304,7 @@ function die() {
   document.getElementById('death').classList.remove('hide');
   if (document.pointerLockElement) document.exitPointerLock();
   saveDirty = 1;
+  achStat('deaths', 1);
 }
 function respawn() {
   dead = 0; hp = MAXHP; food = MAXFOOD; poisonT = 0; poisonTick = 0; witherT = 0; witherTick = 0;
@@ -4282,6 +4451,8 @@ function travelTo(d, x, z) {
   updateChunks(true);
   toast('entered ' + DIM_NAMES[d].toLowerCase());
   sfx(280, 0.5, 'triangle');
+  if (d === NETHER) achStat('nether', 1);
+  if (d === END) achStat('end', 1);
   saveDirty = 1;
 }
 function checkPortalTravel() {
@@ -4377,6 +4548,7 @@ function physics() {
   const wasGround = pl.onGround;
   pl.onGround = 0;
   horizBlocked = 0;
+  const achPx = pl.x, achPz = pl.z;
   moveAxis(0, pl.vx * dt);
   moveAxis(2, pl.vz * dt);
   if (autoStep && wasGround && !pl.fly && (fwd || str) && horizBlocked &&
@@ -4384,6 +4556,10 @@ function physics() {
     pl.vy = 8.8;
   }
   moveAxis(1, pl.vy * dt);
+  if (wasGround && !pl.fly && !dead) {
+    achWalkAcc += Math.hypot(pl.x - achPx, pl.z - achPz);
+    if (achWalkAcc >= 8) { achStat('distance', achWalkAcc); achWalkAcc = 0; }
+  }
 
   if (pl.y < -10) {
     if (dim === END) { pl.x = spawnPt.x; pl.z = spawnPt.z; pl.y = spawnPt.y; hurt(4, 0, 0); }
@@ -4478,6 +4654,9 @@ function edit(p, remove) {
     remeshAround(p.x, p.z);
     sfx(150 + Math.random() * 60, 0.06, 'square');
     awardDrops(p);
+    achStat('blocks', 1);
+    if (p.id === DIAMOND_ORE) achStat('diamond', 1);
+    if (p.id === WHEAT4) achStat('wheat', 1);
   } else {
     let b = heldId();
     if (b === IT.TORCH) b = TORCH_BLOCK;
@@ -4492,6 +4671,7 @@ function edit(p, remove) {
         nz + 1 > pl.z - hw && nz < pl.z + hw &&
         ny + 1 > pl.y && ny < pl.y + PH) { toast('no room there'); return; }
     set(nx, ny, nz, b);
+    achStat('placed', 1);
     if (b === BEACON_BLOCK) trackBeacon({ x: nx, y: ny, z: nz }, false);
     if (b === FURNACE) furnaceAt(nx, ny, nz, true);
     if (b === CHEST) chestAt(nx, ny, nz, true);
@@ -4582,8 +4762,8 @@ const lobbyCtx = lobbyBgEl.getContext('2d');
 const LBW = 320, LBH = 180;
 lobbyBgEl.width = LBW; lobbyBgEl.height = LBH;
 const lobbyPageIds = ['lobbyMain', 'lobbyWorlds', 'lobbyCreate', 'lobbyOptions',
-                      'lobbyControls', 'lobbyCredits', 'lobbySkins', 'lobbyPause'];
-let lobbyPage = 'lobbyMain', lobbyBackPage = 'lobbyMain', skinBackPage = 'lobbyMain';
+                      'lobbyControls', 'lobbyCredits', 'lobbyAchievements', 'lobbySkins', 'lobbyPause'];
+let lobbyPage = 'lobbyMain', lobbyBackPage = 'lobbyMain', skinBackPage = 'lobbyMain', achBackPage = 'lobbyMain';
 let selectedWorld = null, lobbyPanT = 0, lobbyLastPanDraw = -1;
 
 function showLobbyPage(page) {
@@ -4598,6 +4778,7 @@ function showLobbyPage(page) {
       selectedWorld = (saves.find(w => w.id === currentId) || saves[0]).id;
   }
   refreshLobbyOptions();
+  if (page === 'lobbyAchievements') renderAchievements();
   updateMenu();
   drawLobbyBg(0);
   lobbyLastPanDraw = lobbyPanT;
@@ -4651,6 +4832,75 @@ function drawSkinPreview() {
   px(28, 8, 40, 38, S.head);
   px(28, 8, 40, 9, S.hair); px(28, 8, 6, 26, S.hair); px(62, 8, 6, 26, S.hair);
   px(37, 25, 6, 6, S.eye); px(54, 25, 6, 6, S.eye); px(45, 37, 8, 2, S.eye);
+}
+function achStateForView() {
+  if (!achViewId || achViewId === currentId) return ACH;
+  const st = { done: Object.create(null), stat: Object.create(null) };
+  try {
+    const p = JSON.parse(localStorage.getItem('blockcraft_w_' + achViewId));
+    if (p && p.ach && typeof p.ach === 'object') {
+      if (p.ach.d && typeof p.ach.d === 'object')
+        for (const k in p.ach.d) if (ACH_DEFS.some(d => d.id === k)) st.done[k] = +p.ach.d[k] || Date.now();
+      if (p.ach.s && typeof p.ach.s === 'object')
+        for (const k in p.ach.s) if (isFinite(Number(p.ach.s[k]))) st.stat[k] = Math.max(0, Number(p.ach.s[k]));
+    }
+  } catch (e) {}
+  return st;
+}
+function achStateValue(def, st) {
+  if (typeof def.value === 'function') {
+    /* legacy/custom defs only; saved views fall back to their stored counter */
+    return achValue(def);
+  }
+  const v = Number(st.stat[def.stat]);
+  return isFinite(v) && v > 0 ? v : 0;
+}
+function renderAchievements() {
+  if (lobbyPage !== 'lobbyAchievements') return;
+  const st = achStateForView();
+  const tabs = document.getElementById('achTabs'), list = document.getElementById('achList');
+  if (!tabs || !list) return;
+  if (!tabs.children.length) {
+    const labels = { all: 'All', basics: 'Basics', survival: 'Survival', adventure: 'Adventure', magic: 'Magic' };
+    for (const cat of ACH_CATS) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = labels[cat]; b.setAttribute('data-cat', cat);
+      b.addEventListener('click', () => { achFilter = cat; renderAchievements(); });
+      tabs.appendChild(b);
+    }
+  }
+  for (const b of tabs.children) b.classList.toggle('sel', b.getAttribute('data-cat') === achFilter);
+  const saves = listSaves();
+  const world = saves.find(w => w.id === achViewId);
+  const worldEl = document.getElementById('achWorld');
+  if (worldEl) worldEl.textContent = world ? world.name + ' · ' + world.seed + ' · achievements save with this world'
+    : (currentId ? 'Current world' : 'No world created yet');
+  let unlocked = 0;
+  for (const def of ACH_DEFS) if (st.done[def.id]) unlocked++;
+  const countEl = document.getElementById('achCount'), barEl = document.getElementById('achBar');
+  if (countEl) countEl.textContent = unlocked + ' / ' + ACH_DEFS.length + ' unlocked';
+  if (barEl) barEl.style.width = Math.round(unlocked / ACH_DEFS.length * 100) + '%';
+  list.innerHTML = '';
+  for (const def of ACH_DEFS) {
+    if (achFilter !== 'all' && def.cat !== achFilter) continue;
+    const done = !!st.done[def.id], goal = achGoal(def), val = Math.min(achStateValue(def, st), goal);
+    const card = document.createElement('div');
+    card.className = 'ach-card ' + (done ? 'done' : 'locked');
+    card.appendChild(slotIconEl(def.icon));
+    const info = document.createElement('div');
+    const name = document.createElement('b'); name.textContent = def.n;
+    const desc = document.createElement('small'); desc.textContent = def.d;
+    const meta = document.createElement('div'); meta.className = 'ach-meta';
+    const left = document.createElement('span'); left.textContent = done ? '✓ Unlocked' : (goal > 1 ? val + ' / ' + goal : 'Locked');
+    const right = document.createElement('span'); right.textContent = def.cat.toUpperCase();
+    meta.appendChild(left); meta.appendChild(right);
+    const track = document.createElement('div'); track.className = 'ach-track';
+    const fill = document.createElement('i'); fill.style.width = (done ? 100 : val / goal * 100) + '%';
+    track.appendChild(fill);
+    info.appendChild(name); info.appendChild(desc); info.appendChild(meta); info.appendChild(track);
+    card.appendChild(info);
+    list.appendChild(card);
+  }
 }
 function drawLobbyBg(dt) {
   if (!isFinite(dt) || dt < 0) dt = 0;
@@ -4869,6 +5119,7 @@ function openInv(m) {
   setCraftMode(m);
   invOpen = 1;
   invEl.classList.remove('hide');
+  achStat('inv', 1);
   giveAllEl.classList.toggle('hide', mode !== 'creative');
   getItemsEl.classList.toggle('hide', mode !== 'creative');
   renderInv();
@@ -5107,6 +5358,12 @@ craftOutEl.addEventListener('click', () => {
   if (!cursor) cursor = { id: r.id, n: r.n };
   else cursor.n += r.n;
   consumeCraft();
+  achStat('craft', r.n);
+  if (r.id === CRAFT_TABLE) achStat('tables', r.n);
+  if (r.id === IT.WPICK) achStat('woodPick', r.n);
+  if (r.id === IT.IPICK) achStat('ironPick', r.n);
+  if (r.id === IT.TORCH) achStat('torches', r.n);
+  if (r.id === IT.BREAD) achStat('bread', r.n);
   renderInv();
 });
 invGrid.addEventListener('contextmenu', e => {
@@ -5135,6 +5392,7 @@ armorSlotsEl.addEventListener('click', e => {
   if (cursor && !ARMOR_BY_ID[cursor.id]) return;    /* only armor can be equipped */
   slotSwap(ARMOR, i);
   updateHUD(); refreshHotbar(); renderInv(); saveDirty = 1;
+  achSet('armor', ARMOR.reduce((n, a) => n + (a ? 1 : 0), 0));
 });
 armorSlotsEl.addEventListener('mouseover', e => {
   const d = e.target.closest('.islot'); if (!d) return;
@@ -5191,6 +5449,7 @@ function openChest(x, y, z) {
   if (!c) return;
   openC = c; chestOpen = 1;
   chestEl.classList.remove('hide');
+  achStat('chest', 1);
   renderChest();
   if (document.pointerLockElement) document.exitPointerLock();
 }
@@ -5451,6 +5710,7 @@ function applyEnchant(o, cost, cap) {
   refreshHotbar(); if (invOpen) renderInv(); renderEnchant();
   sfxAt(880, 0.22, 'triangle', pl.x, pl.y + 1, pl.z, 12);
   toast(o.n + ' ' + s.e[o.k]); saveDirty = 1;
+  achStat('enchant', 1);
 }
 function openEnchant(x, y, z) {
   if (dead) return false;
@@ -5499,6 +5759,7 @@ function brewPotion(r) {
   addItem(r.id, 1);
   sfxAt(740, 0.16, 'triangle', pl.x, pl.y + 1, pl.z, 12);
   toast('brewed ' + itemName(r.id)); renderBrew(); saveDirty = 1;
+  achStat('brew', 1);
 }
 function openBrew(x, y, z) {
   if (dead) return false;
@@ -5521,6 +5782,7 @@ function drinkPotion(id) {
     effRegenT = Math.max(effRegenT, 45); effRegenTick = 0; toast('regeneration');
   } else return false;
   consumeSel(); sfx(680, 0.18, 'sine'); saveDirty = 1;
+  achStat('potion', 1);
   return true;
 }
 function summonWither(x, y, z) {
@@ -5537,6 +5799,7 @@ function summonWither(x, y, z) {
   });
   sfxAt(48, 0.9, 'sawtooth', x + 0.5, y + 1.5, z + 0.5, 50);
   toast('THE WITHER HAS BEEN SUMMONED'); saveDirty = 1;
+  achStat('wither', 1);
   return true;
 }
 
@@ -5644,6 +5907,7 @@ function doTrade(i) {
   sfxAt(640, 0.12, 'triangle', openV.x, openV.y + 1, openV.z, 18);
   toast('traded ' + t.gn + ' ' + itemName(t.give) + ' \u2192 ' + t.qty + ' ' + itemName(t.get));
   refreshHotbar(); renderTrade(); saveDirty = 1;
+  achStat('trade', 1);
   return true;
 }
 tradeListEl.addEventListener('click', e => {
@@ -5697,6 +5961,7 @@ addEventListener('keydown', e => {
     else if (!running && !menu.classList.contains('hide')) {
       if (lobbyPage === 'lobbyPause') document.getElementById('mcResume').click();
       else if (lobbyPage === 'lobbyCreate') showLobbyPage('lobbyWorlds');
+      else if (lobbyPage === 'lobbyAchievements') showLobbyPage(achBackPage || 'lobbyMain');
       else if (lobbyPage === 'lobbySkins') showLobbyPage(skinBackPage || 'lobbyMain');
       else if (lobbyPage === 'lobbyOptions') showLobbyPage(lobbyBackPage);
       else if (lobbyPage !== 'lobbyMain') showLobbyPage('lobbyMain');
@@ -5804,6 +6069,15 @@ document.getElementById('mcControlsBtn').addEventListener('click', () => showLob
 document.getElementById('mcControlsBack').addEventListener('click', () => showLobbyPage('lobbyMain'));
 document.getElementById('mcCreditsBtn').addEventListener('click', () => showLobbyPage('lobbyCredits'));
 document.getElementById('mcCreditsBack').addEventListener('click', () => showLobbyPage('lobbyMain'));
+document.getElementById('mcAchievementsBtn').addEventListener('click', () => {
+  achBackPage = 'lobbyMain';
+  achViewId = (selectedWorld && selectedWorld !== currentId) ? selectedWorld : currentId;
+  showLobbyPage('lobbyAchievements');
+});
+document.getElementById('mcPauseAchievements').addEventListener('click', () => {
+  achBackPage = 'lobbyPause'; achViewId = currentId; showLobbyPage('lobbyAchievements');
+});
+document.getElementById('mcAchBack').addEventListener('click', () => showLobbyPage(achBackPage || 'lobbyMain'));
 document.getElementById('mcSkinsBtn').addEventListener('click', () => { skinBackPage = lobbyPage; showLobbyPage('lobbySkins'); });
 document.getElementById('optSkin').addEventListener('click', () => { skinBackPage = lobbyPage; showLobbyPage('lobbySkins'); });
 document.getElementById('mcSkinsBack').addEventListener('click', () => showLobbyPage(skinBackPage || 'lobbyMain'));
@@ -6029,7 +6303,7 @@ function saveWorld() {
       sp: [spawnPt.x, spawnPt.y, spawnPt.z],
       dp: dimPos, ds: dimSpawn,
       e, f, fu: furn, ch: chests, gl: Array.from(generatedChests),
-      bea: Array.from(beacons), at: Date.now()
+      bea: Array.from(beacons), ach: achPack(), at: Date.now()
     };
     if (!currentId) {
       const list = listSaves();
@@ -6057,6 +6331,7 @@ function loadWorld(o) {
   dayT = (o.dayT || 0) % 1;
   dayCount = o.dayCount || 0;
   cropT = 0;
+  achUnpack(o.ach);
   mapOpen = 0; mapEl.classList.add('hide');
   seenChunks.clear();
   wq.length = 0;
@@ -6129,6 +6404,8 @@ function loadWorld(o) {
     if (Array.isArray(o.eff)) { effSpeedT = +o.eff[0] || 0; effRegenT = +o.eff[1] || 0; witherT = +o.eff[2] || 0; }
     xp = Math.max(0, +o.xp || 0);
     xpLevel = Math.max(1, +o.xl || 1);
+    achSet('level', xpLevel);
+    achSet('armor', ARMOR.reduce((n, a) => n + (a ? 1 : 0), 0));
     if (Array.isArray(o.sp)) spawnPt = { x: o.sp[0], y: o.sp[1], z: o.sp[2] };
     if (dimSpawn[dim]) spawnPt = dimSpawn[dim];
   } else {
@@ -6245,6 +6522,7 @@ function newWorld(seed, m) {
   mode = (m === 'creative') ? 'creative' : 'survival';
   hp = MAXHP; food = MAXFOOD; INV = new Array(mode === 'creative' ? INV_CREATIVE : INV_BASE).fill(null); resetCraft();
   xp = 0; xpLevel = 1; effSpeedT = 0; effRegenT = 0; effRegenTick = 0; witherT = 0; witherTick = 0;
+  achReset();
   ARMOR.fill(null); hudArmor = -1; beacons.clear();
   hostiles = []; arrows = []; drops = []; dead = 0; hurtT = 0; regenT = 0; starveT = 0; drownT = 0; fallY = 0;
   poisonT = 0; poisonTick = 0;
@@ -6356,6 +6634,7 @@ function frame(now) {
     }
   }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastEl.classList.remove('on'); }
+  stepAch(dt);
   if (nameFade > 0) { nameFade -= dt; if (nameFade <= 0) nameEl.style.opacity = 0; }
 }
 
