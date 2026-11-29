@@ -865,3 +865,103 @@ body.talking #stage canvas { cursor: help; }
   #continuebar { bottom: 150px; }
   .cb-btn { padding: 9px 20px 8px; }
 }
+
+/* ============================================================== touch */
+/* the game is first-person with a locked mouse on desktop; on a phone or
+   tablet the mouse does not exist, so the same actions get real thumbs:
+   a stick to walk, a drag to look, and buttons for everything the keys do */
+#touch { display: none; }
+body.touch #touch.on { display: block; }
+
+#touch {
+  position: fixed; inset: 0; z-index: 24; pointer-events: none;
+  touch-action: none;
+}
+
+#joy {
+  position: absolute; left: 24px; bottom: 24px;
+  width: 132px; height: 132px; border-radius: 50%;
+  pointer-events: auto; touch-action: none;
+  background: radial-gradient(circle at 50% 45%, rgba(30, 42, 62, .34), rgba(8, 12, 19, .22));
+  border: 1.5px solid rgba(255, 255, 255, .18);
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, .35);
+}
+#joy::after {
+  content: ""; position: absolute; inset: 14px; border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, .1);
+}
+#joy-knob {
+  position: absolute; left: 50%; top: 50%; width: 58px; height: 58px;
+  margin: -29px 0 0 -29px; border-radius: 50%;
+  background: radial-gradient(circle at 42% 36%, #f3f7ff, #9aa7bf 62%, #66738d);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .55), inset 0 -3px 6px rgba(0, 0, 0, .25);
+  transition: transform .05s linear;
+  will-change: transform;
+}
+
+.t-act {
+  position: absolute; right: 18px; bottom: 18px;
+  display: grid; grid-template-columns: repeat(3, 56px); gap: 8px;
+  pointer-events: none;
+}
+.t-btn {
+  pointer-events: auto; touch-action: none;
+  width: 56px; height: 56px; border-radius: 15px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: rgba(12, 18, 28, .82);
+  border: 1.5px solid rgba(255, 255, 255, .16);
+  color: #e9eefb; box-shadow: 0 8px 18px rgba(0, 0, 0, .4);
+  -webkit-tap-highlight-color: transparent;
+}
+.t-btn b { font-size: 19px; line-height: 1; }
+.t-btn em { font-style: normal; font-size: 8px; letter-spacing: 1.1px; color: #9aa7bf; }
+.t-btn:active, .t-btn.dn { transform: scale(.93); background: rgba(30, 42, 62, .95); border-color: var(--gold); }
+
+.t-btn.big {
+  grid-column: span 3; width: auto; height: 62px;
+  flex-direction: row; gap: 10px;
+  background: linear-gradient(180deg, #ffd75e, #eda32c);
+  border-color: #ffe9a8; color: #1b1204;
+  box-shadow: 0 10px 26px rgba(255, 157, 46, .35);
+}
+.t-btn.big b { font-size: 26px; }
+.t-btn.big em { color: #4a3208; font-size: 10px; letter-spacing: 2px; font-weight: 800; }
+.t-btn.on { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 16px rgba(255, 215, 94, .35); }
+
+/* the keyboard hints are lies on a touchscreen */
+body.touch .hintline { display: none; }
+body.touch #lockhint { display: none !important; }
+body.touch .hud-bl { bottom: 172px; left: 22px; }
+body.touch #toolbox-toggle, body.touch #var-hud { display: none; }
+body.touch #continuebar { bottom: 210px; }
+
+@media (max-height: 460px) {
+  #joy { width: 106px; height: 106px; left: 14px; bottom: 14px; }
+  #joy-knob { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
+  .t-act { grid-template-columns: repeat(3, 50px); gap: 6px; right: 12px; bottom: 12px; }
+  .t-btn { width: 50px; height: 50px; border-radius: 13px; }
+  .t-btn.big { height: 56px; }
+  body.touch .hud-bl { bottom: 132px; left: 14px; }
+}
+
+/* touch-only hint + pause list */
+.touchhint, .touchctrl { display: none; }
+body.touch .touchhint { display: block; }
+body.touch .controls:not(.touchctrl) { display: none; }
+body.touch .touchctrl { display: grid; }
+body.touch #crosshair { display: none; }
+body.touch #stage canvas { touch-action: none; }
+body.touch #toolbox { bottom: 232px; max-width: calc(100vw - 20px); overflow-x: auto; }
+
+/* portrait phones are tight: drop the radar and the long hint, lift the
+   prompt clear of the thumbs, and keep the scoreboard readable */
+@media (orientation: portrait) {
+  body.touch .hud-tr { display: none; }
+  body.touch .hintline.touchhint { display: none; }
+  body.touch .hud-bc { bottom: 300px; width: 78%; }
+  body.touch .prompt { font-size: 11px; letter-spacing: 1.2px; padding: 8px 12px; }
+  body.touch .hud-bl { bottom: 226px; left: 16px; }
+  body.touch .stamina .bar { width: 92px; }
+  body.touch .hud-tc { top: 150px; }
+  body.touch #toolbox { bottom: 240px; }
+}
