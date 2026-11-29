@@ -187,7 +187,7 @@
 <div id="standings" class="hidden"></div>
 <div id="banner" class="hidden"></div>
 <div id="lights" class="hidden"><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div></div>
-  <div id="verTag">v2.59</div>
+  <div id="verTag">v2.60</div>
   <button id="achBtn" class="ghost">ACHIEVEMENTS</button>
   <div id="achPanel"><b style="letter-spacing:.12em">ACHIEVEMENTS</b><div id="achList" style="margin-top:8px"></div></div>
   <div id="pitMsg"></div>
@@ -2044,13 +2044,13 @@ ctrl: [
       // in the guardrail. They share the exact green of the racing-line arrows.
       for (var q = 0; q < 21; q++) {
         var ca = wrapS(LEN - 185 + q * 4.4);
-        var cb = wrapS(ca + 2.6);
+        var cb = wrapS(ca + 3.4);
         var lat0 = -1.6 - q * 0.75;
-        flatMark(ca, cb, lat0, lat0 + 0.55, GUIDE_GREEN, 0.048);
+        flatMark(ca, cb, lat0, lat0 + 1.05, GUIDE_GREEN, 0.048);
       }
       for (var q2 = 0; q2 < 7; q2++) {
         var ra = wrapS(LEN - 175 + q2 * 6);
-        flatMark(ra, wrapS(ra + 3), -HALF_W + 1.2, -HALF_W + 2.4, GUIDE_GREEN, 0.05);
+        flatMark(ra, wrapS(ra + 3.5), -HALF_W + 1.0, -HALF_W + 2.8, GUIDE_GREEN, 0.05);
       }
 
       // Entry/exit markers sit in the two guardrail gaps.
@@ -4892,9 +4892,29 @@ var pr = projectTrack(c.x, c.z, c.i);
       tri(w(tail[0][0], tail[0][1]), w(tail[1][0], tail[1][1]), w(tail[2][0], tail[2][1]), GREEN, y);
       tri(w(tail[0][0], tail[0][1]), w(tail[2][0], tail[2][1]), w(tail[3][0], tail[3][1]), GREEN, y);
     }
-    // three green boards across the racing line: the braking zone before
-    // each corner. They match the arrows so the tutorial shows WHERE to
-    // drive and WHEN to brake in the same colour.
+    function racingLat(s) {
+      var k = kappaAt(s);
+      var s1 = wrapS(s+8), s2 = wrapS(s-8);
+      var h1 = yawAt(s1), h2 = yawAt(s2);
+      var dh = h1 - h2; while(dh>Math.PI) dh-=TAU; while(dh<-Math.PI) dh+=TAU;
+      return Math.abs(k) > 0.002 ? -Math.sign(dh) * Math.min(5.5, k * 900) : 0;
+    }
+    // A continuous green guide line joins the arrows, so the whole racing line
+    // reads as one green guide rather than isolated arrow heads.
+    var LINE_STEP = 8, LINE_HALF = 0.55;
+    var prevA = null, prevB = null, prevY = 0;
+    for (var ls = 0; ls <= LEN + LINE_STEP; ls += LINE_STEP) {
+      var ss = wrapS(ls), p = offsetPos(ss, racingLat(ss)), n = normalAt(ss);
+      var a = [p.x - n.x*LINE_HALF, p.z - n.z*LINE_HALF];
+      var b = [p.x + n.x*LINE_HALF, p.z + n.z*LINE_HALF];
+      if (prevA) {
+        vert(prevA, prevY + 0.09, GREEN); vert(prevB, prevY + 0.09, GREEN); vert(b, p.y + 0.09, GREEN);
+        vert(prevA, prevY + 0.09, GREEN); vert(b, p.y + 0.09, GREEN); vert(a, p.y + 0.09, GREEN);
+      }
+      prevA = a; prevB = b; prevY = p.y;
+    }
+    // Three wide green brake bars across the full track before each corner.
+    // They use the exact same green as the guide line and the arrows.
     function addBrakeBar(s, lat, halfW, len) {
       var a = offsetPos(s - len/2, lat - halfW), b = offsetPos(s - len/2, lat + halfW);
       var c = offsetPos(s + len/2, lat + halfW), d = offsetPos(s + len/2, lat - halfW);
@@ -4902,12 +4922,7 @@ var pr = projectTrack(c.x, c.z, c.i);
       vert([a.x, a.z], a.y + 0.105, BRAKE); vert([c.x, c.z], c.y + 0.105, BRAKE); vert([d.x, d.z], d.y + 0.105, BRAKE);
     }
     for (var s = 0; s < LEN; s += 15) {
-      var k = kappaAt(s);
-      var lat = 0;
-      var s1 = wrapS(s+8), s2 = wrapS(s-8);
-      var h1 = yawAt(s1), h2 = yawAt(s2);
-      var dh = h1 - h2; while(dh>Math.PI) dh-=TAU; while(dh<-Math.PI) dh+=TAU;
-      if (Math.abs(k) > 0.002) lat = -Math.sign(dh) * Math.min(5.5, k * 900);
+      var lat = racingLat(s);
       var P = offsetPos(s, lat);
       addArrow(P.x, P.z, tangentAt(s), normalAt(s), P.y);
     }
@@ -4925,7 +4940,7 @@ var pr = projectTrack(c.x, c.z, c.i);
     corners.slice(0, 20).forEach(function (apex) {
       var cornerV = Math.sqrt(15 / Math.max(apex.k, 0.001));
       var brakeDist = Math.max(28, Math.min(90, (52 * 52 - cornerV * cornerV) / 52));
-      for (var b = 0; b < 3; b++) addBrakeBar(wrapS(apex.s - brakeDist + b * 6), 0, HALF_W - 1.0, 1.4);
+      for (var b = 0; b < 3; b++) addBrakeBar(wrapS(apex.s - brakeDist + b * 7), 0, HALF_W - 0.4, 2.6);
     });
     var geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -5024,7 +5039,7 @@ var pr = projectTrack(c.x, c.z, c.i);
     </p>
     <p style="line-height:1.7;opacity:0.9;margin-top:10px">
       <b>RACING LINE (green arrows):</b> Shows the ideal path. Enter wide, hit the <b>apex</b> (inside of the turn), exit wide for maximum speed.<br>
-      <span style="color:#38ff78"><b>GREEN BRAKE BOARDS:</b></span> The three green bars before each corner are the braking zone, matching the racing line. Brake at the first bar, then release as you turn in.
+      <span style="color:#38ff78"><b>GREEN BRAKE BOARDS:</b></span> Three wide green bars before each corner mark the braking zone, matching the continuous green guide line. Brake at the first bar, then release as you turn in.
     </p>
     <p style="line-height:1.7;opacity:0.9;margin-top:8px">
       <b>WHEN TO DO WHAT:</b><br>
@@ -5048,7 +5063,7 @@ var pr = projectTrack(c.x, c.z, c.i);
       <b>LAPS ROLLER:</b> Drag the LAPS slider in the menu to set the race length from 1 to 50 laps. Pick your real F1 circuit from the TRACK cards above.
     </p>
     <p style="line-height:1.7;opacity:0.9;margin-top:8px">
-      <b>RACING LINE:</b> Bright green arrows show the suggested path; matching green boards show where to brake before each corner. Use the button below to switch them on or off at any time.
+      <b>RACING LINE:</b> A continuous bright green guide line with arrows shows the suggested path; matching wide green boards show where to brake before each corner. Use the button below to switch them on or off at any time.
     </p>
     <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
       <button id="closeTutorial">CLOSE</button>
