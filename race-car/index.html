@@ -223,7 +223,7 @@
 <div id="standings" class="hidden"></div>
 <div id="banner" class="hidden"></div>
 <div id="lights" class="hidden"><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div></div>
-  <div id="verTag">v3.32</div>
+  <div id="verTag">v3.34</div>
   <button id="achBtn" class="ghost">ACHIEVEMENTS</button>
   <div id="achPanel"><b style="letter-spacing:.12em">ACHIEVEMENTS</b><div id="achList" style="margin-top:8px"></div></div>
   <div id="pitMsg"></div>
@@ -431,18 +431,97 @@ function apexMain() {
    * the track edge. A wide safety buffer and a second barrier keep it apart from
    * the circuit; only the two marked gaps let cars cross between them. */
   var PIT_GAP = 8.0;                         // buffer between main rail and pit road (m)
-  var PIT_W = 11.0;                          // pit road width: box lane + fast lane
+  var PIT_W = 13.0;                          // pit road width: box lane + fast lane
   var PIT_INNER_LAT = -(RAIL_LAT + PIT_GAP); // pit-side barrier, outside the main rail
   var PIT_LAT = PIT_INNER_LAT - PIT_W / 2;   // pit road centre
   var PIT_OUTER_LAT = PIT_LAT - PIT_W / 2;   // garage side
-  var PIT_RAIL_LAT = PIT_OUTER_LAT - 1.2;    // outer pit barrier
+  /* The lane is bowed, so a metre of lateral offset is less than a metre of
+   * tarmac: the barrier's collision boxes would pinch a car sitting on its
+   * marks. The road is therefore wider than the old straight one and both
+   * lanes sit further from their walls. */
+  var PIT_RAIL_LAT = PIT_OUTER_LAT - 2.2;    // outer pit barrier
   var PIT_LAT_MIN = PIT_OUTER_LAT + 0.7;
   var PIT_LAT_MAX = PIT_INNER_LAT - 0.7;
   /* Two lanes, like a real pit lane: cars stop close to their garage, and
    * everything else drives past in the fast lane, so a car on its marks never
    * blocks the field behind it. */
-  var PIT_BOX_LAT = PIT_OUTER_LAT + 2.8;     // where a car stops for service
-  var PIT_FAST_LAT = PIT_INNER_LAT - 2.0;    // the through lane
+  var PIT_BOX_LAT = PIT_OUTER_LAT + 4.6;     // where a car stops for service
+  var PIT_FAST_LAT = PIT_INNER_LAT - 3.4;    // the through lane
+
+  /* ---- pit road alignment: the lane bows out like a real pit lane ---- *
+   *  A real pit lane is not a ruler-straight strip laid beside the        *
+   *  straight: it peels away, sweeps round and comes back, so the garage  *
+   *  block reads as a crescent. The lateral offset is one half period of  *
+   *  a cosine — zero at both ends, and with zero slope there too, so the  *
+   *  road is tangent to the straight exactly where cars join and leave.   *
+   *  Everything on the pit side of the barrier rides that offset, so road,*
+   *  wall, boxes, garages and crew all follow one curve instead of        *
+   *  drifting apart.                                                     */
+  var PIT_BOW_BULGE = 14;                    // how far the lane swings out (m)
+  var PIT_BOW_GATE = PIT_INNER_LAT + 4.2;    // lat deeper than this rides the bow
+  var PIT_BOW = null;
+  function pitBowTable() {
+    if (PIT_BOW) return PIT_BOW;
+    // The sweep lives between the entry gap and the exit gap: during the
+    // entry crossing the lane must still be exactly where the car expects it,
+    // and by the exit gap it must be back on the straight so the merge out is
+    // a plain lateral blend. Half a cosine in between gives a crescent.
+    var a = pitEntryEnd(), b = pitExitStart(), C = b - a, M = 256;
+    var off = new Float64Array(M + 1), road = new Float64Array(M + 1);
+    var prev = 0, r = 0;
+    for (var i = 0; i <= M; i++) {
+      var u = i / M;
+      var o = PIT_BOW_BULGE * 0.5 * (1 - Math.cos(2 * Math.PI * u));
+      if (i > 0) {
+        var d = (o - prev) / (C / M);
+        r += Math.sqrt(1 + d * d) * (C / M);
+      }
+      off[i] = o; prev = o; road[i] = r;
+    }
+    // Peak curvature of the half cosine: o'' = B/2 * (2*pi/C)^2 * cos(...),
+    // so the tightest radius on the sweep is 2*C^2 / (B * 4*pi^2).
+    PIT_BOW = { a: a, C: C, M: M, off: off, road: road,
+                kpeak: PIT_BOW_BULGE * 2 * Math.PI * Math.PI / (C * C) };
+    return PIT_BOW;
+  }
+  // how far out the pit lane has swung at arc length s (0 outside the sweep)
+  function pitBowAt(s) {
+    var T = pitBowTable(), u = wrapS(s) - T.a;
+    if (u <= 0 || u >= T.C) return 0;
+    var f = u / T.C * T.M, i = Math.floor(f);
+    return T.off[i] + (T.off[i + 1] - T.off[i]) * (f - i);
+  }
+  function pitBowSlope(s) {
+    var T = pitBowTable(), u = wrapS(s) - T.a;
+    if (u <= 0 || u >= T.C) return 0;
+    return PIT_BOW_BULGE * Math.PI / T.C * Math.sin(2 * Math.PI * u / T.C);
+  }
+  // curvature of the lane at s, so the pit limit can follow the corner
+  function pitBowCurv(s) {
+    var T = pitBowTable(), u = wrapS(s) - T.a;
+    if (u <= 0 || u >= T.C) return 0;
+    return Math.abs(T.kpeak * Math.cos(2 * Math.PI * u / T.C));
+  }
+  // Heading of the pit road: the straight's heading rotated by the bow's slope.
+  function pitYaw(s) { return yawAt(s) - Math.atan(pitBowSlope(s)); }
+  // Distance travelled along the bowed lane, and its inverse, so the eleven
+  // bays can be spaced evenly on the road instead of evenly in s.
+  function pitRoadUAt(s) {
+    var T = pitBowTable(), u = wrapS(s) - T.a;
+    if (u <= 0) return 0;
+    if (u >= T.C) return T.road[T.M];
+    var f = u / T.C * T.M, i = Math.floor(f);
+    return T.road[i] + (T.road[i + 1] - T.road[i]) * (f - i);
+  }
+  function pitSAtRoadU(ru) {
+    var T = pitBowTable();
+    if (ru <= 0) return wrapS(T.a);
+    if (ru >= T.road[T.M]) return wrapS(T.a + T.C);
+    var lo = 0, hi = T.M;
+    while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (T.road[mid] < ru) lo = mid; else hi = mid; }
+    var f = (ru - T.road[lo]) / Math.max(1e-6, T.road[hi] - T.road[lo]);
+    return wrapS(T.a + (lo + f) * (T.C / T.M));
+  }
 
   /* ---- pit lane layout --------------------------------------------- *
    *  Eleven team boxes line the pit road between the entry and the exit  *
@@ -450,7 +529,7 @@ function apexMain() {
    * ------------------------------------------------------------------- */
   var PIT_BOX_COUNT = 11;                    // one per team on the grid
   var PIT_BOX_LEN = 5.2;                     // painted box length (m)
-  var PIT_BOX_FIRST = -100;                  // s offset of box 0 from the line
+  var PIT_BOX_FIRST = -130;                  // s offset of box 0 from the line
   var PIT_BOX_PITCH = 5.6;                   // spacing between box centres (m)
   var PIT_LIMIT = 22.2;                      // F1 pit-lane speed limit: 80 km/h
   var PIT_SERVICE_TYRES = 2.4;               // stationary time for a tyre change
@@ -458,6 +537,7 @@ function apexMain() {
   var PIT_SERVICE_WING = 2.0;                // extra time for a front-wing change
   var PIT_SERVICE_CHECK = 0.9;               // no tyre change, just a look-over
   var PIT_SPEED = 20;                        // autopilot cruise speed (~72 km/h)
+  var PIT_LANE_GRIP = 6.5;                   // lateral accel the sweep is taken at
   var TOTAL_LAPS = 2;
   var CAR_R = 2.3;      // collision radius (m)
   /* Half-extent of a car along a horizontal direction (nx,nz). The body is far
@@ -486,10 +566,10 @@ function apexMain() {
   // The separate pit road and its paved entry/exit links count as asphalt, so
   // the autopilot is not braked by the run-off it has to cross to reach them.
   function onPitSurface(c) {
-    var s = wrapS(c.s), lat = c.lat;
+    var s = wrapS(c.s), lat = c.lat, bow = pitBowAt(s);
     if (s < pitRoadStart() || s > pitRoadEnd()) return false;
-    if (lat <= PIT_INNER_LAT + 0.5 && lat >= PIT_OUTER_LAT - 0.5) return true;
-    if (lat <= -HALF_W && lat >= PIT_INNER_LAT + 0.5 &&
+    if (lat <= PIT_INNER_LAT + 0.5 - bow && lat >= PIT_OUTER_LAT - 0.5 - bow) return true;
+    if (lat <= -HALF_W && lat >= PIT_INNER_LAT + 0.5 - bow &&
         ((s <= pitEntryEnd()) || (s >= pitExitStart()))) return true;
     return false;
   }
@@ -1527,7 +1607,7 @@ ctrl: [
     // In the pit corridor let cars cross the buffer to the separate road. The
     // inner pit wall and its solids stop them entering anywhere except the gaps.
     if (side < 0) {
-      var ext = RAIL_LAT + (Math.abs(PIT_RAIL_LAT) - RAIL_LAT) * pitRailBlend(s);
+      var ext = RAIL_LAT + (Math.abs(PIT_RAIL_LAT) + pitBowAt(s) - RAIL_LAT) * pitRailBlend(s);
       if (ext > lim) lim = ext;
     }
     if (Math.abs(k) > 1e-7 && side * k < 0) lim = Math.min(lim, OFFSET_SAFETY / Math.abs(k));
@@ -1535,6 +1615,9 @@ ctrl: [
   }
   function offsetPos(s, lat) {
     lat = limitedLat(s, lat);
+    // Anything beyond the pit-side barrier rides the lane's bow, so the whole
+    // pit complex is built on the curve without a second coordinate system.
+    if (lat < PIT_BOW_GATE) lat -= pitBowAt(s);
     var C = centreAt(s), V = normalAt(s);
     return { x: C.x + V.x * lat, y: heightAt(s), z: C.z + V.z * lat };
   }
@@ -1704,6 +1787,10 @@ ctrl: [
 
   // ribbon between two lateral offsets, over an arc-length range
   function ribbon(latA, latB, y, color, s0, s1, steps) {
+    // Always wind the strip the same way round. Passing the outer edge first
+    // used to produce a downward-facing ribbon: invisible from above, and lit
+    // from below (near-black) once the material was made double-sided.
+    if (latA > latB) { var sw = latA; latA = latB; latB = sw; }
     var pos = [], nor = [], col = [], idx = [];
     for (var i = 0; i <= steps; i++) {
       var s = s0 + (s1 - s0) * (i / steps);
@@ -1719,7 +1806,12 @@ ctrl: [
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setIndex(idx);
-    return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    // DoubleSide: a ribbon whose outer edge is passed first winds the other
+    // way, and a single-sided one then vanishes when seen from above — which
+    // is why the pit entry and exit aprons were invisible from the chase cam.
+    return new THREE.Mesh(g, new THREE.MeshLambertMaterial({
+      vertexColors: true, side: THREE.DoubleSide
+    }));
   }
 
   // Red/white kerb band. Each stripe is its own flat-coloured quad with four
@@ -1957,7 +2049,12 @@ ctrl: [
    *  about Y, which maps local +Z onto (sin, cos). This lives above the gantry
    *  because the gantry registers a solid too.                                 */
   var solids = [];
-  function addSolid(x, z, hw, hd, yaw) { solids.push({ x: x, z: z, hw: hw, hd: hd, yaw: yaw || 0 }); }
+  // `r` is the collision radius a car is held off the face by. Most obstacles
+  // use the full nose reach; a thin pit wall is given a smaller one so a car on
+  // its marks is not shoved sideways by the barrier it is parked next to.
+  function addSolid(x, z, hw, hd, yaw, r) {
+    solids.push({ x: x, z: z, hw: hw, hd: hd, yaw: yaw || 0, r: r || 0 });
+  }
 
   // true when every sample of a footprint stays clear of the racing surface
   function footprintClear(x, z, yaw, hw, hd, clearance) {
@@ -2168,6 +2265,9 @@ ctrl: [
      * eleven transforms rather than eleven sets of buffers.                 */
     (function buildPitLane() {
       pitBoxViz = [];
+      // The lane's bow and the bay layout are derived from the circuit, so both
+      // have to be thrown away when the circuit changes.
+      PIT_BOW = null; pitBoxSArr = null;
       var sStart = pitRoadStart(), sEnd = pitRoadEnd(), total = sEnd - sStart;
 
       // Grid order: two cars per team, so box N belongs to team floor(N/2).
@@ -2225,6 +2325,7 @@ ctrl: [
       // Same shape as ribbon(), but carrying a tiling texture instead of
       // vertex colours. Used for the pit asphalt.
       function uvRibbon(latA, latB, y, s0, s1, steps, uRep, vRep, tex, tint) {
+        if (latA > latB) { var sw = latA; latA = latB; latB = sw; }
         var pos = [], nor = [], uv = [], idx = [];
         for (var i = 0; i <= steps; i++) {
           var u = i / steps, s = s0 + (s1 - s0) * u;
@@ -2245,18 +2346,21 @@ ctrl: [
       }
 
       /* ---- surfaces --------------------------------------------------- */
-      // Service concrete between the circuit rail and the pit wall, so the two
-      // roads read as genuinely separate rather than one wide apron.
-      world.add(ribbon(-RAIL_LAT - 0.6, PIT_INNER_LAT + 0.6, 0.012,
-        [0.235, 0.245, 0.265], sStart, sEnd, 48));
+      // The lane bows away from the circuit, so the ground it leaves behind is
+      // grass — the parkland gap a real pit lane opens up — with a tarmac verge
+      // carried round with the pit wall for the teams and the marshals.
+      world.add(ribbon(PIT_INNER_LAT + 0.35, PIT_INNER_LAT + 2.55, 0.014,
+        [0.235, 0.245, 0.265], sStart, sEnd, 96));
 
       // Paved entry/exit links: without these the cars scrub through grass
-      // before they ever reach the pit road.
-      var linkColor = [0.30, 0.33, 0.37];
-      world.add(ribbon(-HALF_W - 0.3, PIT_INNER_LAT + 0.2, 0.024, linkColor,
-        pitEntryStart(), pitEntryEnd(), 18));
-      world.add(ribbon(-HALF_W - 0.3, PIT_INNER_LAT + 0.2, 0.024, linkColor,
-        pitExitStart(), pitExitEnd(), 12));
+      // before they ever reach the pit road. They carry the same tarmac as the
+      // lane itself, a shade darker, because on the bow they open out into a
+      // wide apron rather than a narrow crossing.
+      var linkTint = 0xc6ccd4;
+      world.add(uvRibbon(-HALF_W - 0.3, PIT_INNER_LAT + 0.2, 0.024,
+        pitEntryStart(), pitEntryEnd(), 30, 4.0, 9, pitAsphaltTexture(), linkTint));
+      world.add(uvRibbon(-HALF_W - 0.3, PIT_INNER_LAT + 0.2, 0.024,
+        pitExitStart(), pitExitEnd(), 24, 4.0, 6, pitAsphaltTexture(), linkTint));
 
       // Inner pit barrier: a second wall outside the main guardrail, sharing
       // the entry/exit gaps so cars can only cross in those two places.
@@ -2282,7 +2386,9 @@ ctrl: [
         sStart, sEnd, 60));
       for (var jt = 0; jt < 54; jt++) {
         var js = sStart + jt * 2.85;
-        flatMark(js, js + 0.09, PIT_RAIL_LAT - 0.05, PIT_OUTER_LAT, 0x4a4f57, 0.026);
+        // joints run across the apron, so they are laid out square to the lane
+        laneRect(js, -0.045, 0.045,
+          PIT_RAIL_LAT - 0.05 - PIT_BOX_LAT, PIT_OUTER_LAT - PIT_BOX_LAT, 0x4a4f57, 0.026);
       }
 
       // Large chevrons peel off the racing line and point at the gap in the
@@ -2292,11 +2398,12 @@ ctrl: [
         var lat0 = -1.6 - q * 0.72;
         flatMark(ca, wrapS(ca + 2.6), lat0, lat0 + 0.55, q % 2 ? 0xffe94a : 0xffffff, 0.048);
       }
-      // Deceleration bars across the entry link: the approach reads as a
-      // braking area instead of empty tarmac.
-      for (var dz = 0; dz < 9; dz++) {
-        var dzs = pitEntryStart() + 5 + dz * 4.6;
-        flatMark(dzs, dzs + 0.55, -HALF_W + 0.6, PIT_INNER_LAT - 0.5, 0xf0f2f5, 0.032);
+      // Deceleration hatch just inside the track edge: the approach reads as a
+      // braking area instead of empty tarmac. It stops well short of the pit
+      // road, because the apron is 40 m wide by the middle of the entry.
+      for (var dz = 0; dz < 6; dz++) {
+        var dzs = pitEntryStart() + 5 + dz * 3.2;
+        flatMark(dzs, dzs + 0.42, -HALF_W + 0.6, -HALF_W - 7.6, 0xe4e8ee, 0.032);
       }
 
       /* ---- crew figure ------------------------------------------------- */
@@ -2415,76 +2522,106 @@ ctrl: [
       var boxFirst = pitBoxSFor(0) - PIT_BOX_PITCH / 2;
       var boxLast = pitBoxSFor(PIT_BOX_COUNT - 1) + PIT_BOX_PITCH / 2;
 
+      /* A bay is built in its own frame: `u` runs along the lane and `v` across
+       * it, both in metres, with v measured from the car's marks. On the bowed
+       * section a metre of s is more than a metre of tarmac, so placing parts
+       * by s alone splayed the piers and the crew away from the box the car
+       * actually parks in. Everything below is expressed in that frame. */
+      function laneFrame(bs) {
+        var sl = pitBowSlope(bs), ca = 1 / Math.sqrt(1 + sl * sl);
+        return { ca: ca, sa: sl * ca };
+      }
+      function laneSP(bs, fr, u, v) {
+        return { s: wrapS(bs + u * fr.ca), lat: PIT_BOX_LAT + v - u * fr.sa };
+      }
+      // flat road marking, square to the lane instead of square to the circuit
+      function laneRect(bs, u0, u1, v0, v1, color, y) {
+        var fr = laneFrame(bs);
+        function P(u, v) { return offsetPos(wrapS(bs + u * fr.ca), PIT_BOX_LAT + v - u * fr.sa); }
+        var A = P(u0, v0), B = P(u0, v1), C = P(u1, v1), D = P(u1, v0);
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute([
+          A.x, y + A.y, A.z, B.x, y + B.y, B.z, C.x, y + C.y, C.z,
+          A.x, y + A.y, A.z, C.x, y + C.y, C.z, D.x, y + D.y, D.z
+        ], 3));
+        g.computeVertexNormals();
+        world.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide })));
+      }
+
       for (var b = 0; b < PIT_BOX_COUNT; b++) {
         var bs = pitBoxSFor(b);
         var team = TEAMS[b % TEAMS.length];
-        var yawB = yawAt(bs);
+        // Bays face the pit road, so they take the road's heading on the bow,
+        // not the straight's: square to the lane, not square to the circuit.
+        var yawB = pitYaw(bs);
         var teamMat = lam(team.color);
+        var fr = laneFrame(bs);
+        // v offsets, measured from the car's marks
+        var vFront = bayFront - PIT_BOX_LAT, vMid = bayMid - PIT_BOX_LAT, vBack = bayBack - PIT_BOX_LAT;
+        var vOuter = PIT_OUTER_LAT - PIT_BOX_LAT, vRail = PIT_RAIL_LAT - PIT_BOX_LAT;
+        var vStand = PIT_INNER_LAT + 2.15 - PIT_BOX_LAT;
+        // place a part at (u along the lane, v across it)
+        function bp(geo, mat, u, v, y) {
+          return part(geo, mat, bs + u * fr.ca, PIT_BOX_LAT + v - u * fr.sa, y, yawB);
+        }
 
         /* --- painted box on the road --- */
-        flatMark(bs - PIT_BOX_LEN / 2, bs + PIT_BOX_LEN / 2,
-                 PIT_BOX_LAT - boxW / 2, PIT_BOX_LAT + boxW / 2, 0x4e5661, 0.036);
+        laneRect(bs, -PIT_BOX_LEN / 2, PIT_BOX_LEN / 2, -boxW / 2, boxW / 2, 0x4e5661, 0.036);
         // rubbered-in centre, where every car ends up stopping
-        flatMark(bs - 1.9, bs + 1.9, PIT_BOX_LAT - 1.15, PIT_BOX_LAT + 1.15, 0x434a55, 0.039);
+        laneRect(bs, -1.9, 1.9, -1.15, 1.15, 0x434a55, 0.039);
         var e = 0.22;
-        flatMark(bs - PIT_BOX_LEN / 2, bs + PIT_BOX_LEN / 2,
-                 PIT_BOX_LAT - boxW / 2, PIT_BOX_LAT - boxW / 2 + e, 0xffffff, 0.041);
-        flatMark(bs - PIT_BOX_LEN / 2, bs + PIT_BOX_LEN / 2,
-                 PIT_BOX_LAT + boxW / 2 - e, PIT_BOX_LAT + boxW / 2, 0xffffff, 0.041);
-        flatMark(bs - PIT_BOX_LEN / 2, bs - PIT_BOX_LEN / 2 + e,
-                 PIT_BOX_LAT - boxW / 2, PIT_BOX_LAT + boxW / 2, 0xffffff, 0.041);
-        flatMark(bs + PIT_BOX_LEN / 2 - e, bs + PIT_BOX_LEN / 2,
-                 PIT_BOX_LAT - boxW / 2, PIT_BOX_LAT + boxW / 2, 0xffffff, 0.041);
+        laneRect(bs, -PIT_BOX_LEN / 2, PIT_BOX_LEN / 2, -boxW / 2, -boxW / 2 + e, 0xffffff, 0.041);
+        laneRect(bs, -PIT_BOX_LEN / 2, PIT_BOX_LEN / 2, boxW / 2 - e, boxW / 2, 0xffffff, 0.041);
+        laneRect(bs, -PIT_BOX_LEN / 2, -PIT_BOX_LEN / 2 + e, -boxW / 2, boxW / 2, 0xffffff, 0.041);
+        laneRect(bs, PIT_BOX_LEN / 2 - e, PIT_BOX_LEN / 2, -boxW / 2, boxW / 2, 0xffffff, 0.041);
         // team colour stripe down the garage side of the box
-        flatMark(bs - PIT_BOX_LEN / 2 + e, bs + PIT_BOX_LEN / 2 - e,
-                 PIT_BOX_LAT - boxW / 2 + e, PIT_BOX_LAT - boxW / 2 + 0.58, team.color, 0.043);
+        laneRect(bs, -PIT_BOX_LEN / 2 + e, PIT_BOX_LEN / 2 - e, -boxW / 2 + e, -boxW / 2 + 0.58, team.color, 0.043);
         // box number painted on the approach, so the driver reads it in time
         try {
-          groundSign(String(b + 1), '#4e5661', '#ffffff',
-            bs - PIT_BOX_LEN / 2 - 1.45, PIT_BOX_LAT, 1.45, 1.45, 0.044);
+          var nsp = laneSP(bs, fr, -PIT_BOX_LEN / 2 - 1.45, 0);
+          groundSign(String(b + 1), '#4e5661', '#ffffff', nsp.s, nsp.lat, 1.45, 1.45, 0.044);
         } catch (err) {}
 
         /* --- garage bay: floor, back wall, piers, ceiling, lit strip --- */
-        part(bx(BAY_D, 0.06, BAY_W), lamE(0xb4bac2, 0x2f353d), bs, bayMid, 0.05, yawB);
+        bp(bx(BAY_D, 0.06, BAY_W), lamE(0xb4bac2, 0x2f353d), 0, vMid, 0.05);
         // light spilling out of the bay, painted on the apron
-        flatMark(bs - BAY_W / 2 + 0.4, bs + BAY_W / 2 - 0.4,
-                 PIT_OUTER_LAT, PIT_OUTER_LAT + 0.9, 0xc4cad2, 0.031);
-        part(bx(0.28, BAY_H, PIT_BOX_PITCH + 0.2), lamE(0x77808c, 0x262d36), bs, bayBack, BAY_H / 2, yawB);
+        laneRect(bs, -BAY_W / 2 + 0.4, BAY_W / 2 - 0.4, vOuter, vOuter + 0.9, 0xc4cad2, 0.031);
+        bp(bx(0.28, BAY_H, PIT_BOX_PITCH + 0.2), lamE(0x77808c, 0x262d36), 0, vBack, BAY_H / 2);
         [-1, 1].forEach(function (sd) {
-          part(bx(BAY_D, BAY_H, 0.76), lamE(0x9ba2ab, 0x2e353f),
-            bs + sd * BAY_W / 2, bayMid, BAY_H / 2, yawB);
+          bp(bx(BAY_D, BAY_H, 0.76), lamE(0x9ba2ab, 0x2e353f), sd * BAY_W / 2, vMid, BAY_H / 2);
         });
-        part(bx(BAY_D, 0.18, PIT_BOX_PITCH + 0.2), lamE(0x2b323d, 0x1c222a), bs, bayMid, BAY_H, yawB);
+        bp(bx(BAY_D, 0.18, PIT_BOX_PITCH + 0.2), lamE(0x2b323d, 0x1c222a), 0, vMid, BAY_H);
         // ceiling light panels: the bright bands that read as an open garage
-        part(bx(1.1, 0.05, BAY_W * 0.74), lampGlow, bs, bayMid + 0.4, BAY_H - 0.12, yawB);
-        part(bx(1.1, 0.05, BAY_W * 0.74), lampGlow, bs, bayMid + 2.2, BAY_H - 0.12, yawB);
-        part(bx(0.9, 0.05, BAY_W * 0.80), lampGlow, bs, bayFront - 0.55, BAY_H - 0.10, yawB);
+        bp(bx(1.1, 0.05, BAY_W * 0.74), lampGlow, 0, vMid + 0.4, BAY_H - 0.12);
+        bp(bx(1.1, 0.05, BAY_W * 0.74), lampGlow, 0, vMid + 2.2, BAY_H - 0.12);
+        bp(bx(0.9, 0.05, BAY_W * 0.80), lampGlow, 0, vFront - 0.55, BAY_H - 0.10);
         // a lit rear wall, so the bay reads as an illuminated workshop
         var litPanel = new THREE.Mesh(new THREE.PlaneGeometry(BAY_W * 0.72, 1.55),
           new THREE.MeshBasicMaterial({ color: 0xc3cfdc }));
-        var lpP = offsetPos(bs, bayBack + 0.17);
+        var lsp = laneSP(bs, fr, 0, vBack + 0.17);
+        var lpP = offsetPos(lsp.s, lsp.lat);
         litPanel.position.set(lpP.x, lpP.y + 1.72, lpP.z);
         litPanel.rotation.y = yawB - Math.PI / 2;
         world.add(litPanel);
         // floor pool under the strip
-        flatMark(bs - BAY_W * 0.34, bs + BAY_W * 0.34,
-                 bayBack + 0.5, bayFront - 0.4, 0xaeb6c0, 0.088);
+        laneRect(bs, -BAY_W * 0.34, BAY_W * 0.34, vBack + 0.5, vFront - 0.4, 0xaeb6c0, 0.088);
         // workshop kit: bench, monitor, cabinet, tyre rack — one merged mesh
-        part(bayKit(), crewMat, bs, bayBack + 0.02, 0, yawB);
+        bp(bayKit(), crewMat, 0, vBack + 0.02, 0);
 
         // roller-shutter housing over the opening
-        part(bx(0.5, 0.5, BAY_W), lamE(0x6d7480, 0x1f252d), bs, bayFront - 0.15, BAY_H - 0.05, yawB);
+        bp(bx(0.5, 0.5, BAY_W), lamE(0x6d7480, 0x1f252d), 0, vFront - 0.15, BAY_H - 0.05);
         // cantilevered canopy over the box, with the team name on its edge
-        part(bx(2.4, 0.22, PIT_BOX_PITCH + 0.2), lamE(0x5d6673, 0x232a34), bs, bayFront + 1.2, BAY_H + 0.11, yawB);
+        bp(bx(2.4, 0.22, PIT_BOX_PITCH + 0.2), lamE(0x5d6673, 0x232a34), 0, vFront + 1.2, BAY_H + 0.11);
         // strip lights in the canopy soffit, so the overhang is not a black slab
-        part(bx(1.5, 0.05, BAY_W * 0.72), lampGlow, bs, bayFront + 1.15, BAY_H - 0.02, yawB);
-        part(bx(0.26, 0.85, PIT_BOX_PITCH + 0.2), teamMat, bs, bayFront + 2.35, BAY_H + 0.45, yawB);
+        bp(bx(1.5, 0.05, BAY_W * 0.72), lampGlow, 0, vFront + 1.15, BAY_H - 0.02);
+        bp(bx(0.26, 0.85, PIT_BOX_PITCH + 0.2), teamMat, 0, vFront + 2.35, BAY_H + 0.45);
         // roof slab, so the building has a visible top edge
-        part(bx(BAY_D, 0.2, PIT_BOX_PITCH + 0.2), lam(0x333a46), bs, bayMid, BAY_H + 0.75, yawB);
+        bp(bx(BAY_D, 0.2, PIT_BOX_PITCH + 0.2), lam(0x333a46), 0, vMid, BAY_H + 0.75);
 
         // team name on the canopy fascia, facing the pit lane
         try {
-          var fb = offsetPos(bs, bayFront + 2.49);
+          var fsp = laneSP(bs, fr, 0, vFront + 2.49);
+          var fb = offsetPos(fsp.s, fsp.lat);
           var board = new THREE.Mesh(new THREE.PlaneGeometry(BAY_W * 0.82, 0.62),
             new THREE.MeshBasicMaterial({
               map: teamBoardTexture(team.name, '#0f1319', '#ffffff'), side: THREE.DoubleSide
@@ -2496,12 +2633,11 @@ ctrl: [
 
         /* --- tyre sets waiting on the threshold, compound-coloured --- */
         [[-1.7, 0xdc2626], [1.7, 0xf2c400]].forEach(function (ts) {
-          var stackS = wrapS(bs + ts[0]);
-          var stackLat = PIT_OUTER_LAT - 0.62;
+          var sp2 = laneSP(bs, fr, ts[0], vOuter - 0.62);
           for (var ty = 0; ty < 4; ty++) {
-            part(TYRE, darkMat, stackS, stackLat, 0.16 + ty * 0.31, 0);
+            part(TYRE, darkMat, sp2.s, sp2.lat, 0.16 + ty * 0.31, 0);
           }
-          part(BLANKET, lam(ts[1]), stackS, stackLat, 1.09, 0);
+          part(BLANKET, lam(ts[1]), sp2.s, sp2.lat, 1.09, 0);
         });
 
         /* --- crew: four wheel guns and the front jack --- */
@@ -2510,7 +2646,8 @@ ctrl: [
          [-1.95, -1.62, Math.PI / 2, 1], [-1.95, 1.62, -Math.PI / 2, 1],
          [3.05, 0.00, Math.PI, 0]].forEach(function (sp) {
           var g = crewFigure(team.color, !!sp[3]);
-          var p = offsetPos(wrapS(bs + sp[0]), PIT_BOX_LAT + sp[1]);
+          var q = laneSP(bs, fr, sp[0], sp[1]);
+          var p = offsetPos(q.s, q.lat);
           g.position.set(p.x, p.y, p.z);
           g.rotation.y = yawB + sp[2];
           g.userData.baseY = p.y;
@@ -2520,8 +2657,8 @@ ctrl: [
         });
 
         /* --- release light board at the head of the box --- */
-        var lbS = wrapS(bs - PIT_BOX_LEN / 2 - 1.3);
-        var lbLat = PIT_OUTER_LAT - 0.55;
+        var lbq = laneSP(bs, fr, -PIT_BOX_LEN / 2 - 1.3, vOuter - 0.55);
+        var lbS = lbq.s, lbLat = lbq.lat;
         part(new THREE.CylinderGeometry(0.05, 0.05, 1.5, 6), steelMat, lbS, lbLat, 0.75, 0);
         part(bx(0.12, 0.92, 0.5), lam(0x14181f), lbS, lbLat, 1.95, yawB);
         var lampMats = [], dims = [0x3a0c0c, 0x3a2a08, 0x0c3a18];
@@ -2536,33 +2673,30 @@ ctrl: [
         }
 
         /* --- team pit wall, directly opposite the garage --- */
-        var stLat = PIT_INNER_LAT + 2.15;
-        part(bx(0.95, 1.05, 2.9), lam(0x646b76), bs, stLat, 0.52, yawB);
-        part(bx(0.58, 0.08, 2.55), lam(0x20252d), bs, stLat - 0.2, 1.09, yawB);
-        part(bx(0.07, 0.40, 2.55), teamMat, bs, stLat + 0.33, 0.86, yawB);
+        bp(bx(0.95, 1.05, 2.9), lam(0x646b76), 0, vStand, 0.52);
+        bp(bx(0.58, 0.08, 2.55), lam(0x20252d), 0, vStand - 0.2, 1.09);
+        bp(bx(0.07, 0.40, 2.55), teamMat, 0, vStand + 0.33, 0.86);
         for (var mo = 0; mo < 3; mo++) {
-          part(bx(0.09, 0.30, 0.44), lam(0x0d1015),
-            bs + (mo - 1) * 0.66, stLat - 0.30, 1.28, yawB);
+          bp(bx(0.09, 0.30, 0.44), lam(0x0d1015), (mo - 1) * 0.66, vStand - 0.30, 1.28);
         }
         for (var eng = 0; eng < 2; eng++) {
           var eg = crewFigure(team.color, true);
-          var ep = offsetPos(wrapS(bs + (eng - 0.5) * 0.95), stLat + 0.52);
+          var eq = laneSP(bs, fr, (eng - 0.5) * 0.95, vStand + 0.52);
+          var ep = offsetPos(eq.s, eq.lat);
           eg.position.set(ep.x, ep.y + 1.05, ep.z);
           eg.rotation.y = yawB + Math.PI / 2;
           eg.userData.baseY = ep.y + 1.05;
           world.add(eg);
         }
         // radio mast at the end of the stand
-        part(new THREE.CylinderGeometry(0.035, 0.045, 2.6, 6), steelMat,
-          bs + 1.2, stLat + 0.1, 2.2, 0);
-        part(bx(0.12, 0.5, 0.12), lam(0x2b3240), bs + 1.2, stLat + 0.1, 3.4, yawB);
+        bp(new THREE.CylinderGeometry(0.035, 0.045, 2.6, 6), steelMat, 1.2, vStand + 0.1, 2.2);
+        bp(bx(0.12, 0.5, 0.12), lam(0x2b3240), 1.2, vStand + 0.1, 3.4);
 
         // floodlight mast every third bay
         if (b % 3 === 0) {
-          part(new THREE.CylinderGeometry(0.07, 0.10, 5.0, 6), steelMat,
-            bs, bayBack + 0.6, BAY_H + 2.5, 0);
-          part(bx(1.0, 0.28, 0.6), lam(0x2b3240), bs, bayBack + 0.6, BAY_H + 4.9, yawB);
-          part(bx(0.86, 0.05, 0.48), lampGlow, bs, bayBack + 0.6, BAY_H + 4.74, yawB);
+          bp(new THREE.CylinderGeometry(0.07, 0.10, 5.0, 6), steelMat, 0, vBack + 0.6, BAY_H + 2.5);
+          bp(bx(1.0, 0.28, 0.6), lam(0x2b3240), 0, vBack + 0.6, BAY_H + 4.9);
+          bp(bx(0.86, 0.05, 0.48), lampGlow, 0, vBack + 0.6, BAY_H + 4.74);
         }
 
         pitBoxViz.push({
@@ -2586,12 +2720,19 @@ ctrl: [
         for (var j = 0; j < count; j++) {
           var ws = s0 + step * (j + 0.5);
           var p = offsetPos(ws, lat);
-          addSolid(p.x, p.z, hw, step / 2 + 0.15, yawAt(ws));
+          // Segments follow the lane's heading and overlap slightly, so the
+          // bowed wall has no gaps between its physics boxes. The radius is
+          // kept below the full nose reach: the wall is a thin barrier, and a
+          // car parked on its marks must not be pushed off them by it.
+          addSolid(p.x, p.z, hw, step * 1.15 + 0.4, pitYaw(ws), 2.6);
         }
       }
-      // Extra 5 m clearance at each end so a car's nose can finish crossing the
-      // gap before it meets the solid part of the wall.
-      addWallSolids(PIT_INNER_LAT + 1.2, pitEntryEnd() + 5, pitExitStart() - 5, 0.25, 24);
+      // Extra clearance at each end so a car's nose can finish crossing the gap
+      // before it meets the solid part of the wall. The crossing is 30 m wide
+      // and taken at 33 km/h, so the wall cannot start until well past it — a
+      // corner left inside the crossing path catches the car's flank and stops
+      // it dead halfway into the lane.
+      addWallSolids(PIT_INNER_LAT + 1.2, pitEntryEnd() + 24, pitExitStart() - 10, 0.25, 20);
       addWallSolids(PIT_RAIL_LAT - 0.2, sStart, sEnd, 0.35, 38);
 
       /* ---- signage ---------------------------------------------------- */
@@ -2605,7 +2746,7 @@ ctrl: [
               map: limitSignTexture(80), transparent: true, side: THREE.DoubleSide
             }));
           sign.position.set(sp2.x, sp2.y + 2.35, sp2.z);
-          sign.rotation.y = yawAt(ss2) + Math.PI / 2;
+          sign.rotation.y = pitYaw(ss2) + Math.PI / 2;
           world.add(sign);
           var post2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.35, 6), steelMat);
           post2.position.set(sp2.x, sp2.y + 1.17, sp2.z);
@@ -2658,7 +2799,7 @@ ctrl: [
         var eboard = new THREE.Mesh(new THREE.PlaneGeometry(11, 3.2),
           new THREE.MeshBasicMaterial({ map: signTexture('PIT EXIT', '#065f46', '#ffffff'), side: THREE.DoubleSide }));
         eboard.position.set(ep2.x, 6.6 + ep2.y, ep2.z);
-        eboard.rotation.y = yawAt(exS) + Math.PI;
+        eboard.rotation.y = pitYaw(exS) + Math.PI;
         world.add(eboard);
         [PIT_OUTER_LAT - 0.6, PIT_INNER_LAT + 0.6].forEach(function (lg) {
           var lp3 = offsetPos(exS, lg);
@@ -3748,7 +3889,7 @@ ctrl: [
       var o = solids[i];
       // Use the car's full nose reach, not the old round radius, so a sideways
       // car cannot push its nose through a grandstand / tree / gantry corner.
-      var SOLID_R = 2.95;
+      var SOLID_R = o.r || 2.95;
       var reach = o.hw + o.hd + SOLID_R + 1;
       var ddx = c.x - o.x, ddz = c.z - o.z;
       if (ddx * ddx + ddz * ddz > reach * reach) continue;
@@ -5331,9 +5472,19 @@ var pr = projectTrack(c.x, c.z, c.i);
   var pitPanelEl = document.getElementById('pitPanel');
 
   /* ---- arc-length layout --------------------------------------------- */
+  /* Bays are pitched evenly along the *road*, not evenly in s: on the bowed
+   * section a metre of s is up to 1.2 m of tarmac, and pitching them in s
+   * left wedge-shaped gaps between the garage shells. */
+  var pitBoxSArr = null;
   function pitBoxSFor(i) {
     i = Math.max(0, Math.min(PIT_BOX_COUNT - 1, i | 0));
-    return wrapS(LEN + PIT_BOX_FIRST + i * PIT_BOX_PITCH);
+    if (!pitBoxSArr) {
+      pitBoxSArr = [];
+      var u0 = pitRoadUAt(wrapS(LEN + PIT_BOX_FIRST));
+      for (var k = 0; k < PIT_BOX_COUNT; k++)
+        pitBoxSArr.push(pitSAtRoadU(u0 + k * PIT_BOX_PITCH));
+    }
+    return pitBoxSArr[i];
   }
   function carBoxS(c) { return pitBoxSFor(c.pitBox || 0); }
   function pitBoxS() { return carBoxS(player); }
@@ -5349,11 +5500,11 @@ var pr = projectTrack(c.x, c.z, c.i);
   }
 
   // The pit road sits beyond a wide buffer beside the start/finish straight.
-  function pitRoadStart() { return wrapS(LEN - 155); }
+  function pitRoadStart() { return wrapS(LEN - 200); }
   function pitRoadEnd()   { return wrapS(LEN - 2); }
   function pitEntryStart() { return pitRoadStart(); }
-  function pitEntryEnd()   { return wrapS(LEN - 105); }
-  function pitExitStart()  { return wrapS(LEN - 35); }
+  function pitEntryEnd()   { return wrapS(LEN - 155); }
+  function pitExitStart()  { return wrapS(LEN - 56); }
   function pitExitEnd()    { return pitRoadEnd(); }
 
   // Smoothly widen the physics barrier only where the pit road actually runs.
@@ -5368,17 +5519,17 @@ var pr = projectTrack(c.x, c.z, c.i);
   // inside one of the two gaps. The run-off beside the main straight is NOT
   // the pit lane: a car that runs wide there must not be serviced.
   function inPitLane(c) {
-    var s = wrapS(c.s);
+    var s = wrapS(c.s), bow = pitBowAt(s);
     if (s < pitRoadStart() || s > pitRoadEnd()) return false;
-    if (c.lat < PIT_INNER_LAT + 0.8) return true;
+    if (c.lat < PIT_INNER_LAT + 0.8 - bow) return true;
     var inGap = (s >= pitEntryStart() && s <= pitEntryEnd()) ||
                 (s >= pitExitStart() && s <= pitExitEnd());
     return inGap && c.lat < -HALF_W - 1.4;
   }
   function inPitArea(c) {
-    var s = wrapS(c.s);
+    var s = wrapS(c.s), bow = pitBowAt(s);
     return s >= pitRoadStart() && s <= pitRoadEnd() &&
-           c.lat < PIT_LAT_MAX && c.lat > PIT_LAT_MIN;
+           c.lat < PIT_LAT_MAX - bow && c.lat > PIT_LAT_MIN - bow;
   }
   // The whole run down the main straight counts as the approach. A 70 m slot
   // was impossible to hit at racing speed, so P almost always got rejected.
@@ -5409,7 +5560,7 @@ var pr = projectTrack(c.x, c.z, c.i);
   function dockAssist(c, dt) {
     var d = aheadDist(wrapS(c.s), carBoxS(c));
     if (d > 9 || d < -5) return;
-    var err = PIT_BOX_LAT - c.lat;
+    var err = (PIT_BOX_LAT - pitBowAt(c.s)) - c.lat;
     if (Math.abs(err) < 0.04) return;
     var step = err * Math.min(1, dt * 2.6);
     var NV = normalAt(c.s);
@@ -5421,7 +5572,11 @@ var pr = projectTrack(c.x, c.z, c.i);
   function pitLaneTarget(c) {
     var s = wrapS(c.s);
     if (s < pitEntryStart()) return -3.5;
-    if (s < pitEntryEnd()) return Math.min(pitEntryLat(c), c.lat);
+    // Follow the entry blend itself rather than "never move back in". On the
+    // bowed lane the crossing is wider than the gap, so a car that overshoots
+    // has to be able to steer back onto the lane; freezing the target at its
+    // own offset left it aiming outside the lane and pinned on the pit wall.
+    if (s < pitEntryEnd()) return pitEntryLat(c);
     return pitBoxLaneLat(c);
   }
   function pitExitLat(c) {
@@ -5466,7 +5621,13 @@ var pr = projectTrack(c.x, c.z, c.i);
     // Target falls from racing speed at 150 m out to the limit at the line.
     var sp = PIT_SPEED + Math.max(0, toEntry) * 0.32;
     if (d < 24) sp = Math.min(sp, Math.max(0, (d - 0.7) * 1.5));
-    if (s > pitEntryStart() && s < pitEntryEnd()) sp = Math.min(sp, 12);
+    if (s > pitEntryStart() && s < pitEntryEnd()) sp = Math.min(sp, 9.5);
+    // The bowed lane is a real corner. The 80 km/h limit is the legal maximum,
+    // not a promise that it can be held: the sweep is taken at whatever speed
+    // keeps the lateral load sane, so the car tracks the crescent instead of
+    // running wide into the outer pit wall.
+    var kv = pitBowCurv(s);
+    if (kv > 1e-4) sp = Math.min(sp, Math.sqrt(PIT_LANE_GRIP / kv));
     return sp;
   }
   function pitStopReached(c) {
