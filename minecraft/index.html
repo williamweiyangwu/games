@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BLOCKCRAFT &mdash; Voxel Sandbox</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232a2118'/><rect x='7' y='7' width='18' height='18' rx='2' fill='%236b8e4e'/><path d='M7 13h18M13 7v18M19 7v18M7 19h18' stroke='%234a6b35' stroke-width='1.5'/></svg>">
 <style>
   :root{
     --ink:#f2f6ff; --dim:#9fb0cc; --line:rgba(255,255,255,.16);
@@ -336,6 +335,22 @@
   .ach-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font:9px/1 monospace;letter-spacing:1px;color:#a9d987}
   .ach-track{height:4px;margin-top:4px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden}
   .ach-track i{display:block;height:100%;background:#7fc06d}
+  /* optional MQTT multiplayer lobby + in-game chat */
+  .mcrow input{flex:1;min-width:0;max-width:250px;padding:6px 8px;border:1px solid #5a5a5a;border-radius:3px;background:rgba(0,0,0,.55);color:#fff;font:11px/1 monospace;color-scheme:dark}
+  .mcrow label{flex:1;min-width:0;text-align:left;font:11px/1 monospace;color:#e8eef6}
+  .net-online{color:#9ee08a!important}
+  .net-off{color:#ffb19f!important}
+  .net-chat{height:104px;overflow:auto;margin:8px 0;padding:7px 9px;text-align:left;background:rgba(4,7,12,.72);border:1px solid rgba(255,255,255,.18);border-radius:4px;font:10px/1.45 monospace;color:#e7f2df}
+  .net-chat div{white-space:pre-wrap;word-break:break-word;margin-bottom:2px}
+  .net-chat .sys{color:#9ec8e8;font-style:italic}
+  #netbadge{position:absolute;left:10px;top:10px;display:none;padding:4px 9px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font:10px/1 monospace;letter-spacing:1px;color:#cfe3ff;text-shadow:0 1px 0 #000}
+  #netbadge.on{display:block}
+  #chat{position:fixed;left:0;right:0;bottom:0;z-index:6;display:block;padding:12px 14px 16px;background:linear-gradient(180deg,rgba(6,9,14,0),rgba(6,9,14,.9) 26%);pointer-events:auto}
+  #chat.hide{display:none}
+  #chatlog{height:116px;overflow:auto;margin:0 auto 8px;max-width:760px;padding:8px 10px;background:rgba(4,7,12,.72);border:1px solid rgba(255,255,255,.2);border-radius:4px;font:11px/1.5 monospace;color:#e7f2df}
+  #chatlog div{white-space:pre-wrap;word-break:break-word}
+  #chatlog .sys{color:#9ec8e8;font-style:italic}
+  #chatinput{display:block;width:min(760px,100%);margin:0 auto;padding:9px 11px;border:2px solid #5b8f4f;border-radius:4px;background:rgba(0,0,0,.78);color:#fff;font:12px/1 monospace;outline:none}
   #load{position:fixed;inset:0;display:grid;place-items:center;background:#0a0e16;z-index:5}
   #load .bar{width:220px;height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:12px}
   #load .bar i{display:block;height:100%;width:0;background:#57c46c;transition:width .1s}
@@ -351,7 +366,7 @@
 <div id="hud">
   <div id="cross"></div>
   <div id="name"></div>
-  <div id="hint">RMB opens tables, chests, enchanting &amp; brewing &middot; check beacons &middot; E inventory &middot; Q drop &middot; V sprint &middot; [ ] look &middot; F fly &middot; F3 stats</div>
+  <div id="hint">RMB opens tables, chests, enchanting &amp; brewing &middot; check beacons &middot; E inventory &middot; Q drop &middot; C chat &middot; V sprint &middot; [ ] look &middot; F fly &middot; F3 stats</div>
   <div id="stats">
     <div id="xpwrap"><span id="xplevel">1</span><div id="xpbar"><i></i></div></div>
     <div id="hearts" class="bar2"></div>
@@ -364,7 +379,13 @@
   <div id="dbg"></div>
   <div id="toast"></div>
   <div id="achToast" class="hide"></div>
-  <div id="ver">v2.7 build 6</div>
+  <div id="netbadge"></div>
+  <div id="ver">v2.7 build 7</div>
+</div>
+
+<div id="chat" class="hide">
+  <div id="chatlog"></div>
+  <input id="chatinput" type="text" maxlength="240" autocomplete="off" placeholder="Type a message, Enter to send, Esc to close...">
 </div>
 
 <div id="inv" class="hide">
@@ -474,10 +495,10 @@
 
     <div id="lobbyMain" class="lobbypage">
       <div class="mc-logo">BLOCKCRAFT</div>
-      <div class="mc-tag">v2.7 build 6 &middot; survival + creative &middot; offline voxel sandbox</div>
+      <div class="mc-tag">v2.7 build 7 &middot; survival + creative &middot; offline voxel sandbox with optional MQTT multiplayer</div>
       <div class="mc-menu">
         <button id="mcSingle" class="mcbtn primary" type="button">Singleplayer</button>
-        <button class="mcbtn" type="button" disabled title="This build is offline only">Multiplayer</button>
+        <button id="mcMultiplayerBtn" class="mcbtn" type="button">Multiplayer</button>
         <button id="mcAchievementsBtn" class="mcbtn" type="button">Achievements</button>
         <button id="mcSkinsBtn" class="mcbtn" type="button">Skins</button>
         <button id="mcOptions" class="mcbtn" type="button">Options</button>
@@ -508,6 +529,23 @@
       </div>
     </div>
 
+    <div id="lobbyMultiplayer" class="lobbypage hide">
+      <h2 class="mc-title">Multiplayer</h2>
+      <p class="mc-subtitle">Optional MQTT over WebSockets. Use any MQTT 3.1.1 broker that accepts binary WebSocket frames. Offline play needs no connection.</p>
+      <div class="mcrow"><b>Broker URL</b><input id="netBroker" type="text" spellcheck="false" autocomplete="off"></div>
+      <div class="mcrow"><b>Room</b><input id="netRoom" type="text" maxlength="32" spellcheck="false" autocomplete="off"></div>
+      <div class="mcrow"><b>Player Name</b><input id="netName" type="text" maxlength="20" spellcheck="false" autocomplete="off"></div>
+      <div class="mcrow"><b>Status</b><span id="netStatus">Offline</span></div>
+      <div class="mc-menu">
+        <button id="netConnectBtn" class="mcbtn primary" type="button">Connect</button>
+        <button id="netDisconnectBtn" class="mcbtn" type="button">Disconnect</button>
+        <button id="mcNetBack" class="mcbtn" type="button">Back</button>
+      </div>
+      <div id="netPlayers" class="mc-foot">Not connected.</div>
+      <div id="netChatLog" class="net-chat"></div>
+      <div class="mcrow"><input id="netChatInput" type="text" maxlength="240" placeholder="Chat with this room..." autocomplete="off"><button id="netChatSend" type="button">Send</button></div>
+    </div>
+
     <div id="lobbyOptions" class="lobbypage hide">
       <h2 class="mc-title">Options</h2>
       <div class="mcrow"><b>Look Sensitivity</b><span><button id="optSensDown" type="button">&minus;</button> <span id="optSensVal">100%</span> <button id="optSensUp" type="button">+</button></span></div>
@@ -533,6 +571,7 @@
         <div><b>J</b> auto-step</div><div><b>B</b> steady camera</div>
         <div><b>F3</b> stats &middot; <b>F2</b> scale</div><div><b>M</b> mute &middot; <b>Esc</b> pause</div>
         <div><b>K</b> cycle skin</div><div><b>Skins</b> title menu</div>
+        <div><b>C</b> multiplayer chat</div><div><b>MQTT</b> title menu</div>
       </div>
       <div class="mc-menu"><button id="mcControlsBack" class="mcbtn" type="button">Back</button></div>
     </div>
@@ -3173,19 +3212,26 @@ try {
 } catch (e) {}
 function currentSkin() { return SKINS[skinIndex] || SKINS[0]; }
 
-function drawPlayer() {
-  const S = currentSkin();
-  const yaw = cam.yaw, ca = Math.cos(yaw), sa = Math.sin(yaw);
-  const sw = Math.sin(pl.bob) * 0.6;
-  const sway = Math.abs(Math.sin(pl.bob)) * 0.025;
-  const HC = armorColor(0), CC = armorColor(1), LC = armorColor(2), BC = armorColor(3);
+function netSkinById(id) { return SKINS.find(s => s.id === id) || SKINS[0]; }
+/* P is omitted for the local third-person avatar and supplied for remote
+   MQTT players. The model itself is unchanged, including the rotated boxes. */
+function drawPlayer(P) {
+  const S = P ? netSkinById(P.skin) : currentSkin();
+  const yaw = P ? (isFinite(P.yaw) ? P.yaw : 0) : cam.yaw;
+  const px = P ? P.x : pl.x, py = P ? P.y : pl.y, pz = P ? P.z : pl.z;
+  const bob = P ? 0 : pl.bob;
+  const ca = Math.cos(yaw), sa = Math.sin(yaw);
+  const sw = Math.sin(bob) * 0.6;
+  const sway = Math.abs(Math.sin(bob)) * 0.025;
+  const HC = P ? null : armorColor(0), CC = P ? null : armorColor(1);
+  const LC = P ? null : armorColor(2), BC = P ? null : armorColor(3);
   const headC = HC || S.head, bodyC = CC || S.body;
   const armC = CC || S.arms || S.body, legC = LC || S.legs;
   const hairC = S.hair || S.head, eyeC = S.eye || [36, 36, 36];
   /* Every part uses the same yaw and local offsets, so limbs stay attached
      to the torso even while the camera turns. Sizes overlap instead of merely touching. */
   const part = (side, up, fwd, w, h, d, c) =>
-    boxFacesRot(pl.x + side * ca + fwd * sa, pl.y + up + sway, pl.z - side * sa + fwd * ca,
+    boxFacesRot(px + side * ca + fwd * sa, py + up + sway, pz - side * sa + fwd * ca,
                 w, h, d, yaw, c[0], c[1], c[2]);
   if (S.cape && !BC) part(0, 0.94, -0.24, 0.64, 0.78, 0.05, S.cape);
   part(0, 1.06, 0, 0.70, 0.78, 0.38, bodyC);                    /* torso */
@@ -3205,6 +3251,436 @@ function drawPlayer() {
     part(0, 1.44, 0.30, 0.16, 0.03, 0.03, eyeC);
   }
   if (!CC && S.trim) part(0, 0.98, -0.20, 0.50, 0.08, 0.03, S.trim);
+}
+
+/* -------------------------------------------------- MQTT multiplayer */
+/* A deliberately small MQTT 3.1.1 client over WebSockets. Only QoS 0 and
+   clean sessions are used, so no dependency or asset is needed. Rooms are
+   plain MQTT topics: blockcraft/<room>/events, subscribed as <room>/#. */
+const NET_DEFAULT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
+const NET_DEFAULT_ROOM = 'blockcraft';
+const NET_KEY = 'blockcraft.net';
+function netCleanBroker(v) {
+  const s = String(v || '').trim();
+  return /^wss?:\/\//i.test(s) && s.length <= 300 ? s : NET_DEFAULT_BROKER;
+}
+function netCleanRoom(v) {
+  const s = String(v || '').trim().replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 32);
+  return s || NET_DEFAULT_ROOM;
+}
+function netCleanName(v) {
+  const s = String(v || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20);
+  return s || 'Player';
+}
+function netLoadSettings() {
+  const def = { broker: NET_DEFAULT_BROKER, room: NET_DEFAULT_ROOM,
+                name: 'Player' + (100 + ((Math.random() * 900) | 0)) };
+  try {
+    const o = JSON.parse(localStorage.getItem(NET_KEY));
+    if (o && typeof o === 'object') {
+      def.broker = netCleanBroker(o.broker);
+      def.room = netCleanRoom(o.room);
+      def.name = netCleanName(o.name);
+    }
+  } catch (e) {}
+  return def;
+}
+function netSaveSettings(broker, room, name) {
+  const cfg = { broker: netCleanBroker(broker), room: netCleanRoom(room), name: netCleanName(name) };
+  try { localStorage.setItem(NET_KEY, JSON.stringify(cfg)); } catch (e) {}
+  return cfg;
+}
+function utf8Bytes(s) { return new TextEncoder().encode(String(s)); }
+function utf8Text(b) { return new TextDecoder().decode(b); }
+function bytesJoin(a, b) {
+  const o = new Uint8Array(a.length + b.length);
+  o.set(a); o.set(b, a.length);
+  return o;
+}
+function mqttStr(s) {
+  const b = utf8Bytes(s), o = new Uint8Array(2 + b.length);
+  o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2);
+  return o;
+}
+function mqttPacket(type, flags, variable, payload) {
+  const v = variable || new Uint8Array(0), p = payload || new Uint8Array(0);
+  const rem = v.length + p.length, head = [(type << 4) | (flags & 15)];
+  let n = rem;
+  do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; head.push(d); } while (n);
+  const o = new Uint8Array(head.length + v.length + p.length);
+  o.set(head); o.set(v, head.length); o.set(p, head.length + v.length);
+  return o;
+}
+function mqttConnectPacket(clientId, keepalive) {
+  const v = new Uint8Array(10);
+  v.set(mqttStr('MQTT'), 0);
+  v[6] = 4; v[7] = 2; v[8] = (keepalive || 60) >> 8; v[9] = (keepalive || 60) & 255;
+  return mqttPacket(1, 0, v, mqttStr(clientId));
+}
+function mqttSubscribePacket(topic, packetId) {
+  const id = packetId || 1;
+  const v = new Uint8Array([id >> 8, id & 255]);
+  return mqttPacket(8, 2, v, bytesJoin(mqttStr(topic), new Uint8Array([0])));
+}
+function mqttPublishPacket(topic, text) {
+  return mqttPacket(3, 0, mqttStr(topic), utf8Bytes(text));
+}
+/* Decode exactly one packet; used by the live socket and by the harness. */
+function mqttDecodePacket(src) {
+  const b = src instanceof Uint8Array ? src : new Uint8Array(src || []);
+  if (b.length < 2) return null;
+  let mult = 1, rem = 0, i = 1, done = false;
+  for (let k = 0; k < 4 && i < b.length; k++) {
+    const d = b[i++];
+    rem += (d & 127) * mult;
+    if (!(d & 128)) { done = true; break; }
+    mult *= 128;
+  }
+  if (!done || i + rem > b.length) return null;
+  const body = b.slice(i, i + rem);
+  const out = { type: b[0] >> 4, flags: b[0] & 15, body, used: i + rem, topic: '', payload: new Uint8Array(0) };
+  if (out.type === 3 && body.length >= 2) {
+    const n = (body[0] << 8) | body[1], end = Math.min(2 + n, body.length);
+    out.topic = utf8Text(body.slice(2, end));
+    out.payload = body.slice(end);
+  }
+  return out;
+}
+
+const netPlayers = new Map();
+const NET = {
+  settings: netLoadSettings(), ws: null, want: false, connected: false, subscribed: false,
+  id: '', topic: '', rx: new Uint8Array(0), chat: [], statusText: 'Offline',
+  stateT: 0, lastPong: 0, pingTimer: null, reconnectTimer: null
+};
+const netBrokerEl = document.getElementById('netBroker');
+const netRoomEl = document.getElementById('netRoom');
+const netNameEl = document.getElementById('netName');
+const netStatusEl = document.getElementById('netStatus');
+const netPlayersEl = document.getElementById('netPlayers');
+const netChatLogEl = document.getElementById('netChatLog');
+const netChatInputEl = document.getElementById('netChatInput');
+const chatEl = document.getElementById('chat');
+const chatLogEl = document.getElementById('chatlog');
+const chatInputEl = document.getElementById('chatinput');
+const netBadgeEl = document.getElementById('netbadge');
+let chatOpen = 0;
+
+function netFillForm() {
+  if (netBrokerEl) netBrokerEl.value = NET.settings.broker;
+  if (netRoomEl) netRoomEl.value = NET.settings.room;
+  if (netNameEl) netNameEl.value = NET.settings.name;
+}
+function netStatus(text, cls) {
+  NET.statusText = text;
+  if (!netStatusEl) return;
+  netStatusEl.textContent = text;
+  netStatusEl.className = cls === 'on' ? 'net-online' : cls === 'off' ? 'net-off' : '';
+}
+function appendNetLine(el, line, sys) {
+  if (!el) return;
+  const d = document.createElement('div');
+  d.textContent = line;
+  if (sys) d.className = 'sys';
+  el.appendChild(d);
+  while (el.children.length > 60) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+function netChatLine(who, text, sys) {
+  const line = sys ? who + ' ' + text : '<' + who + '> ' + text;
+  NET.chat.push({ line: line, sys: !!sys });
+  if (NET.chat.length > 60) NET.chat.shift();
+  appendNetLine(netChatLogEl, line, sys);
+  appendNetLine(chatLogEl, line, sys);
+}
+function netClearChat() {
+  NET.chat.length = 0;
+  if (netChatLogEl) netChatLogEl.innerHTML = '';
+  if (chatLogEl) chatLogEl.innerHTML = '';
+}
+function netRefreshUI() {
+  const names = Array.from(netPlayers.values()).map(p => p.name);
+  if (netPlayersEl) netPlayersEl.textContent = NET.connected
+    ? (names.length ? 'Online here: ' + names.join(', ') : 'Connected to room ' + NET.room + ' — no one else yet')
+    : 'Not connected. Offline play always works.';
+  if (netBadgeEl) {
+    netBadgeEl.classList.toggle('on', NET.connected);
+    netBadgeEl.textContent = NET.connected ? 'MQTT · ' + NET.room + ' · ' + (names.length + 1) + ' online' : '';
+  }
+}
+function netSend(bytes) {
+  if (!NET.ws || NET.ws.readyState !== 1) return false;
+  try { NET.ws.send(bytes); return true; } catch (e) { return false; }
+}
+function netPublish(type, extra) {
+  if (!NET.connected || !NET.ws || NET.ws.readyState !== 1) return false;
+  const msg = { t: type, id: NET.id, name: NET.name, room: NET.room, world: worldSeed, at: Date.now() };
+  if (extra) for (const k in extra) msg[k] = extra[k];
+  return netSend(mqttPublishPacket(NET.topic + '/events', JSON.stringify(msg)));
+}
+function netStateFields() {
+  return { x: pl.x, y: pl.y, z: pl.z, yaw: cam.yaw, skin: currentSkin().id, mode: mode, dim: dim };
+}
+function netSendState() { return netPublish('state', netStateFields()); }
+function netSendChat(text) {
+  const s = String(text || '').trim().slice(0, 240);
+  if (!s) return false;
+  if (!NET.connected) { netStatus('Connect to a room before chatting', 'off'); return false; }
+  const ok = netPublish('chat', { text: s });
+  if (ok) netChatLine(NET.name, s);
+  return ok;
+}
+function netSubmitChat(input) {
+  if (!input) return;
+  const s = input.value || '';
+  input.value = '';
+  netSendChat(s);
+}
+function netBlock(p, remove) {
+  return netPublish('block', { x: p.x, y: p.y, z: p.z, b: remove ? 0 : p.id, d: dim });
+}
+function netLerpAngle(a, b, t) {
+  let d = (b - a + Math.PI) % (Math.PI * 2);
+  if (d < 0) d += Math.PI * 2;
+  return a + (d - Math.PI) * t;
+}
+function netHandleEnvelope(msg) {
+  if (!msg || typeof msg !== 'object' || msg.id === NET.id) return false;
+  if (msg.room && msg.room !== NET.room) return false;
+  const id = String(msg.id || '').slice(0, 64), t = String(msg.t || '');
+  const name = netCleanName(msg.name);
+  if (!id) return false;
+  if (t === 'join' || t === 'state') {
+    const fresh = !netPlayers.has(id);
+    const p = netPlayers.get(id) || { id, x: 0, y: 0, z: 0, yaw: 0 };
+    const tx = Number(msg.x), ty = Number(msg.y), tz = Number(msg.z), tyaw = Number(msg.yaw);
+    p.tx = isFinite(tx) ? tx : p.x;
+    p.ty = isFinite(ty) ? ty : p.y;
+    p.tz = isFinite(tz) ? tz : p.z;
+    p.tyaw = isFinite(tyaw) ? tyaw : p.yaw;
+    p.name = name;
+    p.skin = SKINS.some(s => s.id === msg.skin) ? msg.skin : currentSkin().id;
+    p.mode = msg.mode === 'creative' ? 'creative' : 'survival';
+    p.dim = isFinite(Number(msg.d)) ? Number(msg.d) : dim;
+    p.world = Number(msg.world) || worldSeed;
+    p.seen = Date.now();
+    if (fresh) { p.x = p.tx; p.y = p.ty; p.z = p.tz; p.yaw = p.tyaw; }
+    netPlayers.set(id, p);
+    if (t === 'join') {
+      netChatLine(name, 'joined room ' + NET.room, true);
+      netPublish('state', netStateFields());
+      netRefreshUI();
+    }
+    return true;
+  }
+  if (t === 'leave') {
+    if (netPlayers.delete(id)) { netChatLine(name, 'left the room', true); netRefreshUI(); }
+    return true;
+  }
+  if (t === 'chat') {
+    const s = String(msg.text || '').slice(0, 240);
+    if (s) netChatLine(name, s);
+    return true;
+  }
+  if (t === 'block') {
+    if (msg.world !== undefined && Number(msg.world) !== worldSeed) return false;
+    const md = isFinite(Number(msg.d)) ? Number(msg.d) : dim;
+    if (md !== dim) return false;
+    const x = Number(msg.x), y = Number(msg.y), z = Number(msg.z), b = Number(msg.b);
+    if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(z)) return false;
+    if (y < 0 || y >= H || !Number.isInteger(b) || b < 0 || b >= BLK.length || !BLK[b]) return false;
+    if (get(x, y, z) !== b) { set(x, y, z, b); remeshAround(x, z); saveDirty = 1; }
+    return true;
+  }
+  return false;
+}
+function netOnPacket(pkt) {
+  if (!pkt) return;
+  if (pkt.type === 2) {                                  /* CONNACK */
+    const code = pkt.body.length >= 2 ? pkt.body[1] : 1;
+    if (code === 0) {
+      NET.connected = true; NET.lastPong = Date.now();
+      netSend(mqttSubscribePacket(NET.topic + '/#', 1));
+      netStatus('Handshaking with ' + NET.room + '…', 'on');
+      netSayJoin();
+    } else {
+      netStatus('Broker refused connection (code ' + code + ')', 'off');
+      netDisconnect('Broker refused connection');
+    }
+  } else if (pkt.type === 3) {                           /* PUBLISH */
+    if (pkt.topic && pkt.topic.indexOf(NET.topic + '/') === 0) {
+      try { netHandleEnvelope(JSON.parse(utf8Text(pkt.payload))); } catch (e) {}
+    }
+  } else if (pkt.type === 9) {                           /* SUBACK */
+    NET.subscribed = true;
+    netStatus('Online · ' + NET.room + ' · ' + NET.name, 'on');
+    netRefreshUI();
+  } else if (pkt.type === 13) {                          /* PINGRESP */
+    NET.lastPong = Date.now();
+  }
+}
+function netDecodeFrames() {
+  while (NET.rx.length) {
+    const pkt = mqttDecodePacket(NET.rx);
+    if (!pkt) break;
+    NET.rx = NET.rx.slice(pkt.used);
+    netOnPacket(pkt);
+  }
+}
+function netCloseSocket() {
+  if (NET.pingTimer) { clearInterval(NET.pingTimer); NET.pingTimer = null; }
+  if (NET.reconnectTimer) { clearTimeout(NET.reconnectTimer); NET.reconnectTimer = null; }
+  if (NET.ws) {
+    if (NET.ws.readyState === 1) netSend(mqttPacket(14, 0));   /* DISCONNECT */
+    try { NET.ws.close(); } catch (e) {}
+    NET.ws = null;
+  }
+  NET.connected = false; NET.subscribed = false;
+}
+function netDisconnect(status) {
+  if (NET.connected) netPublish('leave', {});
+  NET.want = false;
+  netCloseSocket();
+  netPlayers.clear();
+  netRefreshUI();
+  netStatus(status || 'Disconnected', 'off');
+}
+function netScheduleReconnect() {
+  if (!NET.want || NET.reconnectTimer) return;
+  NET.reconnectTimer = setTimeout(() => {
+    NET.reconnectTimer = null;
+    if (NET.want) netConnect(true);
+  }, 4000);
+}
+function netSayJoin() { return netPublish('join', netStateFields()); }
+function netConnect(reconnect) {
+  const cfg = reconnect ? NET.settings
+    : netSaveSettings(netBrokerEl ? netBrokerEl.value : NET.settings.broker,
+                      netRoomEl ? netRoomEl.value : NET.settings.room,
+                      netNameEl ? netNameEl.value : NET.settings.name);
+  netDisconnect('');
+  NET.settings = cfg;
+  NET.want = true;
+  NET.room = cfg.room;
+  NET.name = cfg.name;
+  NET.id = 'bc_' + Math.random().toString(36).slice(2, 10);
+  NET.topic = 'blockcraft/' + cfg.room;
+  NET.rx = new Uint8Array(0);
+  NET.stateT = 0;
+  netFillForm();
+  netClearChat();
+  netStatus('Connecting to ' + cfg.broker + '…');
+  if (typeof WebSocket === 'undefined') { netStatus('WebSocket unavailable in this browser', 'off'); return false; }
+  try {
+    const ws = new WebSocket(cfg.broker);
+    ws.binaryType = 'arraybuffer';
+    NET.ws = ws;
+    ws.onopen = () => {
+      if (NET.ws !== ws) return;
+      NET.lastPong = Date.now();
+      netSend(mqttConnectPacket(NET.id, 60));
+      netStatus('Broker reached · waiting for CONNACK…');
+      NET.pingTimer = setInterval(() => {
+        if (!NET.connected || !NET.ws || NET.ws.readyState !== 1) return;
+        if (Date.now() - NET.lastPong > 18000) {
+          netStatus('Broker timed out · reconnecting', 'off');
+          try { NET.ws.close(); } catch (e) {}
+          return;
+        }
+        netSend(mqttPacket(12, 0));                      /* PINGREQ */
+      }, 9000);
+    };
+    ws.onmessage = async ev => {
+      if (NET.ws !== ws) return;
+      let data = ev.data;
+      if (typeof data === 'string') return;
+      if (typeof Blob !== 'undefined' && data instanceof Blob) data = await data.arrayBuffer();
+      if (!(data instanceof ArrayBuffer)) return;
+      NET.rx = bytesJoin(NET.rx, new Uint8Array(data));
+      netDecodeFrames();
+    };
+    ws.onerror = () => {
+      if (NET.ws === ws) netStatus('Broker error · check the WebSocket URL', 'off');
+    };
+    ws.onclose = () => {
+      if (NET.ws !== ws) return;
+      const retry = NET.want;
+      NET.ws = null; NET.connected = false; NET.subscribed = false;
+      if (NET.pingTimer) { clearInterval(NET.pingTimer); NET.pingTimer = null; }
+      netPlayers.clear(); netRefreshUI();
+      if (retry) { netStatus('Connection lost · retrying…', 'off'); netScheduleReconnect(); }
+      else netStatus(NET.statusText || 'Disconnected', 'off');
+    };
+    return true;
+  } catch (e) {
+    netStatus('Could not open WebSocket: ' + e.message, 'off');
+    return false;
+  }
+}
+function stepNet(dt) {
+  if (!NET.connected) return;
+  NET.stateT += dt;
+  if (NET.stateT >= 0.16) { NET.stateT = 0; netSendState(); }
+  const now = Date.now(), k = Math.min(1, dt * 12);
+  for (const [id, p] of netPlayers) {
+    if (now - p.seen > 8000) { netPlayers.delete(id); netRefreshUI(); continue; }
+    p.x += (p.tx - p.x) * k;
+    p.y += (p.ty - p.y) * k;
+    p.z += (p.tz - p.z) * k;
+    p.yaw = netLerpAngle(p.yaw, p.tyaw, k);
+  }
+}
+function netVisible(p) {
+  return p && NET.connected && Number.isFinite(p.x) && p.dim === dim &&
+         (!p.world || p.world === worldSeed);
+}
+function drawNetPlayers() {
+  if (!NET.connected) return;
+  for (const p of netPlayers.values()) {
+    if (!netVisible(p)) continue;
+    drawPlayer({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, skin: p.skin, mode: p.mode });
+  }
+}
+function drawNetNames() {
+  if (!NET.connected || !netPlayers.size) return;
+  const oldFont = ctx.font, oldAlign = ctx.textAlign, oldBase = ctx.textBaseline;
+  ctx.font = '11px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  for (const p of netPlayers.values()) {
+    if (!netVisible(p)) continue;
+    const dx = p.x - cam.x, dy = p.y + 2.15 - cam.y, dz = p.z - cam.z;
+    const vx = dx * rt[0] + dy * rt[1] + dz * rt[2];
+    const vy = dx * uv[0] + dy * uv[1] + dz * uv[2];
+    const vz = dx * fw[0] + dy * fw[1] + dz * fw[2];
+    if (vz <= NEAR) continue;
+    const sx = SCX + vx * FOC / vz, sy = SCY - vy * FOC / vz;
+    if (sx < -80 || sx > RW + 80 || sy < -20 || sy > RH + 20) continue;
+    const w = ctx.measureText(p.name).width + 10;
+    ctx.fillStyle = 'rgba(0,0,0,.58)';
+    ctx.fillRect(sx - w / 2, sy - 15, w, 15);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(p.name, sx, sy - 2);
+  }
+  ctx.font = oldFont; ctx.textAlign = oldAlign; ctx.textBaseline = oldBase;
+}
+function openChat() {
+  if (chatOpen) return;
+  chatOpen = 1;
+  if (chatEl) chatEl.classList.remove('hide');
+  if (chatLogEl) chatLogEl.scrollTop = chatLogEl.scrollHeight;
+  if (chatInputEl) { chatInputEl.value = ''; try { chatInputEl.focus(); } catch (e) {} }
+  if (document.pointerLockElement === view) document.exitPointerLock();
+}
+function closeChat(relock) {
+  if (!chatOpen) return;
+  chatOpen = 0;
+  if (chatEl) chatEl.classList.add('hide');
+  if (chatInputEl) chatInputEl.blur();
+  if (relock) {
+    menu.classList.add('hide');
+    try { view.requestPointerLock(); } catch (e) {}
+  } else {
+    showLobbyPage(started ? 'lobbyPause' : 'lobbyMain');
+  }
 }
 
 /* --------------------------------------------------------- animals */
@@ -4651,6 +5127,7 @@ function edit(p, remove) {
     if (WHEAT_IDS.indexOf(p.id) >= 0) untrackCrop(p.x, p.y, p.z);
     spawnBreak(p.x, p.y, p.z, BLK[p.id].t[1]);
     set(p.x, p.y, p.z, AIR);
+    netBlock(p, true);
     seedWater(p.x, p.y, p.z);
     remeshAround(p.x, p.z);
     sfx(150 + Math.random() * 60, 0.06, 'square');
@@ -4672,6 +5149,7 @@ function edit(p, remove) {
         nz + 1 > pl.z - hw && nz < pl.z + hw &&
         ny + 1 > pl.y && ny < pl.y + PH) { toast('no room there'); return; }
     set(nx, ny, nz, b);
+    netBlock({ x: nx, y: ny, z: nz, id: b }, false);
     achStat('placed', 1);
     if (b === BEACON_BLOCK) trackBeacon({ x: nx, y: ny, z: nz }, false);
     if (b === FURNACE) furnaceAt(nx, ny, nz, true);
@@ -4762,9 +5240,10 @@ const lobbyBgEl = document.getElementById('lobbybg');
 const lobbyCtx = lobbyBgEl.getContext('2d');
 const LBW = 320, LBH = 180;
 lobbyBgEl.width = LBW; lobbyBgEl.height = LBH;
-const lobbyPageIds = ['lobbyMain', 'lobbyWorlds', 'lobbyCreate', 'lobbyOptions',
+const lobbyPageIds = ['lobbyMain', 'lobbyWorlds', 'lobbyCreate', 'lobbyMultiplayer', 'lobbyOptions',
                       'lobbyControls', 'lobbyCredits', 'lobbyAchievements', 'lobbySkins', 'lobbyPause'];
 let lobbyPage = 'lobbyMain', lobbyBackPage = 'lobbyMain', skinBackPage = 'lobbyMain', achBackPage = 'lobbyMain';
+let netBackPage = 'lobbyMain';
 let selectedWorld = null, lobbyPanT = 0, lobbyLastPanDraw = -1;
 
 function showLobbyPage(page) {
@@ -4780,6 +5259,7 @@ function showLobbyPage(page) {
   }
   refreshLobbyOptions();
   if (page === 'lobbyAchievements') renderAchievements();
+  if (page === 'lobbyMultiplayer') { netFillForm(); netRefreshUI(); }
   updateMenu();
   drawLobbyBg(0);
   lobbyLastPanDraw = lobbyPanT;
@@ -5936,6 +6416,17 @@ function setMouseSens(v) {
 addEventListener('keydown', e => {
   const k = e.code;
   if (k === 'Tab' || k === 'Space' || k.startsWith('Arrow') || k === 'F3' || k === 'F5') e.preventDefault();
+  if (chatOpen) {
+    e.preventDefault();
+    if (k === 'Escape') closeChat(false);
+    else if (k === 'Enter') { if (chatInputEl) netSubmitChat(chatInputEl); closeChat(true); }
+    return;
+  }
+  if (lobbyPage === 'lobbyMultiplayer' && k === 'Enter' && document.activeElement === netChatInputEl) {
+    e.preventDefault();
+    netSubmitChat(netChatInputEl);
+    return;
+  }
   if (keys[k]) return;
   keys[k] = 1;
   if (k === 'KeyE') {
@@ -5964,6 +6455,7 @@ addEventListener('keydown', e => {
       else if (lobbyPage === 'lobbyCreate') showLobbyPage('lobbyWorlds');
       else if (lobbyPage === 'lobbyAchievements') showLobbyPage(achBackPage || 'lobbyMain');
       else if (lobbyPage === 'lobbySkins') showLobbyPage(skinBackPage || 'lobbyMain');
+      else if (lobbyPage === 'lobbyMultiplayer') showLobbyPage(netBackPage || 'lobbyMain');
       else if (lobbyPage === 'lobbyOptions') showLobbyPage(lobbyBackPage);
       else if (lobbyPage !== 'lobbyMain') showLobbyPage('lobbyMain');
       else if (started) showLobbyPage('lobbyPause');
@@ -5987,6 +6479,7 @@ if (!running) {
   else if (k === 'KeyV') { sprintLock = sprintLock ? 0 : 1; toast(sprintLock ? 'sprint locked on' : 'sprint lock off'); }
   else if (k === 'KeyJ') { autoStep = autoStep ? 0 : 1; toast(autoStep ? 'auto-step on' : 'auto-step off'); }
   else if (k === 'KeyB') { steadyCam = steadyCam ? 0 : 1; toast(steadyCam ? 'steady camera on' : 'steady camera off'); }
+  else if (k === 'KeyC') { if (NET.connected) openChat(); else toast('join a multiplayer room to chat'); }
   else if (k === 'BracketLeft') setMouseSens(mouseSens - 0.0003);
   else if (k === 'BracketRight') setMouseSens(mouseSens + 0.0003);
   else if (k === 'F3') dbgEl.classList.toggle('on');
@@ -6034,6 +6527,7 @@ addEventListener('wheel', e => {
 document.addEventListener('pointerlockchange', () => {
   hasPointer = document.pointerLockElement === view;
   running = hasPointer;
+  if (chatOpen) { keys = Object.create(null); mining = 0; menu.classList.add('hide'); return; }
   menu.classList.toggle('hide', hasPointer || invOpen || furnaceOpen || chestOpen || tradeOpen || pickerOpen || mapOpen || enchOpen || brewOpen || dead);
   if (!hasPointer) {
     keys = Object.create(null); mining = 0;
@@ -6047,6 +6541,7 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('pagehide', () => {
   if (savingEnabled && saveDirty) { try { saveWorld(); } catch (e) {} }
+  if (NET.connected) netPublish('leave', {});
 });
 addEventListener('mousemove', e => {
   cursorX = e.clientX; cursorY = e.clientY;
@@ -6060,6 +6555,14 @@ addEventListener('mousemove', e => {
 
 /* lobby navigation */
 document.getElementById('mcSingle').addEventListener('click', () => showLobbyPage('lobbyWorlds'));
+document.getElementById('mcMultiplayerBtn').addEventListener('click', () => { netBackPage = lobbyPage; showLobbyPage('lobbyMultiplayer'); });
+document.getElementById('mcNetBack').addEventListener('click', () => showLobbyPage(netBackPage || 'lobbyMain'));
+document.getElementById('netConnectBtn').addEventListener('click', () => netConnect(false));
+document.getElementById('netDisconnectBtn').addEventListener('click', () => netDisconnect('Disconnected'));
+document.getElementById('netChatSend').addEventListener('click', () => netSubmitChat(netChatInputEl));
+if (netChatInputEl) netChatInputEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); netSubmitChat(netChatInputEl); }
+});
 document.getElementById('mcCreate').addEventListener('click', () => showLobbyPage('lobbyCreate'));
 document.getElementById('mcWorldsBack').addEventListener('click', () => showLobbyPage('lobbyMain'));
 document.getElementById('mcCreateBack').addEventListener('click', () => showLobbyPage('lobbyWorlds'));
@@ -6215,10 +6718,12 @@ function render() {
   drawParts();
   drawEntities();
   drawDrops();
+  drawNetPlayers();
   if (thirdPerson) drawPlayer();
   else { drawArm(); drawHeld3D(); }
 
   ctx.putImageData(rimg, 0, 0);
+  drawNetNames();
   if (!thirdPerson) drawHeld2D();
   msRender = performance.now() - t0;
 }
@@ -6591,6 +7096,7 @@ function frame(now) {
   stepFurnaces(dt);
   spawnHostiles(dt);
   updateHUD();
+  stepNet(dt);
   if (swing > 0) swing -= dt;
   if (pickHintT > 0) pickHintT -= dt;
   if (!dayFrozen) {
@@ -6650,6 +7156,8 @@ resize(rscale);
 if (currentId && loadWorldById(currentId)) { /* resume current world; menu shows after gen */ }
 else newWorld(worldSeed, 'survival');
 refreshSkinUI();
+netFillForm();
+netRefreshUI();
 requestAnimationFrame(frame);
 </script>
 </body>
