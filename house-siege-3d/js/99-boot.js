@@ -41,6 +41,7 @@ function boot() {
   createFlags();
   G.flags.red.group.visible = false;
   G.flags.blue.group.visible = false;
+  initTouch();                 // before input, so the mouse path can stand down
   initInput();
   initMenu();
   initVote();
@@ -93,6 +94,9 @@ window.__wh = {
   /* achievements and online, for the test suites */
   get Ach() { return Ach; },
   get NET() { return NET; },
+  /* touch controls, for the mobile test suite */
+  get TOUCH() { return TOUCH; },
+  touchJump, touchCrate, touchFireDown, touchFireUp,
   netConnect, netHost, netJoin, netLeave, netRenderLobby, netTick, netSendState,
   netSetReady, netRoomLive,
   remoteActors, Ach_wipe() { Ach.wipe(); },
