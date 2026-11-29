@@ -187,7 +187,7 @@
 <div id="standings" class="hidden"></div>
 <div id="banner" class="hidden"></div>
 <div id="lights" class="hidden"><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div></div>
-  <div id="verTag">v2.60</div>
+  <div id="verTag">v2.61</div>
   <button id="achBtn" class="ghost">ACHIEVEMENTS</button>
   <div id="achPanel"><b style="letter-spacing:.12em">ACHIEVEMENTS</b><div id="achList" style="margin-top:8px"></div></div>
   <div id="pitMsg"></div>
@@ -4880,7 +4880,8 @@ var pr = projectTrack(c.x, c.z, c.i);
     if (raceLineMesh) { scene.remove(raceLineMesh); raceLineMesh.geometry.dispose(); raceLineMesh.material.dispose(); raceLineMesh = null; }
     if (!raceLineOn) return;
     var pos = [], col = [];
-    var GREEN = [0.22, 1.0, 0.47], BRAKE = GREEN;   // arrows and brake boards share one green
+    var GREEN = [0.22, 1.0, 0.47];   // green tutorial arrows show the racing path
+    var BRAKE_RED = [1.0, 0.18, 0.18]; // red arrows mark where braking is needed
     function vert(p, y, c) { pos.push(p[0], y, p[1]); col.push(c[0], c[1], c[2]); }
     function tri(a, b, c, colour, y) { vert(a, y + 0.078, colour); vert(b, y + 0.078, colour); vert(c, y + 0.078, colour); }
     // one arrow = a filled head triangle + a tail rectangle, laid flat on the road
@@ -4899,34 +4900,23 @@ var pr = projectTrack(c.x, c.z, c.i);
       var dh = h1 - h2; while(dh>Math.PI) dh-=TAU; while(dh<-Math.PI) dh+=TAU;
       return Math.abs(k) > 0.002 ? -Math.sign(dh) * Math.min(5.5, k * 900) : 0;
     }
-    // A continuous green guide line joins the arrows, so the whole racing line
-    // reads as one green guide rather than isolated arrow heads.
-    var LINE_STEP = 8, LINE_HALF = 0.55;
-    var prevA = null, prevB = null, prevY = 0;
-    for (var ls = 0; ls <= LEN + LINE_STEP; ls += LINE_STEP) {
-      var ss = wrapS(ls), p = offsetPos(ss, racingLat(ss)), n = normalAt(ss);
-      var a = [p.x - n.x*LINE_HALF, p.z - n.z*LINE_HALF];
-      var b = [p.x + n.x*LINE_HALF, p.z + n.z*LINE_HALF];
-      if (prevA) {
-        vert(prevA, prevY + 0.09, GREEN); vert(prevB, prevY + 0.09, GREEN); vert(b, p.y + 0.09, GREEN);
-        vert(prevA, prevY + 0.09, GREEN); vert(b, p.y + 0.09, GREEN); vert(a, p.y + 0.09, GREEN);
-      }
-      prevA = a; prevB = b; prevY = p.y;
-    }
-    // Three wide green brake bars across the full track before each corner.
-    // They use the exact same green as the guide line and the arrows.
-    function addBrakeBar(s, lat, halfW, len) {
-      var a = offsetPos(s - len/2, lat - halfW), b = offsetPos(s - len/2, lat + halfW);
-      var c = offsetPos(s + len/2, lat + halfW), d = offsetPos(s + len/2, lat - halfW);
-      vert([a.x, a.z], a.y + 0.105, BRAKE); vert([b.x, b.z], b.y + 0.105, BRAKE); vert([c.x, c.z], c.y + 0.105, BRAKE);
-      vert([a.x, a.z], a.y + 0.105, BRAKE); vert([c.x, c.z], c.y + 0.105, BRAKE); vert([d.x, d.z], d.y + 0.105, BRAKE);
+    // Red arrows point forward at every place that needs braking.
+    function addBrakeArrow(s, width, len) {
+      var p = offsetPos(s, 0), T = tangentAt(s), N = normalAt(s);
+      function w(lx, lz) { return [p.x + N.x*lx + T.x*lz, p.z + N.z*lx + T.z*lz]; }
+      var hw = width / 2, hl = len / 2, y = p.y + 0.11;
+      var h1 = w(-hw, 0), h2 = w(hw, 0), h3 = w(0, hl);
+      var t1 = w(-hw*0.34, -hl), t2 = w(hw*0.34, -hl), t3 = w(hw*0.34, 0), t4 = w(-hw*0.34, 0);
+      vert(h1, y, BRAKE_RED); vert(h2, y, BRAKE_RED); vert(h3, y, BRAKE_RED);
+      vert(t1, y, BRAKE_RED); vert(t2, y, BRAKE_RED); vert(t3, y, BRAKE_RED);
+      vert(t1, y, BRAKE_RED); vert(t3, y, BRAKE_RED); vert(t4, y, BRAKE_RED);
     }
     for (var s = 0; s < LEN; s += 15) {
       var lat = racingLat(s);
       var P = offsetPos(s, lat);
       addArrow(P.x, P.z, tangentAt(s), normalAt(s), P.y);
     }
-    // Find local curvature peaks = corner apexes, then place the boards far
+    // Find local curvature peaks = corner apexes, then place red arrows far
     // enough before them to slow from straight-line speed to the corner speed.
     var corners = [];
     for (var cs = 0; cs < LEN; cs += 6) {
@@ -4940,7 +4930,7 @@ var pr = projectTrack(c.x, c.z, c.i);
     corners.slice(0, 20).forEach(function (apex) {
       var cornerV = Math.sqrt(15 / Math.max(apex.k, 0.001));
       var brakeDist = Math.max(28, Math.min(90, (52 * 52 - cornerV * cornerV) / 52));
-      for (var b = 0; b < 3; b++) addBrakeBar(wrapS(apex.s - brakeDist + b * 7), 0, HALF_W - 0.4, 2.6);
+      for (var b = 0; b < 3; b++) addBrakeArrow(wrapS(apex.s - brakeDist + b * 10), 10, 6);
     });
     var geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -5038,13 +5028,13 @@ var pr = projectTrack(c.x, c.z, c.i);
       M — Mute &nbsp;|&nbsp; ESC — Pause &nbsp;|&nbsp; Touch buttons on mobile
     </p>
     <p style="line-height:1.7;opacity:0.9;margin-top:10px">
-      <b>RACING LINE (green arrows):</b> Shows the ideal path. Enter wide, hit the <b>apex</b> (inside of the turn), exit wide for maximum speed.<br>
-      <span style="color:#38ff78"><b>GREEN BRAKE BOARDS:</b></span> Three wide green bars before each corner mark the braking zone, matching the continuous green guide line. Brake at the first bar, then release as you turn in.
+      <b>GREEN TUTORIAL ARROWS:</b> Show the ideal path. Enter wide, hit the <b>apex</b> (inside of the turn), exit wide for maximum speed.<br>
+      <span style="color:#ff2d2d"><b>RED BRAKE ARROWS:</b></span> Three large red arrows before each corner mark the braking zone. Brake as you reach the first red arrow, then release as you turn in.
     </p>
     <p style="line-height:1.7;opacity:0.9;margin-top:8px">
       <b>WHEN TO DO WHAT:</b><br>
       • <b>Straights:</b> Full throttle. Use ERS (SPACE) when clear ahead.<br>
-      • <b>Before corners:</b> Brake at the green boards on the racing line (S/↓), down to a controllable speed.<br>
+      • <b>Before corners:</b> Brake at the red brake arrows (S/↓), down to a controllable speed.<br>
       • <b>Turn-in:</b> Ease off brake, steer smoothly toward the apex.<br>
       • <b>Mid-corner:</b> Maintain steady throttle/steering; avoid sudden inputs.<br>
       • <b>Corner exit:</b> Unwind steering and accelerate progressively.<br>
@@ -5063,11 +5053,11 @@ var pr = projectTrack(c.x, c.z, c.i);
       <b>LAPS ROLLER:</b> Drag the LAPS slider in the menu to set the race length from 1 to 50 laps. Pick your real F1 circuit from the TRACK cards above.
     </p>
     <p style="line-height:1.7;opacity:0.9;margin-top:8px">
-      <b>RACING LINE:</b> A continuous bright green guide line with arrows shows the suggested path; matching wide green boards show where to brake before each corner. Use the button below to switch them on or off at any time.
+      <b>ON-TRACK GUIDANCE:</b> Bright green tutorial arrows show the suggested path; separate red brake arrows mark where to brake before each corner. Use the button below to switch them on or off at any time.
     </p>
     <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
       <button id="closeTutorial">CLOSE</button>
-      <button id="toggleRaceLineBtn" class="ghost">RACING LINE + BRAKE BOARDS: ON</button>
+      <button id="toggleRaceLineBtn" class="ghost">GREEN TUTORIAL + RED BRAKE ARROWS: ON</button>
     </div>
   </div>
 </div>
@@ -5081,10 +5071,10 @@ var pr = projectTrack(c.x, c.z, c.i);
     if (ct) ct.onclick = function() { if (tut) tut.classList.add('hidden'); };
     var rtl = document.getElementById('toggleRaceLineBtn');
     if (rtl) {
-      rtl.textContent = 'RACING LINE + BRAKE BOARDS: ON';
+      rtl.textContent = 'GREEN TUTORIAL + RED BRAKE ARROWS: ON';
       rtl.onclick = function () {
         var on = window.toggleRaceLine ? window.toggleRaceLine() : false;
-        rtl.textContent = 'RACING LINE + BRAKE BOARDS: ' + (on ? 'ON' : 'OFF');
+        rtl.textContent = 'GREEN TUTORIAL + RED BRAKE ARROWS: ' + (on ? 'ON' : 'OFF');
       };
     }
   }, 200);
