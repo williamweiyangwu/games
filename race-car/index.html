@@ -223,7 +223,7 @@
 <div id="standings" class="hidden"></div>
 <div id="banner" class="hidden"></div>
 <div id="lights" class="hidden"><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div><div class="light"></div></div>
-  <div id="verTag">v3.34</div>
+  <div id="verTag">v3.35</div>
   <button id="achBtn" class="ghost">ACHIEVEMENTS</button>
   <div id="achPanel"><b style="letter-spacing:.12em">ACHIEVEMENTS</b><div id="achList" style="margin-top:8px"></div></div>
   <div id="pitMsg"></div>
@@ -431,7 +431,7 @@ function apexMain() {
    * the track edge. A wide safety buffer and a second barrier keep it apart from
    * the circuit; only the two marked gaps let cars cross between them. */
   var PIT_GAP = 8.0;                         // buffer between main rail and pit road (m)
-  var PIT_W = 13.0;                          // pit road width: box lane + fast lane
+  var PIT_W = 17.0;                          // pit road width: box lane + fast lane
   var PIT_INNER_LAT = -(RAIL_LAT + PIT_GAP); // pit-side barrier, outside the main rail
   var PIT_LAT = PIT_INNER_LAT - PIT_W / 2;   // pit road centre
   var PIT_OUTER_LAT = PIT_LAT - PIT_W / 2;   // garage side
@@ -444,9 +444,11 @@ function apexMain() {
   var PIT_LAT_MAX = PIT_INNER_LAT - 0.7;
   /* Two lanes, like a real pit lane: cars stop close to their garage, and
    * everything else drives past in the fast lane, so a car on its marks never
-   * blocks the field behind it. */
-  var PIT_BOX_LAT = PIT_OUTER_LAT + 4.6;     // where a car stops for service
-  var PIT_FAST_LAT = PIT_INNER_LAT - 3.4;    // the through lane
+   * blocks the field behind it. The box lane keeps its distance from the
+   * threshold and the fast lane keeps its distance from the pit wall, so the
+   * extra width lands in the middle as genuine through lane. */
+  var PIT_BOX_LAT = PIT_OUTER_LAT + 5.2;     // where a car stops for service
+  var PIT_FAST_LAT = PIT_INNER_LAT - 4.6;    // the through lane
 
   /* ---- pit road alignment: the lane bows out like a real pit lane ---- *
    *  A real pit lane is not a ruler-straight strip laid beside the        *
@@ -457,7 +459,7 @@ function apexMain() {
    *  Everything on the pit side of the barrier rides that offset, so road,*
    *  wall, boxes, garages and crew all follow one curve instead of        *
    *  drifting apart.                                                     */
-  var PIT_BOW_BULGE = 14;                    // how far the lane swings out (m)
+  var PIT_BOW_BULGE = 12;                    // how far the lane swings out (m)
   var PIT_BOW_GATE = PIT_INNER_LAT + 4.2;    // lat deeper than this rides the bow
   var PIT_BOW = null;
   function pitBowTable() {
@@ -528,9 +530,9 @@ function apexMain() {
    *  gap. Two cars per team share a box, so `pitBox` is driver/2.        *
    * ------------------------------------------------------------------- */
   var PIT_BOX_COUNT = 11;                    // one per team on the grid
-  var PIT_BOX_LEN = 5.2;                     // painted box length (m)
-  var PIT_BOX_FIRST = -130;                  // s offset of box 0 from the line
-  var PIT_BOX_PITCH = 5.6;                   // spacing between box centres (m)
+  var PIT_BOX_LEN = 6.4;                     // painted box length (m)
+  var PIT_BOX_FIRST = -190;                  // s offset of box 0 from the line
+  var PIT_BOX_PITCH = 7.4;                   // spacing between box centres (m)
   var PIT_LIMIT = 22.2;                      // F1 pit-lane speed limit: 80 km/h
   var PIT_SERVICE_TYRES = 2.4;               // stationary time for a tyre change
   var PIT_SERVICE_REPAIR = 1.1;              // extra time for bodywork repairs
@@ -2384,7 +2386,7 @@ ctrl: [
       // Threshold apron in front of the garages, with expansion joints.
       world.add(ribbon(PIT_RAIL_LAT - 0.05, PIT_OUTER_LAT, 0.02, [0.62, 0.64, 0.67],
         sStart, sEnd, 60));
-      for (var jt = 0; jt < 54; jt++) {
+      for (var jt = 0; jt < 76; jt++) {
         var js = sStart + jt * 2.85;
         // joints run across the apron, so they are laid out square to the lane
         laneRect(js, -0.045, 0.045,
@@ -2513,8 +2515,8 @@ ctrl: [
       }
 
       /* ---- the garage block and its eleven boxes ---------------------- */
-      var boxW = 3.8;                        // painted box width (m)
-      var BAY_D = 6.0, BAY_H = 3.4;          // garage depth / clear opening height
+      var boxW = 4.4;                        // painted box width (m)
+      var BAY_D = 7.0, BAY_H = 3.4;          // garage depth / clear opening height
       var BAY_W = PIT_BOX_PITCH - 0.75;      // clear width of one bay
       var bayFront = PIT_RAIL_LAT - 0.15;    // frontage, just behind the threshold
       var bayMid = bayFront - BAY_D / 2;
@@ -2622,7 +2624,7 @@ ctrl: [
         try {
           var fsp = laneSP(bs, fr, 0, vFront + 2.49);
           var fb = offsetPos(fsp.s, fsp.lat);
-          var board = new THREE.Mesh(new THREE.PlaneGeometry(BAY_W * 0.82, 0.62),
+          var board = new THREE.Mesh(new THREE.PlaneGeometry(BAY_W * 0.92, 0.62),
             new THREE.MeshBasicMaterial({
               map: teamBoardTexture(team.name, '#0f1319', '#ffffff'), side: THREE.DoubleSide
             }));
@@ -2728,12 +2730,13 @@ ctrl: [
         }
       }
       // Extra clearance at each end so a car's nose can finish crossing the gap
-      // before it meets the solid part of the wall. The crossing is 30 m wide
+      // before it meets the solid part of the wall. The crossing is 54 m wide
       // and taken at 33 km/h, so the wall cannot start until well past it — a
       // corner left inside the crossing path catches the car's flank and stops
-      // it dead halfway into the lane.
-      addWallSolids(PIT_INNER_LAT + 1.2, pitEntryEnd() + 24, pitExitStart() - 10, 0.25, 20);
-      addWallSolids(PIT_RAIL_LAT - 0.2, sStart, sEnd, 0.35, 38);
+      // it dead halfway into the lane. Segments are longer now that the sweep
+      // is 26 m wider, so the count rises to keep them overlapping.
+      addWallSolids(PIT_INNER_LAT + 1.2, pitEntryEnd() + 24, pitExitStart() - 10, 0.25, 26);
+      addWallSolids(PIT_RAIL_LAT - 0.2, sStart, sEnd, 0.35, 50);
 
       /* ---- signage ---------------------------------------------------- */
       // Circular 80 km/h signs bolted to the pit wall, facing the pit lane.
@@ -5500,11 +5503,14 @@ var pr = projectTrack(c.x, c.z, c.i);
   }
 
   // The pit road sits beyond a wide buffer beside the start/finish straight.
-  function pitRoadStart() { return wrapS(LEN - 200); }
+  // It runs from just past the last corner to the exit before the line: the
+  // longer the corridor, the longer the sweep can be, and a longer sweep is a
+  // gentler one — the lane is now wide enough that the bow must not pinch it.
+  function pitRoadStart() { return wrapS(LEN - 262); }
   function pitRoadEnd()   { return wrapS(LEN - 2); }
   function pitEntryStart() { return pitRoadStart(); }
-  function pitEntryEnd()   { return wrapS(LEN - 155); }
-  function pitExitStart()  { return wrapS(LEN - 56); }
+  function pitEntryEnd()   { return wrapS(LEN - 208); }
+  function pitExitStart()  { return wrapS(LEN - 66); }
   function pitExitEnd()    { return pitRoadEnd(); }
 
   // Smoothly widen the physics barrier only where the pit road actually runs.
