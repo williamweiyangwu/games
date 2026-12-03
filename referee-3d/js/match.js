@@ -291,6 +291,7 @@ REF.Match = (function () {
   Match.prototype.kickoff = function (team, silent) {
     this.resetPositions();
     this.clearPaint();
+    this.pendingFoul = null;
     this.setBall(0, BALL_R, 0);
     this.state = 'setpiece';
     this.stateT = 0;
@@ -1350,6 +1351,11 @@ REF.Match = (function () {
   };
 
   /* ----------------------------------------------------------------- foul */
+  /* A foul does not stop the match. Play carries on with the victim down and
+     the ball loose, and the foul sits in `pendingFoul` for a few seconds: it
+     is the referee's whistle that stops play, exactly like every other call.
+     Blow in time and the four options come up; leave it and the chance is
+     gone — advantage, and the offender gets away with it. */
   Match.prototype.commitFoul = function (offender, victim, severity) {
     if (victim.downT > 0) return;
     if (this.decision || this.frozen) return;
@@ -1361,8 +1367,9 @@ REF.Match = (function () {
     offender.anger = Math.min(100, offender.anger + 8);
     offender.tackleCd = 2.2;
 
+    /* the ball squirts loose rather than dying on the spot — play goes on */
     var b = this.ball;
-    b.vel.multiplyScalar(0.12);
+    b.vel.multiplyScalar(0.5);
 
     var f = {
       offender: offender,
@@ -1379,7 +1386,6 @@ REF.Match = (function () {
     REF.Save.stat('fouls');
     REF.Audio.kick(0.9);
     this.log('foul', 'Foul by ' + offender.name + ' on ' + victim.name);
-    this.askFoul(f);
     this.emit('foul', f);
   };
 
@@ -1401,11 +1407,17 @@ REF.Match = (function () {
   };
 
   Match.prototype.applyFoul = function (f, id) {
+    /* the whistle that opened this decision froze the match; whatever the
+       referee decides, that freeze ends here — either play resumes or the
+       free kick takes over and waits for the next whistle */
+    this.frozen = false;
+    this.freezeT = 0;
+    this.freezeAction = null;
+    this.pendingFoul = null;
+
     if (id === 'ignore') {
       this.log('play-on', 'Play on — ' + f.offender.name + ' gets away with it');
-      this.pendingFoul = null;
       this.ball.vel.set(U.rand(-3, 3), 1.2, U.rand(-3, 3));
-      this.frozen = false;
       this.emit('resumed', null);
       return;
     }
@@ -1536,6 +1548,8 @@ REF.Match = (function () {
   /* the ball is in the net — but only the referee can give it */
   Match.prototype.askGoal = function (team) {
     var self = this;
+    /* the goal supersedes any foul still waiting to be called */
+    this.pendingFoul = null;
     var scorer = this.lastTouch && this.lastTouch.team === team ? this.lastTouch : this.ball.lastShotBy;
     this.ball.vel.set(0, 0, 0);
     var sc = this.score.slice();
@@ -1714,6 +1728,18 @@ REF.Match = (function () {
       this.setPiece('free-kick', o.pos.clone(), 1 - o.player.team);
       this.emit('offside-called', o);
       return 'offside';
+    }
+
+    /* a foul is still hanging: the whistle is what stops play for it, and the
+       four options only appear once the match is stopped */
+    if (this.pendingFoul && this.pendingFoul.t > 0) {
+      var f = this.pendingFoul;
+      this.frozen = true;
+      this.freezeT = 0;
+      this.freezeAction = null;
+      this.emit('whistle', null);
+      this.askFoul(f);
+      return 'foul';
     }
 
     /* the whistle stops the match dead — the clock and every player wait for
