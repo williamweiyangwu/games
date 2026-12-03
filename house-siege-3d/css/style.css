@@ -47,6 +47,11 @@ b{font-weight:700}
   background-size:44px 44px;
   mask-image:radial-gradient(circle at 50% 40%,#000 30%,transparent 78%)}
 .menu-inner{position:relative;width:min(1120px,92vw);padding:24px 0}
+/* the menu is taller than a 720p viewport once the reticle row is in it.
+   auto margins centre it when it fits and let it start at the top when it
+   does not, so the settings column is scrollable instead of clipped. */
+#menu{align-items:flex-start;overflow-y:auto}
+#menu .menu-inner{margin:auto}
 .brand{text-align:center;margin-bottom:26px}
 .brand-kicker{font-size:10px;letter-spacing:.5em;color:#6f7b91;margin-bottom:10px}
 .brand h1{font-size:clamp(38px,6vw,64px);font-weight:900;letter-spacing:.06em;line-height:1;
@@ -476,6 +481,66 @@ b{font-weight:700}
   font-style:normal;letter-spacing:.16em;color:rgba(170,195,180,.72)}
 /* a magnified lens gets a brighter ring so the step is felt, not just read */
 #scope .sc-zoom[data-zoom="8"]{color:#ffd98a}
+
+/* ---------- reticle formats ----------
+   One set of marks, five formats. setReticle() puts ret-<id> on #scope and
+   the rules below show only what that format uses — no DOM is rebuilt, so
+   switching mid-scope is instant. Marks outside the lens are invisible
+   against the black surround, which is why the full-width cross never
+   looks like it leaks past the glass. */
+#scope .sc-post,#scope .sc-chev,#scope .sc-ringlet{display:none}
+/* duplex: heavy outer posts, fine cross between them */
+#scope .sc-post{position:absolute;background:rgba(8,10,8,.9)}
+#scope .sc-post.t{left:50%;top:0;width:11px;height:calc(50% - 96px);transform:translateX(-50%)}
+#scope .sc-post.b{left:50%;bottom:0;width:11px;height:calc(50% - 96px);transform:translateX(-50%)}
+#scope .sc-post.l{top:50%;left:0;height:11px;width:calc(50% - 96px);transform:translateY(-50%)}
+#scope .sc-post.r{top:50%;right:0;height:11px;width:calc(50% - 96px);transform:translateY(-50%)}
+#scope.ret-duplex .sc-post{display:block}
+#scope.ret-duplex .sc-dots,#scope.ret-duplex .sc-tick{display:none}
+/* chevron: the tip is the aim point, everything else stays out of the way */
+#scope .sc-chev{position:absolute;left:50%;top:50%;width:0;height:0;
+  margin-left:-10px;margin-top:-15px;
+  border-left:10px solid transparent;border-right:10px solid transparent;
+  border-top:15px solid rgba(8,10,8,.95);
+  transform:translate(var(--sx),var(--sy))}
+#scope.ret-chevron .sc-chev{display:block}
+#scope.ret-chevron .sc-h,#scope.ret-chevron .sc-dots,#scope.ret-chevron .sc-tick{display:none}
+#scope.ret-chevron .sc-v{opacity:.45}
+/* circle: a ring around the pip for fast target framing */
+#scope .sc-ringlet{position:absolute;left:50%;top:50%;width:min(18vh,18vw);height:min(18vh,18vw);
+  border:1px solid rgba(8,10,8,.6);border-radius:50%;
+  transform:translate(-50%,-50%) translate(var(--sx),var(--sy))}
+#scope.ret-circle .sc-ringlet{display:block}
+#scope.ret-circle .sc-dots,#scope.ret-circle .sc-tick{display:none}
+#scope.ret-circle .sc-h,#scope.ret-circle .sc-v{opacity:.5}
+/* dot: nothing but the pip */
+#scope.ret-dot .sc-dots,#scope.ret-dot .sc-tick{display:none}
+#scope.ret-dot .sc-h,#scope.ret-dot .sc-v{opacity:.3}
+
+/* ---------- reticle picker (menu + pause card) ---------- */
+.retpick{margin-top:16px}
+.retpick label{display:block;font-size:9px;letter-spacing:.22em;color:#6f7b91;margin-bottom:8px}
+.retpick label span{color:var(--gold);letter-spacing:.16em}
+.ret-chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.ret-chip{display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:6px 9px 5px;background:#0d131c;border:1px solid var(--line);border-radius:3px;
+  font-size:8px;font-weight:600;letter-spacing:.14em;color:#8b97ab;
+  transition:border-color .15s,color .15s,background .15s}
+.ret-chip:hover{border-color:#3a4a63;color:#cfe0ff;background:#111a26}
+.ret-chip.on{border-color:var(--gold);color:#ffe6a6;background:#171208;
+  box-shadow:inset 0 0 0 1px rgba(255,196,77,.22)}
+.ret-prev{display:block;width:34px;height:34px;line-height:0}
+.ret-prev svg{display:block;width:34px;height:34px}
+/* the menu column is only as wide as the buttons beside it, so its chips are
+   preview-only; the active name lives in the label above the row */
+.ret-chip.compact{padding:4px;gap:0}
+.ret-chip.compact .ret-prev,.ret-chip.compact .ret-prev svg{width:28px;height:28px}
+#retChipsMenu{justify-content:flex-end}
+/* inside the pause card it sits between the key list and the buttons */
+#pause .retpick{margin:0 0 22px}
+#pause.online .retpick{display:none}
+body.touch .ret-chip{padding:9px 11px 8px}
+body.touch .ret-chips{gap:8px}
 
 
 /* ============================================================
