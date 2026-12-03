@@ -15,6 +15,8 @@
     --sq-light:#efd8b4; --sq-dark:#b3865f;
     --ok:#57d68b; --bad:#ff7a7a;
     --piece-w:#f8f2e6; --piece-b:#2c2620;
+    --frame-a:#33271b; --frame-b:#1b1410; --frame-c:#120d0a;
+    --coord-l:#6b4a2c; --coord-d:#f3e3c8;
   }
   *{box-sizing:border-box}
   html,body{margin:0;min-height:100%}
@@ -60,7 +62,7 @@
     position:relative;width:100%;max-width:min(66vh,600px);margin:0 auto;
     perspective:1500px;
     padding:9px;border-radius:15px;
-    background:linear-gradient(160deg,#33271b,#1b1410 60%,#120d0a);
+    background:linear-gradient(160deg,var(--frame-a),var(--frame-b) 60%,var(--frame-c));
     box-shadow:0 30px 70px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.08);
   }
   .board{
@@ -86,8 +88,8 @@
   }
   .sq .coord.f{right:4px;bottom:3px}
   .sq .coord.r{left:4px;top:3px}
-  .sq.light .coord{color:#6b4a2c}
-  .sq.dark .coord{color:#f3e3c8}
+  .sq.light .coord{color:var(--coord-l)}
+  .sq.dark .coord{color:var(--coord-d)}
 
   /* last move tint */
   .sq.lm{background-image:linear-gradient(rgba(255,215,94,.42),rgba(255,215,94,.42))}
@@ -325,6 +327,7 @@
   }
   .gameover:not(.hidden) .go-card{animation:cardPop .26s ease-out both}
   .go-card h3{margin:0 0 4px;font-size:22px;letter-spacing:2px;color:var(--gold)}
+  .go-card .go-pts{font:800 12px/1 "Segoe UI",sans-serif;letter-spacing:1.7px;color:var(--gold);margin:10px 0 2px;min-height:14px}
   .go-card p{margin:0 0 14px;color:var(--dim);font-size:12.5px}
 
   .toast{
@@ -334,6 +337,146 @@
     box-shadow:0 14px 34px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.22s;z-index:50;
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+
+  /* ---------- account / points / shop / leaderboard ---------- */
+  .hdr-right{gap:8px}
+  .coin-pill{
+    display:flex;align-items:center;gap:7px;height:38px;padding:0 13px;
+    border-radius:9px;border:1px solid rgba(255,215,94,.28);
+    background:linear-gradient(180deg,rgba(255,215,94,.13),rgba(255,157,46,.05));
+    color:var(--gold);font:800 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.7px;
+    white-space:nowrap;
+  }
+  .coin-pill .gem{
+    width:10px;height:10px;transform:rotate(45deg);border-radius:2px;flex:none;
+    background:linear-gradient(135deg,#ffe89a,#ff9d2e);box-shadow:0 0 9px rgba(255,180,60,.8);
+  }
+  .acct{
+    display:flex;align-items:center;gap:8px;height:38px;padding:0 12px 0 5px;
+    border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.03);
+    color:var(--dim);cursor:pointer;font:600 12px/1 "Segoe UI",sans-serif;transition:.16s;
+    max-width:190px;
+  }
+  .acct:hover{color:var(--ink);border-color:#3d4c74;background:rgba(255,255,255,.07)}
+  .acct.on{color:var(--ink);border-color:rgba(255,215,94,.38)}
+  .acct span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ava{
+    width:28px;height:28px;border-radius:7px;flex:none;display:grid;place-items:center;
+    font:800 12px/1 "Segoe UI",sans-serif;color:#1a1206;
+    background:linear-gradient(135deg,#ffd75e,#ff9d2e);text-transform:uppercase;
+  }
+  .ava.guest{background:linear-gradient(135deg,#2b3550,#1b2233);color:var(--dim)}
+
+  .modal{
+    position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;
+    background:rgba(4,6,11,.74);backdrop-filter:blur(7px);
+  }
+  .modal.hidden{display:none}
+  .modal-card{
+    width:100%;max-width:432px;max-height:88vh;overflow:auto;
+    background:linear-gradient(180deg,var(--panel),#0d1220);
+    border:1px solid var(--line);border-radius:16px;padding:19px;
+    box-shadow:0 30px 80px rgba(0,0,0,.78);
+    animation:mIn .2s cubic-bezier(.2,.9,.3,1) both;
+  }
+  .modal-card.wide{max-width:580px}
+  @keyframes mIn{from{opacity:0;transform:translateY(14px) scale(.975)}to{opacity:1;transform:none}}
+  .m-head{display:flex;align-items:center;gap:10px;margin-bottom:15px}
+  .m-head h3{margin:0;font-size:13.5px;letter-spacing:2.6px;font-weight:800}
+  .m-head .sub{font-size:10.5px;color:var(--dim2);letter-spacing:1.2px;margin-left:2px}
+  .m-x{
+    margin-left:auto;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);
+    background:transparent;color:var(--dim);cursor:pointer;font-size:15px;line-height:1;transition:.15s;
+  }
+  .m-x:hover{color:var(--ink);background:rgba(255,255,255,.07)}
+
+  .m-tabs{display:flex;gap:5px;background:rgba(0,0,0,.32);padding:4px;border-radius:10px;margin-bottom:15px}
+  .m-tab{
+    flex:1;padding:9px;border:0;border-radius:7px;background:transparent;color:var(--dim);
+    font:700 10.5px/1 "Segoe UI",sans-serif;letter-spacing:1.5px;cursor:pointer;transition:.15s;
+  }
+  .m-tab.on{background:rgba(255,215,94,.16);color:var(--gold)}
+  .m-field{display:block;margin-bottom:11px}
+  .m-field>span{display:block;font:700 9.5px/1 "Segoe UI",sans-serif;letter-spacing:1.7px;color:var(--dim2);margin-bottom:6px}
+  .m-field input{
+    width:100%;height:42px;padding:0 12px;border-radius:9px;
+    border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink);
+    font:500 13.5px/1 "Segoe UI",sans-serif;outline:none;transition:.15s;
+  }
+  .m-field input:focus{border-color:rgba(255,215,94,.55);box-shadow:0 0 0 3px rgba(255,215,94,.1)}
+  .m-err{min-height:16px;font-size:11.5px;color:var(--bad);margin:2px 0 6px}
+  .m-note{font-size:10.5px;line-height:1.5;color:var(--dim2);margin:12px 0 0}
+
+  .me-top{display:flex;align-items:center;gap:12px;margin-bottom:15px}
+  .me-top .ava{width:46px;height:46px;border-radius:12px;font-size:19px}
+  .me-top .nm{font-size:16px;font-weight:800;letter-spacing:.6px}
+  .me-top .since{font-size:10.5px;color:var(--dim2);letter-spacing:1px}
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .stat{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.05);border-radius:10px;padding:9px 6px;text-align:center}
+  .stat b{display:block;font-size:17px;font-weight:800;letter-spacing:.5px}
+  .stat span{display:block;font-size:9px;letter-spacing:1.3px;color:var(--dim2);margin-top:3px}
+  .stat.gold b{color:var(--gold)}
+
+  .shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .skin{border:1px solid var(--line);border-radius:12px;padding:8px;background:rgba(255,255,255,.022);transition:.16s}
+  .skin.equipped{border-color:rgba(255,215,94,.6);box-shadow:0 0 0 1px rgba(255,215,94,.22) inset}
+  .skin .pv{
+    height:76px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:6px;
+    overflow:hidden;margin-bottom:8px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);
+  }
+  .skin .pv svg{width:32px;height:32px;display:block}
+  .skin h4{margin:0 0 2px;font-size:11.5px;letter-spacing:1.3px;font-weight:800}
+  .skin p{margin:0;font-size:10px;color:var(--dim2);line-height:1.35}
+  .skin .buy{
+    width:100%;margin-top:8px;height:29px;border-radius:7px;cursor:pointer;
+    font:700 10.5px/1 "Segoe UI",sans-serif;letter-spacing:1.1px;
+    border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);transition:.15s;
+  }
+  .skin .buy:hover:not(:disabled){background:rgba(255,255,255,.1);border-color:#3d4c74}
+  .skin .buy:disabled{cursor:default}
+  .skin .buy.own{color:var(--gold);border-color:rgba(255,215,94,.4);background:rgba(255,215,94,.08)}
+  .skin .buy.eq{background:linear-gradient(135deg,#ffd75e,#ff9d2e);color:#1a1206;border-color:transparent}
+  .skin .buy.cant{opacity:.45}
+
+  .lb-head{display:flex;align-items:center;gap:8px;font:700 9px/1 "Segoe UI",sans-serif;
+    letter-spacing:1.6px;color:var(--dim2);padding:0 10px 7px}
+  .lb-head .r{width:24px}
+  .lb-head .n{flex:1}
+  .lb-list{display:flex;flex-direction:column;gap:3px;max-height:46vh;overflow:auto}
+  .lb-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;border:1px solid transparent}
+  .lb-row.me{background:rgba(255,215,94,.09);border-color:rgba(255,215,94,.28)}
+  .lb-rank{width:24px;text-align:center;font:800 11.5px/1 "Segoe UI",sans-serif;color:var(--dim2)}
+  .lb-row.top .lb-rank{color:var(--gold)}
+  .lb-ava{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;flex:none;
+    font:800 11px/1 "Segoe UI",sans-serif;color:#1a1206;background:linear-gradient(135deg,#ffd75e,#ff9d2e);text-transform:uppercase}
+  .lb-name{flex:1;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lb-w{font-size:10px;color:var(--dim2);letter-spacing:.6px}
+  .lb-pts{font:800 12.5px/1 "Segoe UI",sans-serif;color:var(--gold);min-width:44px;text-align:right}
+  .lb-empty{padding:26px 10px;text-align:center;color:var(--dim2);font-size:12px;line-height:1.6}
+
+  /* piece skins */
+  body[data-skin="neon"] .piece.w svg,
+  body[data-skin="neon"] .piece.b svg{
+    filter:drop-shadow(0 0 3px currentColor) drop-shadow(0 0 9px currentColor);
+  }
+  body[data-skin="neon"] .sq.light,body[data-skin="neon"] .sq.dark{box-shadow:inset 0 0 14px rgba(120,220,255,.14)}
+  body[data-skin="obsidian"] .piece.w svg{filter:drop-shadow(0 0 2px rgba(255,255,255,.5)) drop-shadow(0 2px 3px rgba(0,0,0,.9))}
+  body[data-skin="obsidian"] .piece.b svg{filter:drop-shadow(0 0 2px rgba(180,140,255,.45)) drop-shadow(0 2px 3px rgba(0,0,0,.95))}
+  body[data-skin="marble"] .piece.w svg{filter:drop-shadow(1px 0 0 #8b98ad) drop-shadow(-1px 0 0 #8b98ad) drop-shadow(0 1px 0 #8b98ad) drop-shadow(0 -1px 0 #8b98ad) drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+  body[data-skin="marble"] .piece.b svg{filter:drop-shadow(1px 0 0 #0d1119) drop-shadow(-1px 0 0 #0d1119) drop-shadow(0 1px 0 #0d1119) drop-shadow(0 -1px 0 #0d1119) drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+  body[data-skin="forest"] .piece.w svg{filter:drop-shadow(1px 0 0 #4b3a1f) drop-shadow(-1px 0 0 #4b3a1f) drop-shadow(0 1px 0 #4b3a1f) drop-shadow(0 -1px 0 #4b3a1f)}
+  body[data-skin="forest"] .piece.b svg{filter:drop-shadow(1px 0 0 #0f1a10) drop-shadow(-1px 0 0 #0f1a10) drop-shadow(0 1px 0 #0f1a10) drop-shadow(0 -1px 0 #0f1a10)}
+  body[data-skin="royal"] .piece.w svg{filter:drop-shadow(1px 0 0 #4a3a6b) drop-shadow(-1px 0 0 #4a3a6b) drop-shadow(0 1px 0 #4a3a6b) drop-shadow(0 -1px 0 #4a3a6b)}
+  body[data-skin="royal"] .piece.b svg{filter:drop-shadow(1px 0 0 #1b1030) drop-shadow(-1px 0 0 #1b1030) drop-shadow(0 1px 0 #1b1030) drop-shadow(0 -1px 0 #1b1030)}
+
+  @media (max-width:720px){
+    .acct .ava{display:none}
+    .acct{padding:0 10px;max-width:120px}
+    .coin-pill{padding:0 10px}
+    .brand{display:none}
+    .shop-grid{grid-template-columns:1fr}
+  }
 
   footer{margin:34px auto 0;text-align:center;color:var(--dim2);font-size:11.5px;letter-spacing:.4px}
   footer a{color:var(--dim);text-decoration:none}
@@ -355,6 +498,14 @@
     <a class="back" href="../">&#8592; ARCADE</a>
     <div class="brand"><i></i>CHESS</div>
     <div class="hdr-right">
+      <div class="coin-pill" id="coinPill" title="Your points"><span class="gem"></span><b id="ptsVal">0</b></div>
+      <button class="icon-btn" id="btnRank" title="Leaderboard" aria-label="Leaderboard">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3"/><path d="M17 6h3v2a3 3 0 0 1-3 3"/><path d="M9 20h6"/><path d="M12 14v6"/></svg>
+      </button>
+      <button class="icon-btn" id="btnShop" title="Skins" aria-label="Skins">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+      </button>
+      <button class="acct" id="btnAcct"><span class="ava guest" id="avaInit">?</span><span class="nm" id="acctName">Sign up</span></button>
       <button class="icon-btn" id="btnSound" title="Sound on/off">&#9834;</button>
     </div>
   </header>
@@ -378,6 +529,7 @@
           <div class="go-card">
             <h3 id="goTitle">CHECKMATE</h3>
             <p id="goSub">White wins</p>
+            <div class="go-pts" id="goPts"></div>
             <button class="btn primary" id="goNew">New game</button>
           </div>
         </div>
@@ -410,6 +562,7 @@
             <option value="-1">Black</option>
           </select>
         </label>
+        <p class="hint-text small" id="aiPay">Beating Club pays 30 points.</p>
       </div>
 
       <div class="pane hidden" id="paneOnline">
@@ -457,6 +610,70 @@
 
   <footer>Built by <a href="https://github.com/williamweiyangwu">William</a> &middot; <a href="../">more games</a></footer>
 </div>
+
+<!-- ---------------------------- account ---------------------------- -->
+<div class="modal hidden" id="mAcct">
+  <div class="modal-card">
+    <div class="m-head"><h3 id="acctTitle">ACCOUNT</h3><button class="m-x" data-close="mAcct">&#10005;</button></div>
+
+    <div id="authForm">
+      <div class="m-tabs">
+        <button class="m-tab on" data-auth="up">SIGN UP</button>
+        <button class="m-tab" data-auth="in">LOG IN</button>
+      </div>
+      <label class="m-field"><span>PLAYER NAME</span>
+        <input id="auName" maxlength="16" autocomplete="username" spellcheck="false" placeholder="3-16 letters or digits">
+      </label>
+      <label class="m-field"><span>PASSWORD</span>
+        <input id="auPass" type="password" maxlength="40" autocomplete="new-password" placeholder="at least 4 characters">
+      </label>
+      <label class="m-field hidden" id="auPass2Wrap"><span>CONFIRM PASSWORD</span>
+        <input id="auPass2" type="password" maxlength="40" autocomplete="new-password" placeholder="repeat password">
+      </label>
+      <div class="m-err" id="auErr"></div>
+      <button class="btn primary" id="auGo" style="width:100%">CREATE ACCOUNT</button>
+      <p class="m-note">Your profile, points and skins are stored in this browser. The leaderboard is shared with everyone who plays online.</p>
+    </div>
+
+    <div id="meView" class="hidden">
+      <div class="me-top">
+        <span class="ava" id="meAva">W</span>
+        <div><div class="nm" id="meName">&mdash;</div><div class="since" id="meSince">joined today</div></div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat gold"><b id="mePts">0</b><span>POINTS</span></div>
+        <div class="stat"><b id="meWins">0</b><span>WINS</span></div>
+        <div class="stat"><b id="meLoss">0</b><span>LOSSES</span></div>
+        <div class="stat"><b id="meDraw">0</b><span>DRAWS</span></div>
+        <div class="stat"><b id="meGames">0</b><span>GAMES</span></div>
+        <div class="stat"><b id="meSkin">Classic</b><span>SKIN</span></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn primary" id="meShop" style="flex:1">Open skin shop</button>
+        <button class="btn danger" id="meOut">Log out</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ---------------------------- shop ---------------------------- -->
+<div class="modal hidden" id="mShop">
+  <div class="modal-card wide">
+    <div class="m-head"><h3>SKIN SHOP</h3><span class="sub" id="shopPts">0 points</span><button class="m-x" data-close="mShop">&#10005;</button></div>
+    <div class="shop-grid" id="shopGrid"></div>
+    <p class="m-note">Earn points by beating the engine: Casual pays 12, Club 30, Sharp 75. Draws pay about a third, losses pay a little. Buying a skin unlocks it forever on this account.</p>
+  </div>
+</div>
+
+<!-- ---------------------------- leaderboard ---------------------------- -->
+<div class="modal hidden" id="mRank">
+  <div class="modal-card">
+    <div class="m-head"><h3>LEADERBOARD</h3><span class="sub" id="lbState">&mdash;</span><button class="m-x" data-close="mRank">&#10005;</button></div>
+    <div class="lb-head"><span class="r">#</span><span class="n">PLAYER</span><span class="lb-pts">PTS</span></div>
+    <div class="lb-list" id="lbList"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script id="engine-src">
@@ -922,6 +1139,21 @@ function evaluate(st){
     score += kingShield(st,1) - kingShield(st,-1);
   }
 
+  // opening development: get the minors off the back rank and the king castled
+  if(heavy>3200){
+    for(let i=0;i<64;i++){
+      const p=b[i];
+      if(!p) continue;
+      const t=Math.abs(p);
+      if(t!==N && t!==B) continue;
+      const rank=(i/8)|0;
+      if(p>0 && rank===7) score-=9;
+      if(p<0 && rank===0) score+=9;
+    }
+    if(st.kw===62||st.kw===58) score+=24;   // white castled (g1 / c1)
+    if(st.kb===6 ||st.kb===2)  score-=24;   // black castled (g8 / c8)
+  }
+
   // tempo
   score += st.turn*10;
   return score;
@@ -1095,6 +1327,80 @@ function thinkLevels(level){
        : {depth:10, time:900, noise:0};
 }
 
+
+/* ---------------------------- opening book ----------------------------
+   Keyed by the SAN move sequence from the start of the game, so the engine
+   opens like a human instead of drifting into random-looking moves. Each
+   entry is a list of [san, weight]; the pick is weighted-random so repeat
+   games do not follow the same line every time. Falls through to a normal
+   search as soon as the game leaves the book. */
+const BOOK={
+  '':[['e4',6],['d4',5],['Nf3',2],['c4',2]],
+
+  'e4':[['e5',4],['c5',3],['e6',1.5],['c6',1.5],['Nf6',1.5],['d5',1],['g6',1],['d6',1]],
+  'e4 e5':[['Nf3',6],['Bc4',2],['Nc3',1],['c3',1],['d4',1]],
+  'e4 e5 Nf3':[['Nc6',6],['Nf6',2],['d6',1]],
+  'e4 e5 Nf3 Nc6':[['Bb5',4],['Bc4',3],['d4',2],['Nc3',1]],
+  'e4 e5 Nf3 Nc6 Bb5':[['a6',4],['Nf6',3],['f5',1]],
+  'e4 e5 Nf3 Nc6 Bb5 a6':[['Ba4',4],['Bxc6',2]],
+  'e4 e5 Nf3 Nc6 Bb5 a6 Ba4':[['Nf6',4],['b5',2]],
+  'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6':[['O-O',5],['d3',1]],
+  'e4 e5 Nf3 Nc6 Bc4':[['Bc5',3],['Nf6',3],['Be7',1]],
+  'e4 e5 Nf3 Nc6 Bc4 Bc5':[['c3',2],['d3',2],['b4',1]],
+  'e4 e5 Nf3 Nf6':[['Nxe5',4],['d3',1],['Nc3',1]],
+
+  'e4 c5':[['Nf3',4],['Nc3',2],['c3',2],['d4',1]],
+  'e4 c5 Nf3':[['d6',4],['Nc6',3],['e6',2]],
+  'e4 c5 Nf3 d6':[['d4',5],['Bb5',1]],
+  'e4 c5 Nf3 d6 d4':[['cxd4',6]],
+  'e4 c5 Nf3 d6 d4 cxd4':[['Nxd4',6]],
+  'e4 c5 Nf3 Nc6':[['d4',4],['Bb5',2]],
+
+  'e4 e6':[['d4',6],['Nf3',1]],
+  'e4 e6 d4':[['d5',6]],
+  'e4 e6 d4 d5':[['Nc3',3],['Nd2',2],['e5',2],['exd5',2]],
+  'e4 c6':[['d4',6],['Nc3',1]],
+  'e4 c6 d4':[['d5',6]],
+  'e4 c6 d4 d5':[['e5',3],['Nc3',3],['exd5',2]],
+  'e4 d5':[['exd5',6]],
+  'e4 Nf6':[['e5',4],['Nc3',3]],
+  'e4 g6':[['d4',5],['Nc3',2]],
+  'e4 d6':[['d4',6]],
+
+  'd4':[['d5',5],['Nf6',4],['e6',1],['g6',1]],
+  'd4 d5':[['c4',5],['Nf3',2],['Bf4',1]],
+  'd4 d5 c4':[['e6',3],['c6',3],['dxc4',2],['Nc6',1]],
+  'd4 d5 c4 e6':[['Nc3',4],['Nf3',2]],
+  'd4 d5 c4 c6':[['Nf3',3],['Nc3',3],['e3',1]],
+  'd4 d5 c4 dxc4':[['e3',3],['Nf3',2]],
+  'd4 Nf6':[['c4',4],['Nf3',2],['Bg5',1]],
+  'd4 Nf6 c4':[['e6',3],['g6',3],['c5',1],['d6',1]],
+  'd4 Nf6 c4 e6':[['Nc3',4],['Nf3',2]],
+  'd4 Nf6 c4 g6':[['Nc3',4],['Nf3',1]],
+  'd4 Nf6 c4 g6 Nc3':[['d5',3],['Bg2',2]],
+  'd4 Nf6 c4 g6 Nc3 d5':[['cxd5',3],['Nf3',2]],
+
+  'Nf3':[['d5',4],['Nf6',4],['c5',1]],
+  'Nf3 d5':[['d4',3],['g3',2],['c4',2]],
+  'c4':[['e5',3],['Nf6',3],['c5',2],['e6',2]],
+  'c4 e5':[['Nc3',4],['g3',2]],
+  'c4 Nf6':[['Nc3',4],['d4',2],['g3',1]]
+};
+
+function bookPick(st,sans){
+  if(!sans || sans.length>16) return null;
+  const opts=BOOK[sans.join(' ')];
+  if(!opts) return null;
+  const moves=legalMoves(st);
+  const pool=[];
+  for(let i=0;i<opts.length;i++){
+    const san=opts[i][0], w=Math.round(opts[i][1]*10);
+    const m=moves.find(x=>sanOf(st,x)===san);
+    if(m) for(let k=0;k<w;k++) pool.push(m);
+  }
+  return pool.length ? pool[(Math.random()*pool.length)|0] : null;
+}
+
 function think(root, level, opt){
   const cfg=thinkLevels(level);
   if(opt){ if(opt.time) cfg.time=opt.time; if(opt.depth) cfg.depth=opt.depth; if(opt.noise!==undefined) cfg.noise=opt.noise; }
@@ -1102,6 +1408,12 @@ function think(root, level, opt){
   const moves=legalMoves(st);
   if(!moves.length) return null;
   if(moves.length===1) return moves[0];
+
+  // out of book? no — play a real opening move
+  if(!opt || opt.book!==false){
+    const bm=bookPick(root, opt && opt.sans);
+    if(bm) return bm;
+  }
 
   nodes=0; timeUp=false; deadline=performance.now()+cfg.time;
   ttFlag.fill(0); KILLER.fill(0); HIST.fill(0);
@@ -1209,6 +1521,7 @@ const G={
   gen:0,
   flipping:false,
   flipQueued:false,
+  awarded:false,
   online:{client:null,room:'',role:'',color:0,status:'idle',seq:0,peerAt:0,id:''}
 };
 
@@ -1255,7 +1568,8 @@ const Snd={
   end(win){ if(win){ this.tone(520,660,.13,'sine',.05); setTimeout(()=>this.tone(660,880,.22,'sine',.05),130); }
             else { this.tone(400,300,.2,'sine',.045); } },
   nope(){ this.tone(140,110,.08,'square',.035); },
-  tick(){ this.tone(880,880,.03,'sine',.02); }
+  tick(){ this.tone(880,880,.03,'sine',.02); },
+  buy(){ this.tone(660,880,.09,'triangle',.05); setTimeout(()=>this.tone(880,1320,.15,'triangle',.045),90); }
 };
 
 /* ---------------------------- rendering ---------------------------- */
@@ -1616,31 +1930,33 @@ function checkGameEnd(){
   if(!moves.length){
     if(inCheck(G.st,G.st.turn)){
       const winner=G.st.turn===1?'Black':'White';
-      endGame('CHECKMATE', winner+' wins', G.st.turn===-1);
+      endGame('CHECKMATE', winner+' wins', G.st.turn===-1?1:-1);
     } else {
-      endGame('STALEMATE','Draw — no legal moves',false);
+      endGame('STALEMATE','Draw — no legal moves',0);
     }
     return true;
   }
-  if(G.st.half>=100){ endGame('DRAW','Fifty-move rule',false); return true; }
+  if(G.st.half>=100){ endGame('DRAW','Fifty-move rule',0); return true; }
   // insufficient material
   const pieces=[];
   for(const p of G.st.b) if(p) pieces.push(p);
-  if(pieces.length===2){ endGame('DRAW','Insufficient material',false); return true; }
+  if(pieces.length===2){ endGame('DRAW','Insufficient material',0); return true; }
   if(pieces.length===3 && pieces.some(p=>Math.abs(p)===N||Math.abs(p)===B)){
-    endGame('DRAW','Insufficient material',false); return true;
+    endGame('DRAW','Insufficient material',0); return true;
   }
   return false;
 }
 
-function endGame(title,sub,win){
+function endGame(title,sub,winnerColor){
   G.over=true;
+  const win=winnerColor!==0;
   G.overText = title==='CHECKMATE' ? 'Checkmate — '+sub
              : title==='STALEMATE' ? 'Stalemate — draw'
              : 'Draw — '+sub;
   $('#goTitle').textContent=title;
   $('#goSub').textContent=sub;
   Snd.end(win);
+  awardResult(winnerColor);
 
   // Hot seat: turn the board around at the end of a round so the players swap
   // sides. The flip runs *before* the result card, otherwise it happens behind
@@ -1674,7 +1990,7 @@ function getAIWorker(){
       '\nself.onmessage=function(ev){' +
       'var d=ev.data;' +
       'var st=parseFEN(d.fen);' +
-      'var mv=think(st,d.level);' +
+      'var mv=think(st,d.level,{sans:d.sans});' +
       'self.postMessage({id:d.id,move:mv?{from:mv.from,to:mv.to,promo:mv.promo}:null});' +
       '};';
     const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
@@ -1686,11 +2002,11 @@ function getAIWorker(){
   return aiWorker;
 }
 
-function requestAIMove(fen, level){
+function requestAIMove(fen, level, sans){
   return new Promise(resolve=>{
     const w=getAIWorker();
     if(!w){
-      setTimeout(()=>resolve(think(parseFEN(fen),level)),30);
+      setTimeout(()=>resolve(think(parseFEN(fen),level,{sans})),30);
       return;
     }
     const id=++aiReqId;
@@ -1713,7 +2029,7 @@ function requestAIMove(fen, level){
       finish(null);
     },12000);
     w.addEventListener('message',onMsg);
-    w.postMessage({id, fen, level});
+    w.postMessage({id, fen, level, sans:sans||[]});
   });
 }
 
@@ -1722,7 +2038,8 @@ function scheduleAI(){
   const gen=G.gen;
   G.thinking=true;
   updateStatus();
-  requestAIMove(toFEN(G.st), G.level).then(mv=>{
+  const sans=G.sanList.map(x=>x.san);
+  requestAIMove(toFEN(G.st), G.level, sans).then(mv=>{
     G.thinking=false;
     if(gen!==G.gen || G.over || !mv){ updateStatus(); return; }
     const real=legalMoves(G.st).find(x=>x.from===mv.from && x.to===mv.to && x.promo===(mv.promo||0));
@@ -1733,6 +2050,7 @@ function scheduleAI(){
 
 function newGame(){
   G.gen++;
+  G.awarded=false;
   // if the round ended but the turn-around had not run yet, do it now so the
   // new round always starts from the other side
   if(G.flipQueued){
@@ -1744,6 +2062,7 @@ function newGame(){
   G.sel=-1; G.selMoves=[]; G.lastMove=null; G.hist=[]; G.sanList=[];
   G.over=false; G.overText=''; G.thinking=false;
   gameoverEl.classList.add('hidden');
+  $('#goPts').textContent='';
   promoEl.classList.add('hidden');
   fullRender(); updateAll();
   if(G.mode==='ai' && G.humanColor===-1) scheduleAI();
@@ -1825,7 +2144,7 @@ $('#tabs').addEventListener('click',e=>{
   if(b) setMode(b.dataset.mode);
 });
 
-$('#aiLevel').addEventListener('change',e=>{ G.level=+e.target.value; });
+$('#aiLevel').addEventListener('change',e=>{ G.level=+e.target.value; updatePayHint(); });
 $('#aiSide').addEventListener('change',e=>{
   G.humanColor=+e.target.value;
   G.flipped = G.humanColor===-1;
@@ -2098,7 +2417,430 @@ $('#btnCopy').addEventListener('click',async()=>{
   }
 });
 
+
+/* =====================================================================
+   PROFILE — accounts, points, skins and the shared leaderboard
+   Accounts live in this browser's localStorage. The leaderboard is a
+   retained MQTT topic per player, so every device that opens the game
+   sees the same table without needing a server of our own.
+   ===================================================================== */
+const LS_USERS='arcade.chess.users.v1';
+const LS_SESSION='arcade.chess.session.v1';
+const LS_BOARD='arcade.chess.board.v1';
+
+const SKINS=[
+  {id:'classic', name:'CLASSIC',  price:0,   desc:'Ivory and walnut. The original.',
+   w:'#f8f2e6', b:'#2c2620', light:'#efd8b4', dark:'#b3865f',
+   fa:'#33271b', fb:'#1b1410', fc:'#120d0a', cl:'#6b4a2c', cd:'#f3e3c8'},
+  {id:'marble',  name:'MARBLE',   price:140, desc:'Cold stone, clean lines.',
+   w:'#ffffff', b:'#3b4250', light:'#e9edf3', dark:'#9aa6b8',
+   fa:'#3d4655', fb:'#232a35', fc:'#171c24', cl:'#5d6b7d', cd:'#f4f7fb'},
+  {id:'forest',  name:'FOREST',   price:220, desc:'Moss, bark and morning light.',
+   w:'#f4e9c8', b:'#2f4a32', light:'#cfe0b8', dark:'#6f8f5a',
+   fa:'#3a4a30', fb:'#22301d', fc:'#16210f', cl:'#4d6636', cd:'#f2f7e6'},
+  {id:'royal',   name:'ROYAL',    price:340, desc:'A purple court at dusk.',
+   w:'#fff6dd', b:'#3b2a5e', light:'#e6d9ff', dark:'#8f79c4',
+   fa:'#453163', fb:'#2a1d40', fc:'#1b1229', cl:'#6b528f', cd:'#f8f2ff'},
+  {id:'neon',    name:'NEON',     price:520, desc:'Everything glows. Very 1985.',
+   w:'#8ef6ff', b:'#ff5ea8', light:'#1b2440', dark:'#0f1626',
+   fa:'#1d2b4a', fb:'#101828', fc:'#080c15', cl:'#6fd6ff', cd:'#8ef6ff'},
+  {id:'obsidian',name:'OBSIDIAN', price:780, desc:'Black on black, for the fearless.',
+   w:'#dfe3ec', b:'#0c0e13', light:'#4a4f5e', dark:'#22252e',
+   fa:'#1a1d24', fb:'#0e1015', fc:'#07080b', cl:'#c9ced8', cd:'#eef1f7'}
+];
+
+const PAY={1:{win:12,draw:5,loss:2}, 2:{win:30,draw:12,loss:4}, 3:{win:75,draw:30,loss:10}};
+
+const PROF={users:{}, cur:null};
+
+function lsGet(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
+
+async function hashPass(name,pass){
+  const raw='arcade-chess::'+name.toLowerCase()+'::'+pass;
+  if(window.crypto && crypto.subtle && crypto.subtle.digest){
+    try{
+      const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+      return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+    }catch(e){ /* fall through */ }
+  }
+  let a=0x811c9dc5, b=0x1000193;             // fallback for non-secure contexts
+  for(let i=0;i<raw.length;i++){
+    const c=raw.charCodeAt(i);
+    a=Math.imul(a^c,16777619)>>>0;
+    b=Math.imul(b+c,2246822519)>>>0;
+  }
+  return 'x'+a.toString(16)+b.toString(16);
+}
+
+function currentUser(){ return PROF.cur ? PROF.users[PROF.cur] || null : null; }
+
+function profSave(){
+  lsSet(LS_USERS, PROF.users);
+  if(PROF.cur) lsSet(LS_SESSION, PROF.cur);
+  else { try{ localStorage.removeItem(LS_SESSION); }catch(e){} }
+}
+
+function profBoot(){
+  PROF.users=lsGet(LS_USERS,{}) || {};
+  const cached=lsGet(LS_BOARD,null);
+  if(cached && typeof cached==='object') LB.rows=new Map(Object.entries(cached));
+  const sess=lsGet(LS_SESSION,null);
+  if(sess && PROF.users[sess]) PROF.cur=sess;
+  const u=currentUser();
+  applySkin(u?u.skin:'classic');
+  renderHeader();
+  updatePayHint();
+  renderShop();
+  renderLb();
+  // warm the board up in the background so the table is ready when it is opened
+  setTimeout(lbInit, 1200);
+}
+
+/* ---------------------------- header ---------------------------- */
+function renderHeader(){
+  const u=currentUser();
+  $('#ptsVal').textContent=u?u.points:0;
+  const ava=$('#avaInit');
+  ava.textContent=u?u.name.charAt(0):'?';
+  ava.classList.toggle('guest',!u);
+  $('#acctName').textContent=u?u.name:'Sign up';
+  $('#btnAcct').classList.toggle('on',!!u);
+}
+
+function updatePayHint(){
+  const el=$('#aiPay');
+  if(!el) return;
+  const nm={1:'Casual',2:'Club',3:'Sharp'}[G.level]||'Club';
+  el.textContent='Beating '+nm+' pays '+(PAY[G.level]||PAY[2]).win+' points.';
+}
+
+/* ---------------------------- skins ---------------------------- */
+function applySkin(id){
+  const sk=SKINS.find(x=>x.id===id)||SKINS[0];
+  const r=document.documentElement.style;
+  r.setProperty('--piece-w',sk.w);
+  r.setProperty('--piece-b',sk.b);
+  r.setProperty('--sq-light',sk.light);
+  r.setProperty('--sq-dark',sk.dark);
+  r.setProperty('--frame-a',sk.fa);
+  r.setProperty('--frame-b',sk.fb);
+  r.setProperty('--frame-c',sk.fc);
+  r.setProperty('--coord-l',sk.cl);
+  r.setProperty('--coord-d',sk.cd);
+  document.body.dataset.skin=sk.id;
+  const me=$('#meSkin');
+  if(me) me.textContent=sk.name.charAt(0)+sk.name.slice(1).toLowerCase();
+}
+
+function renderShop(){
+  const u=currentUser();
+  $('#shopPts').textContent=(u?u.points:0)+' points';
+  $('#shopGrid').innerHTML=SKINS.map(sk=>{
+    const owned=!!(u && u.skins.indexOf(sk.id)>=0);
+    const eq=!!(u && u.skin===sk.id);
+    let label, cls='buy';
+    if(!u){ label='SIGN UP FIRST'; cls+=' cant'; }
+    else if(eq){ label='EQUIPPED'; cls+=' eq'; }
+    else if(owned){ label='EQUIP'; cls+=' own'; }
+    else if(u.points>=sk.price){ label='BUY &middot; '+sk.price; }
+    else { label='NEED '+sk.price; cls+=' cant'; }
+    return '<div class="skin'+(eq?' equipped':'')+'">'+
+      '<div class="pv" style="background:linear-gradient(135deg,'+sk.light+','+sk.dark+')">'+
+        '<span style="color:'+sk.w+'">'+pieceSVG(2)+'</span>'+
+        '<span style="color:'+sk.b+'">'+pieceSVG(-4)+'</span>'+
+      '</div>'+
+      '<h4>'+sk.name+'</h4><p>'+sk.desc+'</p>'+
+      '<button class="'+cls+'" data-buy="'+sk.id+'"'+(eq?' disabled':'')+'>'+label+'</button>'+
+    '</div>';
+  }).join('');
+}
+
+$('#shopGrid').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-buy]');
+  if(!btn) return;
+  const sk=SKINS.find(x=>x.id===btn.dataset.buy);
+  const u=currentUser();
+  if(!sk) return;
+  if(!u){ closeModal('mShop'); openAcct(); return; }
+  if(u.skins.indexOf(sk.id)>=0){
+    u.skin=sk.id; profSave(); applySkin(sk.id); renderShop(); renderHeader();
+    Snd.tick(); toast(sk.name+' equipped');
+    return;
+  }
+  if(u.points<sk.price){ toast('Not enough points — win a few games'); Snd.nope(); return; }
+  u.points-=sk.price;
+  u.skins.push(sk.id);
+  u.skin=sk.id;
+  profSave(); applySkin(sk.id); renderShop(); renderHeader(); lbPublish();
+  Snd.buy(); toast('Unlocked '+sk.name+' · −'+sk.price+' points');
+});
+
+/* ---------------------------- points ---------------------------- */
+function awardResult(winnerColor){
+  const goPts=$('#goPts');
+  if(G.mode!=='ai'){ if(goPts) goPts.textContent=''; return; }
+  if(G.awarded) return;
+  G.awarded=true;
+
+  const u=currentUser();
+  if(!u){
+    if(goPts) goPts.textContent='';
+    toast('Sign up to earn points for your wins');
+    return;
+  }
+  const lv=PAY[G.level]||PAY[2];
+  let pts, kind;
+  if(winnerColor===0){ pts=lv.draw; u.draws++; kind='Draw'; }
+  else if(winnerColor===G.humanColor){ pts=lv.win; u.wins++; kind='Win'; }
+  else { pts=lv.loss; u.losses++; kind='Loss'; }
+  u.played++; u.points+=pts;
+  profSave(); renderHeader(); lbPublish();
+  if(!$('#mShop').classList.contains('hidden')) renderShop();
+  if(goPts) goPts.textContent=kind+' · +'+pts+' points';
+  flyPoints(pts);
+}
+
+function flyPoints(n){
+  const pill=$('#coinPill');
+  if(!pill || !pill.animate) return;
+  const r=pill.getBoundingClientRect();
+  const el=document.createElement('div');
+  el.textContent='+'+n;
+  el.style.cssText='position:fixed;z-index:90;pointer-events:none;'+
+    'left:'+(r.left+r.width/2)+'px;top:'+(r.top+2)+'px;'+
+    'font:800 15px/1 "Segoe UI",system-ui,sans-serif;color:#ffd75e;'+
+    'text-shadow:0 0 14px rgba(255,180,60,.95)';
+  document.body.appendChild(el);
+  const anim=el.animate([
+    {opacity:0, transform:'translate(-50%,8px) scale(.75)'},
+    {opacity:1, transform:'translate(-50%,-12px) scale(1.12)', offset:.4},
+    {opacity:0, transform:'translate(-50%,-38px) scale(1)'}
+  ],{duration:1200, easing:'cubic-bezier(.2,.8,.3,1)'});
+  anim.onfinish=()=>el.remove();
+  pill.animate([{transform:'scale(1)'},{transform:'scale(1.14)'},{transform:'scale(1)'}],
+    {duration:420,easing:'ease-out'});
+}
+
+/* ---------------------------- auth UI ---------------------------- */
+let authMode='up';
+
+function setAuthMode(m){
+  authMode=m;
+  document.querySelectorAll('.m-tab').forEach(t=>t.classList.toggle('on',t.dataset.auth===m));
+  $('#auPass2Wrap').classList.toggle('hidden',m!=='up');
+  $('#auGo').textContent=m==='up'?'CREATE ACCOUNT':'LOG IN';
+  $('#auErr').textContent='';
+  $('#auPass').setAttribute('autocomplete',m==='up'?'new-password':'current-password');
+}
+
+function openModal(id){ $('#'+id).classList.remove('hidden'); }
+function closeModal(id){ $('#'+id).classList.add('hidden'); }
+
+function openAcct(){
+  const u=currentUser();
+  $('#authForm').classList.toggle('hidden',!!u);
+  $('#meView').classList.toggle('hidden',!u);
+  $('#acctTitle').textContent=u?'YOUR PROFILE':'ACCOUNT';
+  if(u){
+    $('#meAva').textContent=u.name.charAt(0);
+    $('#meName').textContent=u.name;
+    const d=new Date(u.created);
+    $('#meSince').textContent='joined '+d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+    $('#mePts').textContent=u.points;
+    $('#meWins').textContent=u.wins;
+    $('#meLoss').textContent=u.losses;
+    $('#meDraw').textContent=u.draws;
+    $('#meGames').textContent=u.played;
+    const sk=SKINS.find(x=>x.id===u.skin)||SKINS[0];
+    $('#meSkin').textContent=sk.name.charAt(0)+sk.name.slice(1).toLowerCase();
+  } else {
+    setAuthMode(authMode);
+  }
+  openModal('mAcct');
+}
+
+async function authSubmit(){
+  const nameEl=$('#auName'), passEl=$('#auPass');
+  const name=nameEl.value.trim(), pass=passEl.value, pass2=$('#auPass2').value;
+  const err=$('#auErr');
+  err.textContent='';
+  if(!/^[A-Za-z0-9_]{3,16}$/.test(name)){
+    err.textContent='Name must be 3-16 letters, digits or underscores.'; return;
+  }
+  if(pass.length<4){ err.textContent='Password must be at least 4 characters.'; return; }
+  if(authMode==='up' && pass!==pass2){ err.textContent='The two passwords do not match.'; return; }
+
+  const key=name.toLowerCase();
+  const h=await hashPass(name,pass);
+
+  if(authMode==='up'){
+    if(PROF.users[key]){
+      err.textContent='That name is taken on this browser — try logging in.'; return;
+    }
+    PROF.users[key]={
+      name, hash:h, points:0, wins:0, losses:0, draws:0, played:0,
+      skin:'classic', skins:['classic'], created:Date.now(),
+      uid:key
+    };
+    PROF.cur=key;
+    profSave();
+    afterAuth(true);
+  } else {
+    const u=PROF.users[key];
+    if(!u){ err.textContent='No account called that on this browser.'; return; }
+    if(u.hash!==h){ err.textContent='Wrong password.'; return; }
+    PROF.cur=key;
+    profSave();
+    afterAuth(false);
+  }
+}
+
+function afterAuth(isNew){
+  const u=currentUser();
+  passClear();
+  applySkin(u.skin);
+  renderHeader(); renderShop(); renderLb();
+  lbInit();
+  lbPublish();
+  closeModal('mAcct');
+  Snd.buy();
+  toast(isNew ? 'Welcome, '+u.name+' — your points start at 0' : 'Logged in as '+u.name);
+}
+
+function passClear(){
+  ['#auName','#auPass','#auPass2'].forEach(s=>{ const el=$(s); if(el) el.value=''; });
+  $('#auErr').textContent='';
+}
+
+$('#btnAcct').addEventListener('click',openAcct);
+$('#meShop').addEventListener('click',()=>{ closeModal('mAcct'); openModal('mShop'); renderShop(); });
+$('#meOut').addEventListener('click',()=>{
+  PROF.cur=null; profSave();
+  applySkin('classic'); renderHeader(); renderShop();
+  openAcct();
+  toast('Logged out');
+});
+$('#auGo').addEventListener('click',authSubmit);
+$('#auPass2').addEventListener('keydown',e=>{ if(e.key==='Enter') authSubmit(); });
+$('#auPass').addEventListener('keydown',e=>{ if(e.key==='Enter'){ if(authMode==='up') $('#auPass2').focus(); else authSubmit(); } });
+document.querySelectorAll('.m-tab').forEach(t=>t.addEventListener('click',()=>setAuthMode(t.dataset.auth)));
+
+/* ---------------------------- leaderboard ---------------------------- */
+const LB_PREFIX='arcade-chess/v1/lb/';
+const LB={client:null, rows:new Map(), state:'idle'};
+
+let lbConnecting=false;
+async function lbInit(){
+  if(LB.client || lbConnecting) return;
+  lbConnecting=true;
+  if(!window.mqtt){
+    LB.state='connecting'; renderLb();
+    try{ await loadMqtt(); }
+    catch(e){ LB.state='offline'; lbConnecting=false; renderLb(); return; }
+  }
+  LB.state='connecting'; renderLb();
+  const c=window.mqtt.connect(BROKER,{
+    clientId:'arcade_lb_'+Math.random().toString(36).slice(2,10),
+    clean:true, connectTimeout:8000, reconnectPeriod:6000, keepalive:40
+  });
+  LB.client=c;
+  lbConnecting=false;
+  c.on('connect',()=>{
+    LB.state='live';
+    c.subscribe(LB_PREFIX+'#',{qos:0});
+    lbPublish();
+    renderLb();
+  });
+  c.on('message',(topic,payload)=>{
+    if(topic.indexOf(LB_PREFIX)!==0) return;
+    const uid=topic.slice(LB_PREFIX.length);
+    if(!uid) return;
+    let d; try{ d=JSON.parse(payload.toString()); }catch(e){ return; }
+    if(!d || typeof d.n!=='string' || typeof d.p!=='number') return;
+    const name=d.n.slice(0,16);
+    if(uid!==name.toLowerCase()){          // older random-keyed entry — clear it
+      c.publish(LB_PREFIX+uid,'',{qos:0,retain:true});
+      return;
+    }
+    LB.rows.set(uid,{n:name, p:Math.max(0,Math.round(d.p)), w:d.w|0, t:d.t||0});
+    lbSaveCache();
+    if(!$('#mRank').classList.contains('hidden')) renderLb();
+  });
+  c.on('error',()=>{ LB.state='offline'; renderLb(); });
+  c.on('close',()=>{ if(LB.state==='live'){ LB.state='connecting'; renderLb(); } });
+}
+
+let lbSaveT=0;
+function lbSaveCache(){
+  clearTimeout(lbSaveT);
+  lbSaveT=setTimeout(()=>{
+    const o={};
+    LB.rows.forEach((v,k)=>{ o[k]=v; });
+    lsSet(LS_BOARD,o);
+  },1500);
+}
+
+function lbPublish(){
+  const u=currentUser(), c=LB.client;
+  if(!u || !c || !c.connected) return;
+  c.publish(LB_PREFIX+u.uid,
+    JSON.stringify({n:u.name, p:u.points, w:u.wins, t:Date.now()}),
+    {qos:0, retain:true});
+}
+
+function renderLb(){
+  const box=$('#lbList');
+  if(!box) return;
+  const stateEl=$('#lbState');
+  stateEl.textContent = LB.state==='live' ? 'LIVE'
+    : LB.state==='offline' ? 'OFFLINE'
+    : 'CONNECTING';
+
+  const u=currentUser();
+  const list=[];
+  LB.rows.forEach((r,uid)=>list.push({uid, n:r.n, p:r.p, w:r.w}));
+  if(u && !list.some(x=>x.uid===u.uid)) list.push({uid:u.uid, n:u.name, p:u.points, w:u.wins});
+  list.sort((a,b)=> b.p-a.p || b.w-a.w || a.n.localeCompare(b.n));
+
+  if(!list.length){
+    box.innerHTML = LB.state==='live'
+      ? '<div class="lb-empty">Nobody on the board yet.<br>Sign up, beat the engine, and you will be first.</div>'
+      : '<div class="lb-empty">Loading the board&hellip;</div>';
+    return;
+  }
+  box.innerHTML=list.slice(0,30).map((r,i)=>{
+    const me=u && r.uid===u.uid;
+    return '<div class="lb-row'+(me?' me':'')+(i<3?' top':'')+'">'+
+      '<span class="lb-rank">'+(i+1)+'</span>'+
+      '<span class="lb-ava">'+esc(r.n.charAt(0))+'</span>'+
+      '<span class="lb-name">'+esc(r.n)+(me?' <span class="lb-w">you</span>':'')+'</span>'+
+      '<span class="lb-w">'+r.w+'W</span>'+
+      '<span class="lb-pts">'+r.p+'</span>'+
+    '</div>';
+  }).join('');
+}
+
+$('#btnRank').addEventListener('click',()=>{
+  openModal('mRank');
+  renderLb();
+  lbInit();
+});
+$('#btnShop').addEventListener('click',()=>{ renderShop(); openModal('mShop'); });
+
+/* modal plumbing */
+document.querySelectorAll('[data-close]').forEach(b=>{
+  b.addEventListener('click',()=>closeModal(b.dataset.close));
+});
+document.querySelectorAll('.modal').forEach(m=>{
+  m.addEventListener('click',e=>{ if(e.target===m) m.classList.add('hidden'); });
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') document.querySelectorAll('.modal').forEach(m=>m.classList.add('hidden'));
+});
+
 /* ---------------------------- boot ---------------------------- */
+profBoot();
 buildSquares();
 fullRender();
 updateAll();
