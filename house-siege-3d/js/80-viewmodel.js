@@ -7,7 +7,7 @@
 /* ------------------------------------------------------------
    VIEW MODEL (first person weapon)
    ------------------------------------------------------------ */
-const VM = { group: null, models: {}, recoil: 0, recoilV: 0, kick: 0, cur: null, flash: null, ads: 0, adsTarget: 0, adsOn: false, sway: new THREE.Vector2(), holdBreath: false, breathK: 0, zoomIdx: 1 };
+const VM = { group: null, models: {}, recoil: 0, recoilV: 0, kick: 0, cur: null, flash: null, ads: 0, adsTarget: 0, adsOn: false, sway: new THREE.Vector2(), holdBreath: false, breathK: 0, zoomIdx: 1, reticle: 'mil' };
 
 /* ------------------------------------------------------------
    SCOPE MAGNIFICATION
@@ -26,6 +26,42 @@ function fovForZoom(z) {
   /* half-angle tangent shrinks by exactly the magnification factor */
   const half = (HIP_FOV / 2) * Math.PI / 180;
   return 2 * Math.atan(Math.tan(half) / z) * 180 / Math.PI;
+}
+
+/* ------------------------------------------------------------
+   RETICLE FORMATS
+   ------------------------------------------------------------
+   The lens used to have one fixed mil-dot. It now has five formats, chosen
+   from the menu or the pause card and remembered between sessions.
+
+   They are pure CSS: setReticle() puts a ret-<id> class on #scope and the
+   marks already in the DOM show or hide themselves. Nothing is rebuilt, so a
+   change made through the scope is visible on the next frame and costs no
+   geometry. The zoom, sway and breath behaviour is shared by all five. */
+const RETICLES = [
+  { id: 'mil', label: 'MIL-DOT', note: 'Cross with holdover dots' },
+  { id: 'duplex', label: 'DUPLEX', note: 'Heavy posts, fine cross' },
+  { id: 'chevron', label: 'CHEVRON', note: 'Chevron tip, clean view' },
+  { id: 'circle', label: 'CIRCLE', note: 'Ring around the pip' },
+  { id: 'dot', label: 'DOT', note: 'Bare pip, faint cross' }
+];
+
+function reticleDef(id) {
+  for (const r of RETICLES) if (r.id === id) return r;
+  return RETICLES[0];
+}
+
+/* `save` is false while loading the stored choice, so a first boot does not
+   write the default back over an empty key for no reason. */
+function setReticle(id, save) {
+  const def = reticleDef(id);
+  VM.reticle = def.id;
+  const sc = $('scope');
+  if (sc) for (const r of RETICLES) sc.classList.toggle('ret-' + r.id, r.id === def.id);
+  if (save !== false) { try { localStorage.setItem('wh_reticle', def.id); } catch (e) { /* private mode */ } }
+  /* the pickers live in 98-menu.js, which loads after this file */
+  if (typeof renderReticlePickers === 'function') renderReticlePickers();
+  return def.id;
 }
 
 /* Step the AWP through its magnification ring. dir is +1 / -1; it wraps, so
