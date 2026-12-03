@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>WHITE MAZE 5v5</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nJTIzYzYyODI4Jy8+PGNpcmNsZSBjeD0nMTYnIGN5PScxNicgcj0nNycgZmlsbD0nbm9uZScgc3Ryb2tlPSclMjNmZmYnIHN0cm9rZS13aWR0aD0nMi44Jy8+PGNpcmNsZSBjeD0nMTYnIGN5PScxNicgcj0nMi41JyBmaWxsPSclMjNmZmYnLz48cGF0aCBkPSdNMTYgNnY0TTE2IDIydjRNNiAxNmg0TTIyIDE2aDQnIHN0cm9rZT0nJTIzZmZmJyBzdHJva2Utd2lkdGg9JzIuNCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PC9zdmc+">
-<link rel="stylesheet" href="css/style.css?v=54">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0d13'/%3E%3Cpath d='M16 5l9 6v10l-9 6-9-6V11z' fill='none' stroke='%23ff4a4a' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffc44d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css?v=55">
 </head>
 <body>
 
@@ -64,6 +64,10 @@
           <label>SENSITIVITY <span id="sensVal">1.0</span></label>
           <input type="range" id="sens" min="0.3" max="2.5" step="0.05" value="1">
         </div>
+        <div class="retpick">
+          <label>SCOPE RETICLE <span id="retName">MIL-DOT</span></label>
+          <div class="ret-chips" id="retChipsMenu"></div>
+        </div>
       </div>
     </div>
     <div class="foot-note">Desktop only · click the arena to capture the mouse · ESC to pause</div>
@@ -116,10 +120,18 @@
   <div id="scope">
     <div class="sc-ring"></div>
     <div class="sc-lens"></div>
-    <div class="sc-h"></div><div class="sc-v"></div>
-    <div class="sc-tick l"></div><div class="sc-tick r"></div>
-    <div class="sc-dots"></div>
-    <div class="sc-dot"></div>
+    <!-- one reticle, five formats: setReticle() swaps a ret-* class on #scope
+         and the marks below show or hide themselves in CSS -->
+    <div class="sc-reticle">
+      <div class="sc-h"></div><div class="sc-v"></div>
+      <div class="sc-tick l"></div><div class="sc-tick r"></div>
+      <div class="sc-dots"></div>
+      <div class="sc-dot"></div>
+      <div class="sc-post t"></div><div class="sc-post b"></div>
+      <div class="sc-post l"></div><div class="sc-post r"></div>
+      <div class="sc-chev"></div>
+      <div class="sc-ringlet"></div>
+    </div>
     <div class="sc-zoom" id="scZoomBox">
       <span id="scZoom">4×</span>
       <i id="scZoomHint">Z → 8×</i>
@@ -220,6 +232,10 @@
       <div><b>1–5</b> Weapons</div><div><b>WHEEL</b> Cycle weapons</div>
       <div><b>TAB</b> Scoreboard</div><div><b>ESC</b> Pause</div>
       <div><b>F3</b> Performance readout</div><div></div>
+    </div>
+    <div class="retpick pause-pick" id="retPickPause">
+      <label>SCOPE RETICLE</label>
+      <div class="ret-chips" id="retChipsPause"></div>
     </div>
     <div class="panel-btns">
       <button class="btn" id="btnResume">RESUME</button>
@@ -404,29 +420,29 @@
 
 <script src="lib/three.min.js"></script>
 <script src="lib/mqtt.min.js"></script>
-<script src="js/00-core.js?v=54"></script>
-<script src="js/10-render.js?v=54"></script>
-<script src="js/20-world.js?v=54"></script>
-<script src="js/30-nav.js?v=54"></script>
-<script src="js/35-physics.js?v=54"></script>
-<script src="js/40-actors.js?v=54"></script>
-<script src="js/45-combat.js?v=54"></script>
-<script src="js/50-items.js?v=54"></script>
-<script src="js/55-effects.js?v=54"></script>
-<script src="js/60-loot.js?v=54"></script>
-<script src="js/65-flags.js?v=54"></script>
-<script src="js/70-ai.js?v=54"></script>
-<script src="js/75-player.js?v=54"></script>
-<script src="js/80-viewmodel.js?v=54"></script>
-<script src="js/90-hud.js?v=54"></script>
-<script src="js/91-vote.js?v=54"></script>
-<script src="js/92-touch.js?v=54"></script>
-<script src="js/93-achieve.js?v=54"></script>
-<script src="js/94-tutorial.js?v=54"></script>
-<script src="js/95-input.js?v=54"></script>
-<script src="js/96-flow.js?v=54"></script>
-<script src="js/97-net.js?v=54"></script>
-<script src="js/98-menu.js?v=54"></script>
-<script src="js/99-boot.js?v=54"></script>
+<script src="js/00-core.js?v=55"></script>
+<script src="js/10-render.js?v=55"></script>
+<script src="js/20-world.js?v=55"></script>
+<script src="js/30-nav.js?v=55"></script>
+<script src="js/35-physics.js?v=55"></script>
+<script src="js/40-actors.js?v=55"></script>
+<script src="js/45-combat.js?v=55"></script>
+<script src="js/50-items.js?v=55"></script>
+<script src="js/55-effects.js?v=55"></script>
+<script src="js/60-loot.js?v=55"></script>
+<script src="js/65-flags.js?v=55"></script>
+<script src="js/70-ai.js?v=55"></script>
+<script src="js/75-player.js?v=55"></script>
+<script src="js/80-viewmodel.js?v=55"></script>
+<script src="js/90-hud.js?v=55"></script>
+<script src="js/91-vote.js?v=55"></script>
+<script src="js/92-touch.js?v=55"></script>
+<script src="js/93-achieve.js?v=55"></script>
+<script src="js/94-tutorial.js?v=55"></script>
+<script src="js/95-input.js?v=55"></script>
+<script src="js/96-flow.js?v=55"></script>
+<script src="js/97-net.js?v=55"></script>
+<script src="js/98-menu.js?v=55"></script>
+<script src="js/99-boot.js?v=55"></script>
 </body>
 </html>
