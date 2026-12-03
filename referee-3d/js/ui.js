@@ -791,6 +791,11 @@ REF.UI = (function () {
       return;
     }
     if (m.pendingOffside && m.pendingOffside.t > 0) { setPrompt('FLAG IS UP — blow the whistle' + (isTouch() ? '' : '  [LMB]')); return; }
+    /* a foul does not stop play by itself — the referee has to stop it */
+    if (m.pendingFoul && m.pendingFoul.t > 0) {
+      setPrompt('FOUL — blow the whistle to stop play' + (isTouch() ? '' : '  [LMB]'));
+      return;
+    }
     if (REF.Game.nearPlayer()) { setPrompt('Press T to talk to ' + REF.Game.nearPlayer().name); return; }
     setPrompt('');
   }

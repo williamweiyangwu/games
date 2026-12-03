@@ -614,6 +614,9 @@ window.REF = window.REF || {};
           REF.UI.setPrompt('Offside — free kick set. Blow again to restart');
           return res;
         }
+        /* a foul called on the whistle: the four options are the whole
+           screen, so no Continue bar behind them */
+        if (res === 'foul') return res;
         REF.Pointer.unlock();
         REF.UI.showContinue();
       }
