@@ -96,6 +96,10 @@ window.__wh = {
   get NET() { return NET; },
   /* touch controls, for the mobile test suite */
   get TOUCH() { return TOUCH; },
+  /* scope reticle formats */
+  get RETICLES() { return RETICLES; },
+  get VM() { return VM; },
+  setReticle,
   touchJump, touchCrate, touchFireDown, touchFireUp,
   netConnect, netHost, netJoin, netLeave, netRenderLobby, netTick, netSendState,
   netSetReady, netRoomLive,
