@@ -47,7 +47,7 @@ const HT_PAGES = [
       <tr><td><kbd>MOUSE</kbd></td><td>Look / aim</td></tr>
       <tr><td><kbd>LEFT CLICK</kbd></td><td>Fire · use an item · <b>hold</b> to draw the crossbow or aim a grenade</td></tr>
       <tr><td><kbd>RIGHT CLICK</kbd></td><td>Open a crate when standing on one</td></tr>
-      <tr><td><kbd>E</kbd></td><td>Aim down sights — tighter spread, slight zoom, slower turn. The <b>AWP</b> gets a full scope: mil-dot reticle, selectable <b>2× / 4× / 8×</b> magnification, very slow turn</td></tr>
+      <tr><td><kbd>E</kbd></td><td>Aim down sights — tighter spread, slight zoom, slower turn. The <b>AWP</b> gets a full scope: <b>five selectable reticle formats</b> (MIL-DOT, DUPLEX, CHEVRON, CIRCLE, DOT — menu or pause card), selectable <b>2× / 4× / 8×</b> magnification, very slow turn</td></tr>
       <tr><td><kbd>Q</kbd></td><td><b>Toggle your breath hold</b> while scoped — press once to steady the wobble, again to let go; costs stamina</td></tr>
       <tr><td><kbd>Z</kbd></td><td>Cycle the AWP magnification — <b>2× / 4× / 8×</b>. This is the only control that changes it, scoped or not</td></tr>
       <tr><td><kbd>R</kbd></td><td>Reload</td></tr>
@@ -75,7 +75,7 @@ const HT_PAGES = [
       <tr><td>MP5 SMG</td><td>17</td><td>30</td><td>Fast full-auto, great indoors</td></tr>
       <tr><td>AK-47 Rifle</td><td>31</td><td>30</td><td>Best all-rounder</td></tr>
       <tr><td>SPAS-12</td><td>12×8</td><td>6</td><td>Up to 96 damage when every pellet lands — drops an Easy bot outright, but not a Normal bot or a player</td></tr>
-      <tr><td>AWP Sniper</td><td>115</td><td>5</td><td>One body shot drops an Easy, Normal or Hard bot; Legend (125 HP) survives one. Punishing reload. <b>E for the scope</b> — mil-dot reticle, <b>2× / 4× / 8×</b> magnification, finer aim the further you zoom. <b>Press Q</b> to toggle a steadying breath hold (costs stamina)</td></tr>
+      <tr><td>AWP Sniper</td><td>115</td><td>5</td><td>One body shot drops an Easy, Normal or Hard bot; Legend (125 HP) survives one. Punishing reload. <b>E for the scope</b> — five reticle formats, <b>2× / 4× / 8×</b> magnification, finer aim the further you zoom. <b>Press Q</b> to toggle a steadying breath hold (costs stamina)</td></tr>
       <tr><td>Crossbow</td><td>105</td><td>3</td><td><b>2 s draw</b> per bolt, only 30 m of range — a duelling weapon</td></tr>
     </table>
     <h4>ITEMS — the teal crates</h4>
@@ -349,10 +349,74 @@ function initMenu() {
     localStorage.setItem('wh_sens', G.sensitivity);
   });
 
+  /* the lens format: load the stored choice and draw both pickers. setReticle
+     writes the class on #scope itself, so this also works before a match. */
+  setReticle(localStorage.getItem('wh_reticle') || 'mil', false);
+
   // scoreboard element
   const sb = document.createElement('div');
   sb.id = 'scoreboard';
   $('hud').appendChild(sb);
+}
+
+/* ------------------------------------------------------------
+   RETICLE PICKER
+   ------------------------------------------------------------
+   Two hosts, one renderer: the menu card and the pause card. Each chip is a
+   miniature of the real format, drawn as SVG so the preview and the lens can
+   never drift apart in a way a screenshot would not catch. */
+function reticlePreview(id) {
+  const ink = 'rgba(232,244,236,.92)';
+  const dim = 'rgba(232,244,236,.32)';
+  const faint = 'rgba(232,244,236,.16)';
+  const glass = '<circle cx="17" cy="17" r="16" fill="rgba(6,10,8,.92)" stroke="rgba(255,255,255,.14)"/>';
+  let marks = '';
+  if (id === 'mil') {
+    marks = '<path d="M2 17H32M17 2V32" stroke="' + dim + '" stroke-width="1"/>' +
+      '<path d="M13 17H21M17 13V21" stroke="' + ink + '" stroke-width="1"/>' +
+      '<circle cx="17" cy="22" r="1" fill="' + ink + '"/>' +
+      '<circle cx="17" cy="26" r="1" fill="' + ink + '"/>' +
+      '<circle cx="17" cy="30" r="1" fill="' + ink + '"/>';
+  } else if (id === 'duplex') {
+    marks = '<path d="M2 17H32M17 2V32" stroke="' + dim + '" stroke-width="1"/>' +
+      '<path d="M3 17H11M23 17H31M17 3V11M17 23V31" stroke="' + ink + '" stroke-width="3"/>';
+  } else if (id === 'chevron') {
+    marks = '<path d="M17 2V12" stroke="' + dim + '" stroke-width="1"/>' +
+      '<path d="M11 11L17 17L23 11" stroke="' + ink + '" stroke-width="1.7" fill="none" stroke-linejoin="miter"/>';
+  } else if (id === 'circle') {
+    marks = '<path d="M2 17H32M17 2V32" stroke="' + faint + '" stroke-width="1"/>' +
+      '<circle cx="17" cy="17" r="6.5" stroke="' + dim + '" fill="none"/>' +
+      '<circle cx="17" cy="17" r="1.3" fill="' + ink + '"/>';
+  } else {
+    marks = '<path d="M2 17H32M17 2V32" stroke="' + faint + '" stroke-width="1"/>' +
+      '<circle cx="17" cy="17" r="1.5" fill="' + ink + '"/>';
+  }
+  return '<svg viewBox="0 0 34 34" aria-hidden="true">' + glass + marks + '</svg>';
+}
+
+function renderReticlePickers() {
+  const chip = (r, compact) =>
+    '<button class="ret-chip' + (compact ? ' compact' : '') + (r.id === VM.reticle ? ' on' : '') +
+    '" data-ret="' + r.id + '" title="' + r.label + ' — ' + r.note + '">' +
+    '<span class="ret-prev">' + reticlePreview(r.id) + '</span>' +
+    (compact ? '' : '<span class="ret-name">' + r.label + '</span>') + '</button>';
+  const full = RETICLES.map(r => chip(r, false)).join('');
+  const compact = RETICLES.map(r => chip(r, true)).join('');
+  for (const hostId of ['retChipsMenu', 'retChipsPause']) {
+    const host = $(hostId);
+    if (!host) continue;
+    /* the menu column has no room for labels; the pause card does */
+    host.innerHTML = hostId === 'retChipsMenu' ? compact : full;
+    for (const b of host.querySelectorAll('.ret-chip')) {
+      b.addEventListener('click', () => {
+        if (VM.reticle === b.dataset.ret) return;
+        setReticle(b.dataset.ret);
+        Snd.tone(600, 780, 0.05, 0.03, 'square');
+      });
+    }
+  }
+  const name = $('retName');
+  if (name) name.textContent = reticleDef(VM.reticle).label;
 }
 
 
