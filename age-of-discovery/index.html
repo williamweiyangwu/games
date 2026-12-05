@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Age of Discovery — A Life in Lisbon</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nJTIzMWU2ZmJmJy8+PHBhdGggZD0nTTE2IDd2MTRNMTAgMTljMiAyIDQgMyA2IDNzNC0xIDYtMycgZmlsbD0nbm9uZScgc3Ryb2tlPSclMjNmZmYnIHN0cm9rZS13aWR0aD0nMi42JyBzdHJva2UtbGluZWNhcD0ncm91bmQnLz48Y2lyY2xlIGN4PScxNicgY3k9JzcnIHI9JzIuMicgZmlsbD0nJTIzZmZmJy8+PHBhdGggZD0nTTggMjRoMTYnIHN0cm9rZT0nJTIzZmZmJyBzdHJva2Utd2lkdGg9JzIuNicgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PC9zdmc+">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%E2%9A%93%3C/text%3E%3C/svg%3E">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
@@ -180,6 +180,21 @@
     transition: background .12s, border-color .12s;
   }
   .dlg-opt:hover { background: rgba(96,80,44,0.7); border-color: rgba(230,200,110,0.75); }
+  /* A reply is also a key: the number in the margin says which one. It is
+     generated content, not text, so the button's textContent stays exactly the
+     label -- every other part of the game (and the tests) match on that. It is
+     hidden on a thumb screen, where the number would only be noise. */
+  .dlg-opt { position: relative; padding-left: 40px; }
+  .dlg-opt[data-idx]::before {
+    content: attr(data-idx);
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 19px; height: 19px; border-radius: 4px; font-size: 11px;
+    display: flex; align-items: center; justify-content: center;
+    color: #c8a75e; background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(200,170,80,0.28); font-family: Georgia, serif;
+  }
+  .dlg-opt:hover[data-idx]::before { color: #ffe9a8; border-color: rgba(230,200,110,0.55); }
+  .dlg-opt.disabled[data-idx]::before { opacity: 0.4; }
   .dlg-opt .req { display: block; font-size: 11.5px; color: #d98a8a; margin-top: 2px; }
   .dlg-opt .hint { display: block; font-size: 11.5px; color: #93b8a0; margin-top: 2px; font-style: italic; }
   .dlg-opt.disabled { opacity: 0.45; cursor: not-allowed; }
@@ -195,7 +210,10 @@
   #dlgFoot.low { color: #d9a86a; }
   #dlgFoot.low .pips { color: #c46a4a; }
 
-  #menuPanel, #savePanel { width: min(430px, calc(100% - 40px)); padding: 26px 30px; }
+  /* These two are full-screen overlays like every other .screen: giving them a
+     width of their own shrank the dim backdrop to a strip and pinned the card
+     to the left edge, with the bright world showing down the right side. */
+  #menuPanel, #savePanel { justify-content: center; }
   #menuPanel h2, #savePanel h2 { color: #ffd700; font-size: 22px; letter-spacing: 3px; text-align: center; margin-bottom: 18px; }
   .menu-btn {
     pointer-events: auto; display: block; width: 100%; cursor: pointer;
@@ -205,6 +223,20 @@
   }
   .menu-btn:hover { background: rgba(96,80,44,0.7); }
   .menu-btn.danger { color: #e8b0b0; border-color: rgba(160,80,80,0.5); }
+  /* look speed: the one setting a player actually reaches for */
+  .menu-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin: 4px 0 12px;
+  }
+  .menu-row .menu-lbl { font-size: 12.5px; color: #8fa4b5; letter-spacing: 0.5px; white-space: nowrap; }
+  .chips { display: flex; gap: 5px; }
+  .chip {
+    pointer-events: auto; cursor: pointer; padding: 6px 10px; font-family: Georgia, serif;
+    font-size: 12px; color: #cfc2a2; background: rgba(60,50,30,0.45);
+    border: 1px solid rgba(200,170,80,0.3); border-radius: 14px;
+  }
+  .chip:hover { background: rgba(96,80,44,0.7); }
+  .chip.on { color: #2a2010; background: rgba(216,168,64,0.9); border-color: #f0d090; }
   .save-slot {
     pointer-events: auto; cursor: pointer; width: 100%; text-align: left;
     padding: 11px 14px; margin-bottom: 9px; font-family: Georgia, serif;
@@ -234,8 +266,11 @@
   #touchControls { position: fixed; inset: 0; z-index: 30; pointer-events: none; display: none;
                    touch-action: none; }
   #touchControls.on { display: block; }
+  /* Everything the thumbs touch sits inside the safe area, so a notch or a
+     home bar never eats a button. */
   #stickBase {
-    position: absolute; left: 26px; bottom: 26px; width: 118px; height: 118px;
+    position: absolute; left: calc(26px + env(safe-area-inset-left, 0px));
+    bottom: calc(26px + env(safe-area-inset-bottom, 0px)); width: 118px; height: 118px;
     border-radius: 50%; border: 2px solid rgba(200,170,80,0.35);
     background: rgba(20,16,10,0.32); pointer-events: auto; touch-action: none;
   }
@@ -255,9 +290,21 @@
   .touch-btn:active, .touch-btn.on {
     background: rgba(216,168,64,0.85); border-color: #f0d090; color: #2a2010;
   }
-  #btnE { right: 26px; bottom: 104px; width: 72px; height: 72px; font-size: 20px; }
-  #btnSpace { right: 116px; bottom: 34px; width: 62px; height: 62px; font-size: 11px; letter-spacing: 0.5px; }
-  #btnRun { right: 116px; bottom: 112px; width: 62px; height: 62px; font-size: 11px; letter-spacing: 0.5px; }
+  #btnE {
+    right: calc(26px + env(safe-area-inset-right, 0px));
+    bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+    width: 74px; height: 74px; font-size: 20px;
+  }
+  #btnSpace {
+    right: calc(116px + env(safe-area-inset-right, 0px));
+    bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+    width: 64px; height: 64px; font-size: 11px; letter-spacing: 0.5px;
+  }
+  #btnRun {
+    right: calc(116px + env(safe-area-inset-right, 0px));
+    bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+    width: 64px; height: 64px; font-size: 11px; letter-spacing: 0.5px;
+  }
   #btnMenu { right: 120px; top: 10px; width: 44px; height: 44px; font-size: 19px; }
   /* On a phone the stick owns the bottom-left corner, so the log sits just
      above it; in portrait the menu drops below the minimap to clear the clock. */
@@ -305,14 +352,43 @@
     #dlgName { font-size: 15px; }
     #dlgRole { font-size: 10px; }
     #dlgText { font-size: 13px; line-height: 1.5; margin-bottom: 9px; }
-    #dlgOptions { max-height: 38vh; gap: 5px; }
-    #dlgOptions .dlg-opt { font-size: 13.5px; padding: 9px 11px; }
+    #dlgOptions { max-height: 38vh; gap: 5px; -webkit-overflow-scrolling: touch; }
+    /* a thumb needs a target, not a line of text: 44 px tall, no key badge */
+    #dlgOptions .dlg-opt { font-size: 13.5px; padding: 11px 12px; min-height: 44px; }
+    #dlgOptions .dlg-opt[data-idx]::before { display: none; }
     .screen { padding: 14px; gap: 9px; }
     .screen h1 { font-size: 26px; letter-spacing: 3px; }
     .screen .subtitle { font-size: 13px; }
     .screen .desc { font-size: 11.5px; line-height: 1.5; max-height: 46vh; overflow-y: auto; }
     .screen .controls-info { font-size: 11px; gap: 6px 14px; }
     .bigbtn { font-size: 15px; padding: 10px 24px; }
+  }
+
+  /* A landscape phone has no room for a tall bottom sheet: five replies at a
+     thumb's height ran off the bottom and the way out hid behind a scroll you
+     could not see. On a short screen the conversation takes the whole glass,
+     so every reply is on it at once. The world is frozen anyway. */
+  @media (max-height: 560px) {
+    #dialog {
+      left: 0; top: 0; bottom: 0; transform: none; width: 100%;
+      max-height: none; border-radius: 0;
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 14px
+               calc(8px + env(safe-area-inset-bottom, 0px));
+      display: flex; flex-direction: column;
+      /* opaque: the HUD would otherwise ghost through the full-screen sheet */
+      background: linear-gradient(160deg, #1b1509, #0c0a06);
+    }
+    #dlgHead { margin-bottom: 6px; gap: 10px; }
+    #dlgPortrait { width: 30px; height: 30px; font-size: 17px; border-width: 1px; }
+    #dlgName { font-size: 14px; }
+    #dlgRole { display: none; }
+    #dlgText {
+      font-size: 12.5px; line-height: 1.45; margin-bottom: 7px;
+      max-height: 3em; overflow-y: auto;
+    }
+    #dlgOptions { flex: 1 1 auto; max-height: none; gap: 4px; }
+    #dlgOptions .dlg-opt { min-height: 44px; padding: 8px 12px; font-size: 13px; }
+    #dlgFoot { margin-top: 6px; padding-top: 5px; font-size: 10px; }
   }
 </style>
 
@@ -353,6 +429,7 @@
     <div><b>E</b><span> Talk / Interact / Helm</span></div>
     <div><b>Shift</b><span> Run &mdash; it costs your wind</span></div>
     <div><b>Space</b><span> Jump / Climb out / Anchor</span></div>
+    <div><b>1&ndash;9</b><span> Pick a reply in a talk</span></div>
     <div><b>Esc</b><span> Menu &amp; Save</span></div>
   </div>
   <button id="beginBtn" class="bigbtn">BEGIN YOUR LIFE</button>
@@ -434,6 +511,14 @@
   <div class="panel" style="padding:26px 30px; width:min(430px, calc(100% - 40px));">
     <h2>YOUR LIFE</h2>
     <button class="menu-btn" id="btnResume">Resume</button>
+    <div class="menu-row">
+      <span class="menu-lbl">Look speed</span>
+      <div class="chips" id="sensChips">
+        <button class="chip" data-sens="0.7">Slow</button>
+        <button class="chip" data-sens="1">Normal</button>
+        <button class="chip" data-sens="1.45">Fast</button>
+      </div>
+    </div>
     <button class="menu-btn" id="btnSave">Save Game</button>
     <button class="menu-btn" id="btnLoadMenu">Load Game</button>
     <button class="menu-btn danger" id="btnAbandon">Abandon This Life</button>
@@ -4446,9 +4531,11 @@ function tickVitals(h) {
   let drain = 0;
   if (Player.mode === 'foot') {
     if (Player.inWater) drain += VITALS.swim * (moving ? 1 : 0.5);
-    // running spends wind whether or not there is any left, so a spent man
-    // stays spent until he stops and gets his breath back
-    else if (isRunning() && moving) drain += VITALS.sprint;
+    // Running spends wind whether or not there is any left, so a spent man
+    // stays spent until he lets go and gets his breath back. What it takes is
+    // a real push: an analogue thumb halfway across walks at 2 m/s and must
+    // not pay the same wind as a man flat out.
+    else if (isRunning() && moving && moveMagnitude() > 0.5) drain += VITALS.sprint;
   }
   if (Player.carry > 0 && moving) drain += VITALS.carry * Player.carry;
 
@@ -5121,7 +5208,7 @@ function updateCrewPos() {
 function updateCrewWalk(dt) {
   const s = Game.crewShip;
   if (!s) return;
-  const { f, s: strafe } = moveInput();
+  const { f, s: strafe, mag } = moveInput();
   const h = s.heading;
   const yaw = h + Math.PI + Player.lookYaw;
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
@@ -5132,8 +5219,8 @@ function updateCrewWalk(dt) {
   if (len > 1e-4) { wx /= len; wz /= len; }
 
   const k = Math.min(1, 9 * dt);
-  Player.vx += (wx * 2.4 - Player.vx) * k;
-  Player.vz += (wz * 2.4 - Player.vz) * k;
+  Player.vx += (wx * 2.4 * mag - Player.vx) * k;
+  Player.vz += (wz * 2.4 * mag - Player.vz) * k;
 
   // step in world, then clamp in her own frame: her bulwarks keep you aboard
   const wdx = Player.vx * dt, wdz = Player.vz * dt;
@@ -5335,7 +5422,39 @@ const keys = {};
 // second thumb parked on a button.
 const touch = { active: false, x: 0, y: 0, run: false };
 
+// Look speed is the setting a player reaches for first, so it lives in the
+// pause menu and is remembered between lives. One number scales the mouse and
+// the dragging thumb alike.
+const SENS_KEY = 'aod.lookSpeed';
+let lookScale = 1;
+try {
+  const v = parseFloat(localStorage.getItem(SENS_KEY));
+  if (isFinite(v) && v >= 0.4 && v <= 2.5) lookScale = v;
+} catch (e) {}
+
 function isRunning() { return !!keys['shift'] || !!touch.run; }
+
+// How hard you are asking to move, 0..1, whichever device is in hand. A key is
+// all or nothing; a thumb is analogue, so a gentle push is a gentle walk.
+function moveMagnitude() {
+  if (touch.active) return Math.min(1, Math.hypot(touch.x, touch.y));
+  return (keys['w'] || keys['a'] || keys['s'] || keys['d']) ? 1 : 0;
+}
+
+// A step off a ledge still counts as ground for a moment, and a jump pressed a
+// hair before landing still fires on landing. Both are invisible in play and
+// both remove the "I pressed it and nothing happened" feeling.
+const COYOTE = 0.11;
+const JUMP_BUFFER = 0.18;
+
+function jumpFoot() {
+  // 7.4 m/s against gravity 22 clears about 1.24 m -- a man's hop, high enough
+  // to mount the 0.62 m steps and the market tables
+  Player.vy = 7.4;
+  Player.onGround = false;
+  Player.coyote = 0;
+  Player.stamina = Math.max(0, Player.stamina - 1.5);
+}
 
 // Space is contextual on every input device: jump or climb out on foot,
 // weigh or drop the anchor afloat. Keyboard and the touch JUMP button both
@@ -5344,13 +5463,8 @@ function doSpaceAction() {
   if (Game.phase !== 'play') return;
   if (Player.mode === 'foot') {
     if (Player.inWater) climbOutOfWater();
-    else if (Player.onGround) {
-      // 7.4 m/s against gravity 22 clears about 1.24 m -- a man's hop, high
-      // enough to mount the 0.62 m steps and the market tables
-      Player.vy = 7.4;
-      Player.onGround = false;
-      Player.stamina = Math.max(0, Player.stamina - 1.5);
-    }
+    else if (Player.onGround || (Player.coyote || 0) > 0) jumpFoot();
+    else Player.jumpBuf = JUMP_BUFFER;   // remember it: the landing will take it
   } else {
     toggleAnchor();
   }
@@ -5360,8 +5474,9 @@ function doSpaceAction() {
 // dragging thumb. A phone has no pointer lock, so touch look is pure delta.
 function applyLook(dx, dy, sens) {
   if (Game.phase !== 'play') return;
-  Player.lookYaw -= dx * sens;
-  Player.lookPitch -= dy * sens;
+  // the menu's look-speed setting is applied here, once, for both devices
+  Player.lookYaw -= dx * sens * lookScale;
+  Player.lookPitch -= dy * sens * lookScale;
   if (Player.mode === 'foot') {
     // on foot the look IS your facing: turn all the way round, and wrap the
     // angle so it never loses precision after a long spin
@@ -5411,6 +5526,16 @@ window.addEventListener('keydown', (e) => {
     else if (Game.phase === 'play') openMenu();
     else if (Game.phase === 'menu' || Game.phase === 'save') closeMenu();
   }
+  // A conversation can be answered from the keyboard: 1-9 pick the numbered
+  // reply. Talking was the one place a keyboard player had to reach for the
+  // mouse, and the number is printed on the button so it is never a secret.
+  if (Game.phase === 'dialog' && k >= '1' && k <= '9') {
+    const btn = document.querySelectorAll('#dlgOptions .dlg-opt')[+k - 1];
+    if (btn && !btn.classList.contains('disabled')) {
+      e.preventDefault();
+      btn.click();
+    }
+  }
 });
 window.addEventListener('keyup', (e) => {
   const k = normKey(e);
@@ -5459,7 +5584,11 @@ if (isTouch) {
   const base = document.getElementById('stickBase');
   const knob = document.getElementById('stickKnob');
   const STICK_R = 44;                 // pixels of travel for a full push
+  const STICK_DEAD = 0.14;            // a resting thumb is not a command
   let stickId = null, stickCX = 0, stickCY = 0;
+
+  // A short tick under the thumb, where the device has one. Silent elsewhere.
+  const buzz = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 
   function beginStick(x, y, id) {
     stickId = id;
@@ -5476,10 +5605,19 @@ if (isTouch) {
   function moveStick(x, y) {
     let dx = (x - stickCX) / STICK_R;
     let dy = (y - stickCY) / STICK_R;
-    const m = Math.hypot(dx, dy);
-    if (m > 1) { dx /= m; dy /= m; }
-    touch.x = dx; touch.y = dy;
-    knob.style.transform = `translate(${dx * 34}px, ${dy * 34}px)`;
+    let m = Math.hypot(dx, dy);
+    if (m > 1) { dx /= m; dy /= m; m = 1; }
+    // Inside the dead zone the man stands still; past it the push is rescaled
+    // so the rim is still a full run. Without the rescale a dead zone silently
+    // costs the top of the range; without the zone a resting thumb creeps.
+    if (m < STICK_DEAD) {
+      touch.x = 0; touch.y = 0;
+    } else {
+      const k = (m - STICK_DEAD) / (1 - STICK_DEAD);
+      touch.x = (dx / m) * k;
+      touch.y = (dy / m) * k;
+    }
+    knob.style.transform = `translate(${touch.x * 34}px, ${touch.y * 34}px)`;
   }
   function endStick() {
     stickId = null; touch.active = false; touch.x = touch.y = 0;
@@ -5535,7 +5673,9 @@ if (isTouch) {
   const tap = (id, fn) => {
     const el = document.getElementById(id);
     el.addEventListener('touchstart', (e) => {
-      e.preventDefault(); e.stopPropagation(); fn(el);
+      e.preventDefault(); e.stopPropagation();
+      buzz(9);
+      fn(el);
     }, { passive: false });
     return el;
   };
@@ -5729,9 +5869,11 @@ function renderDialog(node) {
   const box = document.getElementById('dlgOptions');
   box.innerHTML = '';
 
-  (node.options || []).forEach(opt => {
+  (node.options || []).forEach((opt, i) => {
     const btn = document.createElement('button');
     btn.className = 'dlg-opt';
+    // only the first nine are on the keyboard; the rest get no badge
+    if (i < 9) btn.dataset.idx = i + 1;
     let reqOk = true, reqTxt = '';
     if (opt.req) {
       if (opt.req.gold && Game.gold < opt.req.gold) { reqOk = false; reqTxt = `Needs ${opt.req.gold}g`; }
@@ -7918,8 +8060,13 @@ const STEP_UP = 0.62;
 function moveInput() {
   let f = (keys['w'] ? 1 : 0) - (keys['s'] ? 1 : 0);
   let s = (keys['d'] ? 1 : 0) - (keys['a'] ? 1 : 0);
-  if (touch.active) { f = -touch.y; s = touch.x; }
-  return { f, s };
+  let mag = 1;                       // a key is all or nothing
+  if (touch.active) {
+    f = -touch.y; s = touch.x;
+    // a thumb pushed a third of the way walks at a third of the pace
+    mag = Math.min(1, Math.hypot(f, s));
+  }
+  return { f, s, mag };
 }
 
 // Push a circle out of every solid box it overlaps (2 passes handles corners)
@@ -8110,7 +8257,7 @@ function climbOutOfWater() {
 }
 
 function updateFoot(dt) {
-  const { f, s } = moveInput();
+  const { f, s, mag } = moveInput();
   const yaw = Player.lookYaw;
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   const rx = Math.cos(yaw), rz = -Math.sin(yaw);
@@ -8122,7 +8269,9 @@ function updateFoot(dt) {
   // empty tank leaves you at a plod, and a shouldered crate keeps you honest —
   // the quay is meant to feel like a day's work, not a stroll.
   let runSpeed = 4.4;
-  if (isRunning() && Player.stamina > 6) runSpeed = 7.2;
+  // A half-pushed thumb is a walk, not a sprint: it neither earns the run speed
+  // nor pays the wind for it.
+  if (isRunning() && mag > 0.5 && Player.stamina > 6) runSpeed = 7.2;
   if (Player.stamina <= 1.5) runSpeed = Math.min(runSpeed, 3.4);
   if (Player.carry > 0) runSpeed = Math.min(runSpeed, 3.05 - 0.30 * Player.carry);
   const support = supportY(Player.x, Player.z, Player.y);
@@ -8131,8 +8280,10 @@ function updateFoot(dt) {
   const stepLim = swimming ? 1.7 : STEP_UP;
   Player.inWater = swimming;
 
-  // spent in the water, you swim like a man who is drowning, because you are
-  const target = swimming ? (Player.stamina > 0.5 ? 2.4 : 1.5) : runSpeed;
+  // spent in the water, you swim like a man who is drowning, because you are.
+  // The analogue push scales the whole thing, so a thumb at half travel walks
+  // at half speed instead of being rounded up to a flat run.
+  const target = (swimming ? (Player.stamina > 0.5 ? 2.4 : 1.5) : runSpeed) * mag;
   const grip = swimming ? 2.6 : (Player.onGround ? 14 : 2.2);
   const k = Math.min(1, grip * dt);
   Player.vx += (wx * target - Player.vx) * k;
@@ -8190,6 +8341,15 @@ function updateFoot(dt) {
     Player.onGround = false;
   }
 
+  // ---- forgiveness: a ledge is ground for a moment, a press is kept for one ----
+  if (Player.onGround) Player.coyote = COYOTE;
+  else Player.coyote = Math.max(0, (Player.coyote || 0) - dt);
+  if (Player.jumpBuf > 0) {
+    Player.jumpBuf -= dt;
+    if (Player.onGround) { Player.jumpBuf = 0; jumpFoot(); }
+    else if (Player.jumpBuf < 0) Player.jumpBuf = 0;
+  }
+
   const moving = Math.hypot(Player.vx, Player.vz) > 0.6;
   Player.bob += dt * (moving ? 9 : 0);
   // head bob is a CAMERA offset only - writing it into Player.y would make the
@@ -8199,7 +8359,7 @@ function updateFoot(dt) {
 }
 
 function updateDeckWalk(dt) {
-  const { f, s } = moveInput();
+  const { f, s, mag } = moveInput();
   const sc = SHIP_CLASSES[Game.ship.cls].scale;
   const h = Ship.heading;
   const yaw = h + Math.PI + Player.lookYaw;
@@ -8211,8 +8371,8 @@ function updateDeckWalk(dt) {
   if (len > 1e-4) { wx /= len; wz /= len; }
 
   const k = Math.min(1, 9 * dt);
-  Player.vx += (wx * 2.4 - Player.vx) * k;
-  Player.vz += (wz * 2.4 - Player.vz) * k;
+  Player.vx += (wx * 2.4 * mag - Player.vx) * k;
+  Player.vz += (wz * 2.4 * mag - Player.vz) * k;
 
   let nx = Player.x + Player.vx * dt;
   let nz = Player.z + Player.vz * dt;
@@ -9214,6 +9374,21 @@ function lockPointer() {
   } catch (e) {}
 }
 
+// ---- look speed: three chips, remembered between lives ----
+function markSensChips() {
+  document.querySelectorAll('#sensChips .chip').forEach(c => {
+    c.classList.toggle('on', Math.abs(parseFloat(c.dataset.sens) - lookScale) < 0.01);
+  });
+}
+document.querySelectorAll('#sensChips .chip').forEach(c => {
+  c.addEventListener('click', () => {
+    lookScale = parseFloat(c.dataset.sens) || 1;
+    try { localStorage.setItem(SENS_KEY, String(lookScale)); } catch (e) {}
+    markSensChips();
+  });
+});
+markSensChips();
+
 function openMenu() {
   if (Game.phase !== 'play') return;
   Game.phase = 'menu';
@@ -9289,6 +9464,8 @@ function resetLife() {
   Player.lookPitch = 0;
   Player.bob = 0;
   Player.bobY = 0;
+  Player.coyote = 0;
+  Player.jumpBuf = 0;
 
   seaEventTimer = 50 + Math.random() * 30;
   streetEventTimer = 70 + Math.random() * 50;
@@ -9538,6 +9715,7 @@ window.__voyage = {
   toggleAnchor, spaceLatch: () => spaceLatch,
   climbOutOfWater, resolvePeople, resolveShipHull,
   get isTouch() { return isTouch; }, touch, isRunning, doSpaceAction, applyLook,
+  moveInput, jumpFoot, get lookScale() { return lookScale; },
   talkToCitizen, pickRiddle, diceChance, RIDDLES, endStats, lifeVerdict,
   endConversation, tickDialog, renderDialogFoot, TALK_EXCHANGES,
   get dlgSocial() { return dlgSocial; },
@@ -9546,7 +9724,7 @@ window.__voyage = {
   cargoUnits, cargoCapacity, cargoRoom, drawMinimap, updateDayNight, updateCameraRig,
   SHIP_CAM, CREW_SAIL_Z,
   updateAvatar, boomClearance, camRig, get avatar() { return avatar; },
-  updateHUD, updateCargoBox, applyEffect, cargoValue, fmtClock, stepPhysics,
+  updateHUD, updateCargoBox, applyEffect, cargoValue, fmtClock, stepPhysics, tickVitals,
   updatePrompt, eatMeal, sleepHours,
   // the town: doors, errands, and the board that offers them
   HOUSE_DEFS, jobOffers, startJob, finishJob, updateJobMarker,
