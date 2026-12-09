@@ -1,12 +1,11 @@
 # Arcade
 
-A single website that collects eleven browser games in one place.
+A single website that collects ten browser games in one place.
 
 ## Games
 
 | Game | Folder | Status |
 | --- | --- | --- |
-| Chess — hot seat, engine & online | [`chess/`](chess/) | Ready |
 | KARDS — WWII card game | [`kards/`](kards/) | Ready |
 | Map Game — WWII Europe & China provinces | [`map-game/`](map-game/) | Ready |
 | Blockcraft — voxel sandbox | [`minecraft/`](minecraft/) | Ready |
